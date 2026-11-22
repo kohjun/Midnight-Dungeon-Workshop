@@ -50,7 +50,8 @@ end
 function METHODS:customer_rules()
     local base = self.rules.customer or {}
     local mods = self:season_mods()
-    if mods.honest_mult == 1 and mods.overclaim_add == 0 then
+    local ask, rare = self.upgrades:stat("ask_mult", 1), self.upgrades:stat("rare_mult", 1)      -- 공방 개조: 흥정 · 희귀 유물
+    if mods.honest_mult == 1 and mods.overclaim_add == 0 and ask == 1 and rare == 1 then
         return base
     end
     local rules = {}
@@ -59,6 +60,7 @@ function METHODS:customer_rules()
     end
     rules.honest_chance = (base.honest_chance or BALANCE.customer.honest_chance) * mods.honest_mult
     rules.overclaim_chance = math.min(1, (base.overclaim_chance or BALANCE.customer.overclaim_chance) + mods.overclaim_add)
+    rules.upgrade_ask_mult, rules.rare_mult = ask, rare
     return rules
 end
 

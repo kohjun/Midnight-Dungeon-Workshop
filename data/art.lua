@@ -72,6 +72,9 @@ return {
     },
     -- 방어구 12종 원화 (armors.png 3x4 — 순흑색 배경 전용 추출 tools/sprite_black_bg.py): assets/sprites/armor_<id>.png
     armors = { prefix = "armor_", scale = 1.0 },
+    -- 길드 접수원 엘리나 (guild_clerk.png 1x3 → tools/sprite_black_bg.py) — 3포즈 모두 오른쪽(업무 패널)을 본다, 뒤집지 않음.
+    -- height = 카운터 구역 안 그림 높이 비율, feet = 그림 아래 끝이 카운터 상판 아래로 묻히는 비율 (상반신만 보이게)
+    clerk = { order = { "elina_idle", "elina_present", "elina_thanks" }, height = 0.86, sink = 0.08 },
     -- 포탈 내부 2.5D 결투장 배경 (2단계에서 쓴다 — 파일이 없으면 코드 배경으로 폴백)
     portal_arena = { image = "assets/backgrounds/portal_arena.png", ground_y = 0.72, dim = 0.15 },
     -- 장면용 원화 (인트로·엔딩·작업대 초상·밤 레인 건물, buildings.png): 스모크 테스트가 존재를 확인한다

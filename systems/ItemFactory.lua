@@ -172,6 +172,9 @@ local function pick_grade(rng, day, rules, adventurer)
         if id == "legendary" then
             weight = weight * legendary_mult
         end
+        if grade.rank >= 2 then                                    -- 공방 개조: 고급 · 희귀 유물 등장률
+            weight = weight * (rules and rules.rare_mult or 1)
+        end
         entries[#entries + 1] = { id = id, weight = weight }
     end
     return rng:weighted_pick(entries).id
@@ -234,7 +237,7 @@ function ItemFactory.customer_item(rng, day, rules, unlocked, adventurer_id)
     local contamination = adventurer and adventurer.contamination or BALANCE.customer.contamination
     return Item(proto_id, {
         adventurer = adventurer_id,
-        ask_mult = adventurer and adventurer.haggle or 1,
+        ask_mult = (adventurer and adventurer.haggle or 1) * (rules and rules.upgrade_ask_mult or 1),
         grade = grade,
         claimed_grade = claimed,
         flaw = flaw,

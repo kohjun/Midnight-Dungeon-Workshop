@@ -85,10 +85,17 @@ function Tribute:discount_next(day, amount)
 end
 
 -- 다음 상납 목표액을 비율만큼 차감 (길드 의뢰 보상). 징수일과 차감액 반환 (남은 징수가 없으면 nil, 0)
-function Tribute:discount_ratio_next(day, ratio)
+-- cap: 같은 징수에 이 함수로 줄 수 있는 할인 비율의 합 상한 (길드 의뢰 보상 — data/quests.lua 의 discount_cap). 없으면 제한 없음
+function Tribute:discount_ratio_next(day, ratio, cap)
     local due = self:next_due(day)
     if due == nil then
         return nil, 0
+    end
+    if cap ~= nil then
+        self._ratio_used = self._ratio_used or {}
+        local used = self._ratio_used[due] or 0
+        ratio = math.max(0, math.min(ratio, cap - used))
+        self._ratio_used[due] = used + ratio
     end
     local amount = math.floor(self:base_for(due) * ratio + 0.5)
     self:discount_next(day, amount)

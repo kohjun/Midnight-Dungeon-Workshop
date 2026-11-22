@@ -154,6 +154,7 @@ end
 -- 진열장 5x5 개방 (공방 개조 API 경로로)
 local function open_full_grid(workshop)
     workshop.gold = workshop.gold + 5000
+    workshop.upgrades:buy("foundation")                    -- 개조 트리의 첫 노드 (진열장 확장의 선행)
     while workshop.upgrades:next_level("grid") ~= nil do
         assert(workshop.upgrades:buy("grid"), "SmokeSim: grid expansion purchase failed")
     end

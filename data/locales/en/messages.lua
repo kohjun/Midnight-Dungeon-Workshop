@@ -34,6 +34,7 @@ return {
     },
 
     reason = {
+        node_locked = "Needs the previous upgrade",
         daily_limit = "daily limit reached",
         accept_first = "accept it in [Quests] first",
         shop_closed = "shop closed",

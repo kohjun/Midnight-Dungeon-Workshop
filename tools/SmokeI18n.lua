@@ -96,7 +96,7 @@ function SmokeI18n.check_data_keys(I18n)
     for _, step in ipairs(require("data.tutorial").steps) do
         need("tutorial.steps." .. step.id)
     end
-    for id, upgrade in pairs(require("data.upgrades").upgrades) do
+    for id, upgrade in pairs(require("data.upgrades").nodes) do
         need("upgrades." .. id .. ".name")
         need("upgrades." .. id .. ".description")
         need("upgrades." .. id .. ".levels." .. #upgrade.levels)

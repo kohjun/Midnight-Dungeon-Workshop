@@ -71,26 +71,33 @@ return {
     },
 
     upgrades = {
-        grid = {
-            name = "진열장 확장", description = "봉인된 그리드 칸을 개방한다.",
-            levels = { "3x3 → 3x4", "3x4 → 4x4", "4x4 → 4x5", "4x5 → 5x5" },
-        },
-        lens = {
-            name = "UV 렌즈 개량", description = "렌즈 반경 확대 · 배터리 소모 감소.",
-            levels = { "반경 +12 · 소모 -20%", "반경 +24 · 소모 -40%", "소모 -50% · 손님 유물 결함 1개 자동 탐지" },
-        },
-        brush = {
-            name = "고압 세척 브러시", description = "정화수 소모 감소 · 완세척 배율 상승.",
-            levels = { "정화수 소모 -25%", "소모 -40% · 완세척 x1.75" },
-        },
-        furnace = {
-            name = "용광로 안정화", description = "강화 성공률 상승 · 실패 시 고철 회수 증가.",
-            levels = { "성공률 +5%p", "성공률 +10%p · 고철 x2", "성공률 +15%p · 고철 x3" },
-        },
-        wall = {
-            name = "방벽 보강", description = "방벽 최대 내구도 증가 (늘어난 만큼 즉시 회복).",
-            levels = { "최대 내구도 +20", "최대 내구도 +45", "최대 내구도 +75" },
-        },
+        -- 공방 개조 트리 노드 (data/upgrades.lua) — name · description · levels(단계별 효과 요약) · branch(가지 이름은 upgrade_ui)
+        foundation = { name = "공방 기초 정비", description = "삐걱이던 기둥과 문틀을 다시 세운다. 모든 개조의 출발점.",
+            levels = { "방벽 최대 내구도 +10" } },
+        lens_tune = { name = "UV · 브러시 효율 보강", description = "렌즈를 갈고 세척 노즐을 조여 감정 자원을 아낀다.",
+            levels = { "UV 소모 -20% · 렌즈 반경 +12 · 정화수 소모 -25%" } },
+        precision = { name = "위조 · 저주 판별 강화", description = "정밀 렌즈와 고압 브러시로 숨은 흠까지 잡아낸다.",
+            levels = { "UV 소모 -40% · 반경 +24 · 정화수 -40% · 결함 1개 자동 탐지 · 완세척 x1.6" } },
+        haggle = { name = "매입 흥정력 · 손님 유입", description = "길드 인맥으로 손님의 눈높이를 낮추고 호출비를 깎는다.",
+            levels = { "손님 제시가 -3% · 모험가 호출비 -10 G" } },
+        rare_finds = { name = "고급 · 희귀 유물 등장률", description = "소문난 감정소에는 좋은 물건을 든 모험가가 모인다.",
+            levels = { "희귀 · 전설 등급 등장 가중치 x1.1" } },
+        conduit = { name = "마력 도선 출력 · 진열장 확장", description = "봉인 소켓에 도선을 이어 진열장 칸을 더 연다.",
+            levels = { "진열장 3x3 → 3x4", "3x4 → 4x4", "4x4 → 4x5", "4x5 → 5x5" } },
+        synergy = { name = "인접 시너지 증폭", description = "도선 접점을 은으로 갈아 이웃 유물끼리의 공명을 키운다.",
+            levels = { "진열장 시너지 보너스 +10%" } },
+        cooling = { name = "과부하 마모 경감", description = "도선에 냉각 핀을 덧대 과부하 열을 흘려보낸다.",
+            levels = { "과부하 마모 가속분 -20%" } },
+        durability = { name = "장비 · 유물 내구도 보호", description = "소켓과 장비걸이에 완충 룬을 새겨 금속 피로를 줄인다.",
+            levels = { "진열 유물 · 주인공 장비 마모 -10%" } },
+        wall = { name = "방벽 내구 · 수리 효율", description = "방벽을 덧대고 수리 도구를 개량한다 (늘어난 내구도만큼 즉시 회복).",
+            levels = { "최대 내구도 +20", "최대 내구도 +45", "최대 내구도 +75 · 수리 키트 +25%" } },
+        furnace = { name = "용광로 강화 보정", description = "용광로를 안정화해 강화 성공률을 올리고 고철을 더 건진다.",
+            levels = { "성공률 +3%p", "성공률 +6%p · 고철 x2", "성공률 +10%p · 고철 x3" } },
+        hero_drill = { name = "공방주 단련 · 근접 요격", description = "밤마다 문 앞에서 망치를 휘두르는 몸을 단련한다.",
+            levels = { "주인공 HP +20 · 공격 +2 · 타격 간격 -8%" } },
+        vanguard = { name = "포탈 · 후반 전투 보너스", description = "포탈 너머의 기척을 읽는 법을 익혀 결전에 대비한다.",
+            levels = { "주인공 공격 x1.08 · 방벽이 받는 몬스터 피해 -3%" } },
     },
 
     shop = {

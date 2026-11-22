@@ -76,6 +76,9 @@ function SpriteCatalog.expected_names()
     for _, id in ipairs(require("data.armors").order) do        -- 방어구 12종 (armors.png)
         names[#names + 1] = ART.armors.prefix .. id
     end
+    for _, name in ipairs(ART.clerk.order) do            -- 길드 접수원 엘리나 3포즈 (ui/GuildClerkView)
+        names[#names + 1] = name
+    end
     for _, pose in ipairs(ART.hero.order) do            -- 밤 전투 레인의 주인공 3포즈 (ui/LaneHero)
         names[#names + 1] = ART.hero.poses[pose].sprite
     end

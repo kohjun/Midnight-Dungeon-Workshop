@@ -47,7 +47,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from sprite_black_bg import save_armors
+from sprite_black_bg import save_armors, save_guild_clerk
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHEETS = os.path.join(ROOT, "assets", "sheets")
@@ -288,6 +288,7 @@ def main():
     for cell, (name, side) in zip(props, UI_PROPS):
         save(to_image(cell, side), name + ".png")
     save_armors()       # armors.png 은 순흑색 배경 — 전용 경로 (tools/sprite_black_bg.py), 위의 종이색 로직과 무관
+    save_guild_clerk()  # guild_clerk.png (길드 접수원 엘리나 3포즈) — 같은 순흑색 배경 경로
     print("done")
 
 

@@ -20,6 +20,9 @@ local SAFE_OVERHEAT = 0.04      -- 과부하 시험은 초당 과열 위험이 �
 local REPAIR_BELOW = 0.6        -- 방벽이 이 비율 아래면 낮에도 수리 키트를 산다 (저주 유물이 매일 밤 내구도를 갉아먹는다)
 local MIN_WEAPONS = 3           -- 진열장 무기를 납품으로 빼더라도 이만큼은 남긴다
 local FORGED_MAX = 3            -- 단조 납품 의뢰는 이 강화 단계까지만 수락
+local STONE_VALUE = 60         -- 의뢰 후보를 고를 때 연마석 1개 = 이 골드 (길드 상점 값)
+local DISCOUNT_VALUE = 1500    -- 다음 결계 유지비 할인 비율 1.0 = 이 골드로 친다
+local EXTRA_RESERVE = 800      -- 공방 개조: 핵심(기초 · 진열장 · 방벽) 밖 가지는 이만큼 더 남을 때만
 
 local function due_soon(w, within)
     local due, amount = w.tribute:next_due(w.day)
@@ -39,16 +42,25 @@ local function wants(w, quest)
     return true
 end
 
--- [의뢰] 창: 대기 중인 길드 의뢰 수락/거절, 암시장은 장물아비만
+-- 의뢰 후보 점수: 보상 골드 + 연마석 · 유지비 할인 · 수리를 골드로 환산
+local function score(quest)
+    local r = quest.reward
+    return r.gold + r.stones * STONE_VALUE + r.discount * DISCOUNT_VALUE + r.repair * 2
+end
+
+-- 길드 [길드 의뢰] 탭: 받을 보상은 모두 받고, 오늘의 후보 3개 중 원하는 것(조건이 맞는 것) 가운데 점수가 가장 높은 하나를 수락.
+-- 암시장은 장물아비만
 function BalanceGuild.answer(w)
-    for index = #w.quests.board, 1, -1 do        -- 거절하면 게시판에서 빠지므로 뒤에서부터
-        local quest = w.quests.board[index]
-        if quest.state == "pending" then
-            if wants(w, quest) then
-                w.quests:accept(index)
-            else
-                w.quests:decline(index)
+    while w.quests:claim() do end
+    if w.quests:pick_block() == nil then
+        local best, best_score = nil, -math.huge
+        for index, quest in ipairs(w.quests.offers) do
+            if quest.state == "offer" and wants(w, quest) and score(quest) > best_score then
+                best, best_score = index, score(quest)
             end
+        end
+        if best ~= nil then
+            w.quests:accept(best)
         end
     end
     if w.black_market:is_pending() then
@@ -104,6 +116,7 @@ function BalanceGuild.deliver(w)
             end
         end
     end
+    while w.quests:claim() do end                                     -- 납품으로 달성한 의뢰의 보상을 바로 받는다
 end
 
 -- 밤: 진행 중인 과부하 시험이 있으면 그 목표(초)까지는 과부하를 유지한다
@@ -142,6 +155,26 @@ function BalanceGuild.top_up(w, below)
         if w.supplies:get(kind) < below and w.shop:availability(id)
             and w.gold - w.shop:price(id) >= SUPPLY_RESERVE + due_soon(w, 2) then
             w.shop:buy(id)
+        end
+    end
+end
+
+-- 공방 개조 트리: 기초 정비 → 진열장 확장(conduit) → 방벽을 먼저(예전 AI 와 같은 핵심), 그다음 가지들은 여유 골드가 넉넉할 때만
+-- (EXTRA_RESERVE 를 더 남긴다 — 보통 실력의 플레이어가 중반 이후 하나씩 여는 정도)
+local CORE_UPGRADES = { "foundation", "conduit", "wall" }
+local EXTRA_UPGRADES = { "lens_tune", "cooling", "synergy", "furnace", "hero_drill", "durability", "haggle", "precision",
+    "vanguard", "rare_finds" }
+
+function BalanceGuild.buy_upgrades(w, base_reserve)
+    for _, list in ipairs({ CORE_UPGRADES, EXTRA_UPGRADES }) do
+        local extra = list == EXTRA_UPGRADES                    -- 가지 개조는 다음 결계 유지비(10일 안)까지 남겨 두고 산다
+        local reserve = base_reserve + due_soon(w, extra and 10 or 3) + (extra and EXTRA_RESERVE or 0)
+        for _, id in ipairs(list) do
+            local level = w.upgrades:next_level(id)
+            while level ~= nil and w.upgrades:can_buy(id) and w.gold - level.cost >= reserve do
+                w.upgrades:buy(id)
+                level = w.upgrades:next_level(id)
+            end
         end
     end
 end

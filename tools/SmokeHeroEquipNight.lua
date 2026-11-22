@@ -112,7 +112,7 @@ local function check_save(check, ready)
     w.inventory:place(ready("leather_jerkin"), "storage", 3)
     w.inventory:place(ready("frost_crossbow"), "grid", 13)
     local data = RunSave.deserialize(RunSave.serialize(RunSave.snapshot(w)))
-    check(RunSave.VERSION == 5 and data ~= nil and data.version == 5, "saves are version 5")
+    check(RunSave.VERSION >= 5 and data ~= nil and data.version == RunSave.VERSION, "saves carry the current version (>= 5)")
     local back = RunSave.resume(data, Workshop)
     local gear = back:hero_gear()
     check(gear.weapon ~= nil and gear.weapon.proto_id == "flame_sword" and gear.weapon.level == 2 and gear.weapon.durability == 71.5
@@ -130,7 +130,7 @@ local function check_save(check, ready)
         old.slots.storage[4] = old.slots.hero[1]             -- 4번 칸에 있던 화염 검
         old.slots.hero = nil
         local migrated = RunSave.deserialize(RunSave.serialize(old))
-        check(migrated ~= nil and migrated.version == 5, "a version " .. version .. " save still loads")
+        check(migrated ~= nil and migrated.version == RunSave.VERSION, "a version " .. version .. " save still loads")
         local again = RunSave.resume(migrated, Workshop)
         local found = nil
         for index = 1, Grid.SIZE do

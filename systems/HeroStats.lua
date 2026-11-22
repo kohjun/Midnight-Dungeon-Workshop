@@ -73,6 +73,9 @@ function HeroStats.compute(workshop)
     stats.cooldown = math.min(CAPS.cooldown, stats.cooldown)
     stats.move_speed = math.min(CAPS.move_speed, BASE.move_speed * (1 + speed_bonus))
     stats.roll_cooldown = math.max(CAPS.roll_cooldown_min, BASE.roll_cooldown * (1 - roll_cut))
+    local up = workshop.upgrades                          -- 공방 개조: 공방주 단련(HP · 공격) · 선봉(공격 배율)
+    stats.max_hp = stats.max_hp + up:stat("hero_hp", 0)
+    stats.attack = (stats.attack + up:stat("hero_attack", 0)) * up:stat("hero_attack_mult", 1)
     local haste = stats.move_speed / BASE.move_speed - 1
     stats.guard = math.min(HERO.guard.max, stats.defense * HERO.guard.per_defense)
     stats.counter = HERO.counter.base + haste * HERO.counter.per_speed
@@ -80,7 +83,7 @@ function HeroStats.compute(workshop)
     if working(weapon) then
         swing = math.max(melee.rate_min, math.min(melee.rate_max, (weapon:fire_rate() / melee.rate_ref) ^ melee.rate_share))
     end
-    stats.strike_interval = melee.interval / ((1 + haste * melee.speed_share) * swing)
+    stats.strike_interval = melee.interval / ((1 + haste * melee.speed_share) * swing) * workshop.upgrades:stat("strike_mult", 1)
 
     local chest = gear.chest
     local chest_skill = working(chest) and chest.proto.skill or nil

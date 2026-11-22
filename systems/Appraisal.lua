@@ -57,7 +57,7 @@ function Appraisal:present_customer(item, free)
     end
     EventBus.emit("appraisal:customer_arrived", { item = item })
     -- UV 렌즈 3단계 개량: 결함 1개 자동 탐지
-    if item.flaw ~= nil and workshop.upgrades:value("lens", "auto_flaw", false) then
+    if item.flaw ~= nil and workshop.upgrades:stat("auto_flaw", false) then
         local cx, cy, size = bench_geometry()
         Scanner.reveal_flaw(item, cx, cy, size)
     end
@@ -126,7 +126,7 @@ end
 function Appraisal:summon_cost()
     local settings = BALANCE.workshop.summon
     local workshop = self._workshop
-    local cost = settings.base_cost + settings.step_cost * workshop.summons_today - workshop:meta_value("summon_discount")
+    local cost = settings.base_cost + settings.step_cost * workshop.summons_today - workshop:meta_value("summon_discount") - workshop.upgrades:stat("summon_discount", 0)
     return math.max(settings.min_cost, cost)
 end
 
@@ -148,19 +148,19 @@ function Appraisal:summon_customer()
 end
 
 function Appraisal:lens_radius()
-    return BALANCE.appraisal.scan_radius + self._workshop.upgrades:value("lens", "radius_bonus", 0)
+    return BALANCE.appraisal.scan_radius + self._workshop.upgrades:stat("radius_bonus", 0)
 end
 
 function Appraisal:lens_drain_per_second()
     local workshop = self._workshop
-    local mult = workshop.upgrades:value("lens", "drain_mult", 1) * (1 - workshop:meta_value("uv_saving")) * workshop:supply_mult()
+    local mult = workshop.upgrades:stat("drain_mult", 1) * (1 - workshop:meta_value("uv_saving")) * workshop:supply_mult()
     return BALANCE.supplies.uv_drain_per_second * math.max(0, mult)
 end
 
 -- 오염도 1%p 제거당 정화수 소모(%) — 난이도 소모 배율 · 고압 브러시 개조 반영
 function Appraisal:water_per_point()
     local workshop = self._workshop
-    return BALANCE.supplies.water_per_contamination * workshop.upgrades:value("brush", "water_mult", 1) * workshop:supply_mult()
+    return BALANCE.supplies.water_per_contamination * workshop.upgrades:stat("water_mult", 1) * workshop:supply_mult()
 end
 
 -- UV 모드에서 매 프레임 호출. held = 왼쪽 버튼을 누르고 있는지 (움직이기만 하면 렌즈는 꺼져 있다).
@@ -203,7 +203,7 @@ function Appraisal:use_scroll()
 end
 
 function Appraisal:clean_mult()
-    return self._workshop.upgrades:value("brush", "clean_mult", BALANCE.appraisal.clean_mult)
+    return self._workshop.upgrades:stat("clean_mult", BALANCE.appraisal.clean_mult)
 end
 
 -- 세척: 문지른 거리만큼 오염도 감소, 제거량에 비례해 정화수 소모.

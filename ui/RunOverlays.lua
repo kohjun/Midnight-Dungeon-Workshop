@@ -1,8 +1,8 @@
 -- ui/RunOverlays.lua
 -- 인게임 화면 위에 뜨는 창 관리 (RunState 가 소유): 게임 모달 하나 + 시스템 메뉴.
---   modal : 길드 보급 상점(상납 성공 직후 자동) · 공방 개조 — 열려 있으면 입력은 모달이 받는다
+--   modal : 길드 보급 상점(상납 성공 직후 자동) — 열려 있으면 입력은 모달이 받는다
 --   menu  : 시스템 메뉴(ui/PauseModal) · 유물 도감(ui/CompendiumModal — 공방을 넘겨 이번 계약의 엔딩 기준도 보여 준다)
---           · [길드](ui/GuildModal) · [의뢰](ui/QuestModal) · '스승의 흔적' [수기](ui/MasterJournalModal, 낮·밤 모두)
+--           · 길드 창(ui/GuildModalView — [길드] · [의뢰] = 의뢰 탭, [공방 개조] = 개조 탭) · '스승의 흔적' [수기](ui/MasterJournalModal)
 --           — 열려 있는 동안 게임은 일시 정지되고, 다른 모달 위에 그린다
 -- ESC: 닫을 수 있는 모달이 열려 있으면 그 모달을 먼저 닫고, 아니면 시스템 메뉴를 연다.
 -- actions = { restart = fn, to_title = fn } — 런 정산·상태 전환은 RunState 가 한다.
@@ -11,24 +11,22 @@ local Class = require("lib.classic")
 local Input = require("core.Input")
 local Audio = require("systems.Audio")
 local GuildShopView = require("ui.GuildShopView")
-local WorkshopUpgradeView = require("ui.WorkshopUpgradeView")
 local PauseModal = require("ui.PauseModal")
 local CompendiumModal = require("ui.CompendiumModal")
-local GuildModal = require("ui.GuildModal")
-local QuestModal = require("ui.QuestModal")
+local GuildModalView = require("ui.GuildModalView")
 local MasterJournalModal = require("ui.MasterJournalModal")
 
 local RunOverlays = Class:extend()
 
 local MODAL_VIEWS = {
-    upgrades = WorkshopUpgradeView,
     shop = GuildShopView,
 }
 -- 게임을 멈추고 맨 위에 여는 창 (kind → 여는 함수)
 local MENU_VIEWS = {
     compendium = function(workshop) return CompendiumModal.open(workshop) end,
-    guild = function(workshop) return GuildModal.open(workshop) end,
-    quests = function(workshop) return QuestModal.open(workshop) end,
+    guild = function(workshop) return GuildModalView.open(workshop, "quests") end,
+    quests = function(workshop) return GuildModalView.open(workshop, "quests") end,
+    upgrades = function(workshop) return GuildModalView.open(workshop, "upgrades") end,
     journal = function(workshop) return MasterJournalModal.open(workshop) end,
 }
 
@@ -41,7 +39,7 @@ function RunOverlays:new(workshop, input, actions)
     self.locked = false     -- 승패 연출 중: 더 이상 창을 열지 않는다
 end
 
--- kind: "upgrades" | "shop" | "menu" | "compendium" | "guild" | "quests" | "journal"
+-- kind: "shop" | "menu" | "compendium" | "guild" | "quests" | "upgrades" | "journal"
 function RunOverlays:open(kind)
     if self.locked then
         return
@@ -66,7 +64,7 @@ function RunOverlays:open_menu(kind)
     Audio.stop_loops()
     if MENU_VIEWS[kind] ~= nil then
         self.menu = MENU_VIEWS[kind](self._workshop)
-        self.menu.kind = kind
+        self.menu.kind = self.menu.kind or kind     -- 길드 창은 어느 버튼으로 열든 "guild" (탭만 다르다)
         return
     end
     self.menu = PauseModal.open({

@@ -24,8 +24,6 @@ local SmokeMenuScenario = require("tools.SmokeMenuScenario")
 local SmokeEndScenario = require("tools.SmokeEndScenario")
 local SmokeDayNightScenario = require("tools.SmokeDayNightScenario")
 local SmokeTutorialScenario = require("tools.SmokeTutorialScenario")
-local GuildModal = require("ui.GuildModal")
-local QuestModal = require("ui.QuestModal")
 local SmokeScenario = {}
 
 local SEED = 777
@@ -182,57 +180,31 @@ function SmokeScenario.build(ctx)
     add(SmokeDayNightScenario.build(S, ctx, { seed = SEED, night_timeout = NIGHT_TIMEOUT_SECONDS,
         first_shot_timeout = FIRST_SHOT_TIMEOUT_SECONDS }))
 
-    -- E. 공방 개조
-    add(S.call("grant test gold", function() workshop().gold = 4000 end))
-    add(S.button("upgrades"), S.wait(10), S.check("upgrade modal open", function()
-        local modal = StateManager.current():get_modal()
-        return modal ~= nil and modal.kind == "upgrades"
-    end), S.shot("workshop_upgrade"))
-    add(S.click_rect(Modal.row_button_rect(1), "buy grid expansion"), S.expect_event("upgrades:purchased"))
-    add(S.check("grid expanded to 3x4", function() return workshop().upgrades:grid_stage() == 2 end))
-    add(S.press("escape"), S.wait(3), S.check("ESC closes the open modal first (no system menu)", function()
-        return StateManager.current():get_modal() == nil and StateManager.current():get_menu() == nil
-    end), S.wait(5), S.shot("grid_expanded"))
+    -- E. 공방 개조 트리 · F. 길드 창 의뢰 탭(암시장 · 봉인 상자) · 상점 탭 (tools/SmokeGuildScenario.lua)
+    add(require("tools.SmokeGuildScenario").build(S, workshop))
 
-    -- F. [의뢰] 창: 암시장 제안(강제로 띄운다) 수락 → 봉인 상자 개봉 / [길드] 창: 연마석 구매
-    local function menu_kind()
-        local menu = StateManager.current():get_menu()
-        return menu and menu.kind
+    -- 테스트가 날짜를 건너뛰면 아침 자동 오픈(ui/MorningGuild)이 새 아침으로 여기지 않게 한다
+    local function quiet_morning(w)
+        StateManager.current():get_morning().checked_day = w.day
     end
-    add(S.call("force black market offer", function()
-        workshop().black_market:start_event("mystery_boxes")
-    end), S.wait(10), S.check("the [Quests] badge counts the offer", function()
-        return StateManager.current():get_input():button("quests")._opts.badge() >= 1
-    end), S.shot("quest_badge"))
-    add(S.button("quests"), S.wait(15), S.check("[Quests] opens as a pausing window", function()
-        return menu_kind() == "quests"
-    end), S.shot("quest_board"))
-    add(S.click_rect(QuestModal.accept_rect(), "accept the black market offer"), S.expect_event("quest:accepted"))
-    add(S.click_rect(QuestModal.box_rect(1), "open mystery box"), S.expect_event("blackmarket:box_opened"), S.wait(10),
-        S.shot("quest_boxes"))
-    add(S.click_rect(QuestModal.close_rect(), "close the quest board"), S.wait(5))
-    add(S.button("guild"), S.wait(15), S.check("[Guild] opens as a pausing window", function()
-        return menu_kind() == "guild"
-    end), S.shot("guild_window"))
-    add(S.click_rect(GuildModal.buy_rect(4), "buy a tempering stone"), S.expect_event("economy:stones_changed"),
-        S.check("the guild sells tempering stones", function() return workshop().tempering_stones >= 1 end))
-    add(S.press("escape"), S.wait(5), S.check("ESC closes the guild window", function() return menu_kind() == nil end))
 
     -- G. 1개월차 말일(10일) 결계 유지비 납부 → 길드 보급 상점
     add(S.call("jump to the month-end (day 10) with gold", function()
         local w = workshop()                    -- 결계 유지비 흐름만 본다 (방벽은 넉넉히 — 중후반 몬스터 위협과 무관하게)
         w.day, w.gold, w.max_hp, w.hp = 10, 3000, 100000, 100000
+        quiet_morning(w)
     end), S.wait(5), S.shot("tribute_warning"))
     add(S.button("start_night"), S.expect_event("phase:night_started"))
     add(S.speed(8), S.expect_event("phase:shop_opened", NIGHT_TIMEOUT_SECONDS), S.speed(1), S.wait(20), S.shot("guild_shop"))
     add(S.click_rect(Modal.row_button_rect(5), "buy appraisal scroll"), S.expect_event("shop:purchased"))
     add(S.click_rect(Modal.footer_rect(1, 1), "start next day"), S.expect_event("phase:day_started"))
-    add(S.check("day 11 (month 2) after the shop", function() return workshop().day == 11 and workshop().scrolls == 1 end))
+    add(S.check("day 11 after the shop", function() return workshop().day == 11 and workshop().scrolls == 1 end), S.dismiss_guild())
 
     -- H. 2개월차 말일(20일) 결계 유지비 미달 → 파산 → RP 정산 → 영구 강화
     add(S.call("jump to day 20 broke", function()
         local w = workshop()                    -- 밤은 버티고 새벽 결계 유지비에서 파산해야 한다 (방벽 패배 X)
         w.day, w.gold, w.max_hp, w.hp = 20, 0, 100000, 100000
+        quiet_morning(w)
     end), S.button("start_night"), S.expect_event("phase:night_started"))
     add(S.speed(8), S.expect_state("GameOverState", NIGHT_TIMEOUT_SECONDS), S.speed(1))
     add(S.check("bankrupt with RP", function()

@@ -82,6 +82,13 @@ function SmokeSteps.new(ctx)
         end)
     end
 
+    -- fn 이 참이 될 때까지 기다린다 (timeout 실시간 초 — 화면 전환이 끝난 뒤에 일어나는 일)
+    function S.await(label, fn, timeout)
+        return step("await " .. label, function()
+            return fn() == true
+        end, timeout or 6)
+    end
+
     -- 커서(ui/CursorManager)가 name 이 될 때까지 기다린다. x, y: 매 프레임 포인터를 다시 옮긴다 (실제 마우스 간섭 대비)
     function S.cursor(name, x, y)
         return step("expect cursor " .. name, function()
@@ -136,6 +143,33 @@ function SmokeSteps.new(ctx)
 
     function S.click(x, y, label)
         return S.input(label or string.format("click (%d, %d)", x, y), function() press_at(x, y) end)
+    end
+
+    -- 실행 순간에 정해지는 상자(길드 창 탭 · 카드처럼 내용에 따라 자리가 바뀌는 것)의 가운데를 클릭
+    function S.click_fn(label, rect_fn)
+        return S.input(label, function()
+            local r = rect_fn()
+            press_at(r.x + r.w / 2, r.y + r.h / 2)
+        end)
+    end
+
+    -- 새 아침: 길드 창이 스스로 열렸으면(고를 의뢰 · 받을 보상 — ui/MorningGuild) ESC 로 닫는다. 몇 프레임 안에 안 열리면 그냥 지나간다
+    function S.dismiss_guild()
+        local waited = 0
+        return step("close the auto-opened guild window (if any)", function()
+            if TransitionManager.is_active() then
+                return false
+            end
+            local state = StateManager.current()
+            local menu = state.get_menu and state:get_menu()
+            if menu ~= nil and menu.kind == "guild" then
+                love.event.push("keypressed", "escape", "escape", false)
+                love.event.push("keyreleased", "escape", "escape")
+                return true
+            end
+            waited = waited + 1
+            return waited > 20
+        end, 6)
     end
 
     function S.click_rect(rect, label)

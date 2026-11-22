@@ -34,6 +34,7 @@ return {
     },
 
     reason = {
+        node_locked = "선행 개조 필요",
         daily_limit = "오늘 구매 한도 도달",
         accept_first = "[의뢰]에서 먼저 수락",
         shop_closed = "상점이 닫혀 있음",

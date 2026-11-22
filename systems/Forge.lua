@@ -80,7 +80,7 @@ end
 function Forge:bonus()
     local workshop = self._workshop
     return (workshop.rules.forge_bonus or 0) + workshop:meta_value("forge_bonus")
-        + workshop.upgrades:value("furnace", "forge_bonus", 0)
+        + workshop.upgrades:stat("forge_bonus", 0)
 end
 
 local function boosted(base, bonus)
@@ -210,7 +210,7 @@ function Forge:_resolve()
         EventBus.emit("forge:succeeded", { item = item, level = item.level, from = forging.from, x = x, y = y,
             overclock = forging.overclock, immortal = item:is_immortal() })
     elseif outcome == "destroyed" then
-        local scrap_mult = workshop.upgrades:value("furnace", "scrap_mult", 1)
+        local scrap_mult = workshop.upgrades:stat("scrap_mult", 1)
         local scrap = math.max(FORGE.scrap_min, math.floor(item:sale_value() * FORGE.scrap_ratio * scrap_mult))
         workshop.inventory:remove(item)
         workshop:add_gold(scrap, "scrap")

@@ -1,6 +1,6 @@
 -- systems/GuildShop.lua
 -- 길드 보급 상점: 상납 성공 직후(phase "shop") 남은 골드로 소모품·수리·연마석·감정 주문서·희귀 유물 1점을 산다.
--- 낮 영업 중에는 day_offers(정화수·UV 배터리·방벽 수리·연마석)만 같은 값에 판다 (낮 [길드] 창, ui/GuildModal).
+-- 낮 영업 중에는 day_offers(정화수·UV 배터리·방벽 수리·연마석)만 같은 값에 판다 (낮 길드 창 [길드 상점] 탭, ui/GuildShopTab).
 -- daily_limit 상품(연마석)은 하루 구매 수량 제한 — new_day()(아침, DayCycle)에 초기화.
 -- 목록과 가격은 data/shop.lua. [다음 날 시작]은 Workshop:close_shop().
 
@@ -100,7 +100,7 @@ function GuildShop:buy(id)
     if offer.kind == "supply" then
         workshop.supplies:add(offer.supply, offer.amount, "shop")
     elseif offer.kind == "repair" then
-        workshop:heal(offer.amount, "shop")
+        workshop:heal(math.floor(offer.amount * workshop.upgrades:stat("repair_mult", 1) + 0.5), "shop")
     elseif offer.kind == "stone" then
         workshop:add_stones(offer.amount, "shop")
     elseif offer.kind == "scroll" then

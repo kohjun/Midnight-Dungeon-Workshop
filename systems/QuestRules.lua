@@ -93,14 +93,14 @@ local function pick_element(spec, rng)
     return rng:weighted_pick(entries).id
 end
 
--- 새 의뢰 (게시일 day, 상태 pending). options.element 로 정화 납품 속성을 정할 수 있다 (스모크 테스트)
+-- 새 의뢰 후보 (게시일 day, 상태 offer). options.element 로 정화 납품 속성을 정할 수 있다 (스모크 테스트)
 function QuestRules.build(id, workshop, day, rng, options)
     local spec = QUESTS.quests[id]
     local tier = workshop.rules.quest_tier or 1
     local growth = 1 + QUESTS.reward_growth * (Calendar.month(day) - 1)
     local gold = math.floor((spec.reward.gold or 0) * growth + 0.5)
     local quest = {
-        id = id, kind = spec.kind, category = spec.category, risk = spec.risk, state = "pending", progress = 0, target = 1,
+        id = id, kind = spec.kind, category = spec.category, risk = spec.risk, state = "offer", progress = 0, target = 1,
         posted = day, deadline = math.min(workshop.max_days, day + (spec.days or 1) - 1),
         reward = { gold = gold, stones = spec.reward.stones or 0, discount = spec.reward.discount or 0, repair = spec.reward.repair or 0 },
         penalty = math.floor(gold * QUESTS.penalty_ratio + 0.5),

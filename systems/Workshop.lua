@@ -140,6 +140,7 @@ function Workshop:destroy()
         self.master_trace:destroy()
     end
     self.effects:destroy()
+    self.upgrades:destroy()
     EventBus.unsubscribe_owner(self)
 end
 

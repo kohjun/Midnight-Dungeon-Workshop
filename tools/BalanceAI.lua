@@ -185,15 +185,6 @@ local function raise_tribute(w, record)
     end
 end
 
-local function buy_upgrades(w)
-    for _, id in ipairs({ "grid", "wall" }) do
-        local level = w.upgrades:next_level(id)
-        if level ~= nil and w.upgrades:can_buy(id)
-            and w.gold - level.cost >= UPGRADE_RESERVE + BalanceAI.due_soon(w, 3) then
-            w.upgrades:buy(id)
-        end
-    end
-end
 
 
 -- 세척이 끝난 보관품은 작업대를 거치지 않고 진열장 빈 칸으로 바로 옮긴다 (강화는 다음 정비 때)
@@ -249,7 +240,7 @@ function BalanceAI.play_day(w, record)
     BalanceForge.plan_day(w, record)
     BalanceGuild.deliver(w)
     raise_tribute(w, record)
-    buy_upgrades(w)
+    BalanceGuild.buy_upgrades(w, UPGRADE_RESERVE)
 end
 
 -- 이번 밤 과부하를 켤 시간: 과열 위험이 없으면 밤새, 높을수록 짧게

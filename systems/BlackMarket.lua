@@ -1,5 +1,5 @@
 -- systems/BlackMarket.lua
--- 암시장 특수 이벤트 (data/events.lua): 매일 아침 추첨, 그날 낮 동안 유효. [의뢰] 창(ui/QuestModal)에 제안으로 올라오고,
+-- 암시장 특수 이벤트 (data/events.lua): 매일 아침 추첨, 그날 낮 동안 유효. 길드 창 [길드 의뢰] 탭(ui/GuildQuestTab)에 제안으로 올라오고,
 -- 수락(accept)해야 효과가 생긴다. 거절(decline)하거나 수락하지 않은 채 밤이 오면(night_started) 상인이 떠난다.
 --   mystery_boxes : 수락하면 감정 불가 봉인 상자 3종을 열 수 있다 — 70% 고강화 유물 / 30% 저주 폭탄(오염·파손)
 --   fence_request : 수락하면 그날 결함 유물 판매가 x2.5 ("economy:sale_price" 구독)

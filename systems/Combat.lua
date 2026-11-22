@@ -281,7 +281,7 @@ end
 
 function Combat:_hit_wall(monster)
     monster.dead = true
-    local hit = EventBus.emit("combat:wall_hit", { monster = monster, damage = monster.damage, x = WALL_X, y = monster.y })
+    local hit = EventBus.emit("combat:wall_hit", { monster = monster, damage = monster.damage, x = WALL_X, y = monster.y, combat = self })
     local damage = self.hero:guard(monster, hit.damage)        -- 주인공이 방어력만큼 막고 반격한다
     self._workshop:damage_hp(math.max(1, math.floor(damage + 0.5)), "monster")
 end

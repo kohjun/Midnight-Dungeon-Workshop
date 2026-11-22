@@ -71,26 +71,33 @@ return {
     },
 
     upgrades = {
-        grid = {
-            name = "Showcase Expansion", description = "Unseals more grid cells.",
-            levels = { "3x3 → 3x4", "3x4 → 4x4", "4x4 → 4x5", "4x5 → 5x5" },
-        },
-        lens = {
-            name = "UV Lens Upgrade", description = "Wider lens · lower battery drain.",
-            levels = { "Radius +12 · Drain -20%", "Radius +24 · Drain -40%", "Drain -50% · Auto-detects 1 flaw on customer relics" },
-        },
-        brush = {
-            name = "High-Pressure Brush", description = "Less water used · higher full-clean bonus.",
-            levels = { "Water use -25%", "Water use -40% · Full clean x1.75" },
-        },
-        furnace = {
-            name = "Furnace Stabilizer", description = "Higher forge success · more scrap on failure.",
-            levels = { "Success +5%p", "Success +10%p · Scrap x2", "Success +15%p · Scrap x3" },
-        },
-        wall = {
-            name = "Wall Reinforcement", description = "Raises max wall HP (healed by the amount gained).",
-            levels = { "Max HP +20", "Max HP +45", "Max HP +75" },
-        },
+        -- Workshop upgrade tree nodes (data/upgrades.lua) — name · description · levels (per-rank effect summary)
+        foundation = { name = "Workshop Groundwork", description = "Re-set the creaking posts and door frames. Every upgrade starts here.",
+            levels = { "Wall max durability +10" } },
+        lens_tune = { name = "UV & Brush Efficiency", description = "Polish the lens and tighten the nozzle to save appraisal supplies.",
+            levels = { "UV use -20% · Lens radius +12 · Water use -25%" } },
+        precision = { name = "Forgery & Curse Detection", description = "A precision lens and pressure brush catch even hidden flaws.",
+            levels = { "UV -40% · Radius +24 · Water -40% · Auto-detect 1 flaw · Full clean x1.6" } },
+        haggle = { name = "Haggling & Foot Traffic", description = "Guild connections lower guests' asking prices and summon fees.",
+            levels = { "Asking price -3% · Summon fee -10 G" } },
+        rare_finds = { name = "Rare Relic Odds", description = "A famous appraiser draws adventurers with better finds.",
+            levels = { "Rare & legendary weights x1.1" } },
+        conduit = { name = "Conduit Output · Showcase", description = "Wire sealed sockets to open more showcase cells.",
+            levels = { "Showcase 3x3 → 3x4", "3x4 → 4x4", "4x4 → 4x5", "4x5 → 5x5" } },
+        synergy = { name = "Adjacent Synergy Boost", description = "Silver-plated contacts strengthen resonance between neighbors.",
+            levels = { "Showcase synergy bonuses +10%" } },
+        cooling = { name = "Overclock Wear Relief", description = "Cooling fins on the conduits bleed off overclock heat.",
+            levels = { "Overclock extra wear -20%" } },
+        durability = { name = "Gear & Relic Protection", description = "Damping runes on sockets and racks reduce metal fatigue.",
+            levels = { "Display relic & hero gear wear -10%" } },
+        wall = { name = "Wall Durability & Repair", description = "Reinforce the wall and improve repair tools (heals the added durability).",
+            levels = { "Max durability +20", "Max durability +45", "Max durability +75 · Repair kits +25%" } },
+        furnace = { name = "Forge Calibration", description = "Stabilize the furnace for better odds and more scrap.",
+            levels = { "Success +3%p", "Success +6%p · Scrap x2", "Success +10%p · Scrap x3" } },
+        hero_drill = { name = "Owner's Drills · Interception", description = "Train the body that swings a hammer at the door every night.",
+            levels = { "Hero HP +20 · Attack +2 · Strike interval -8%" } },
+        vanguard = { name = "Portal & Late Battle Bonus", description = "Learn to read what stirs beyond the portal before the final fights.",
+            levels = { "Hero attack x1.08 · Monster damage to the wall -3%" } },
     },
 
     shop = {

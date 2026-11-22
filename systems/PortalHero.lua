@@ -87,7 +87,7 @@ function PortalHero:wear(slot, amount)
         return
     end
     local before = item.durability
-    local mult = (self:is_overdrive() and SPEC.wear.overdrive or 1) * item:wear_mult()
+    local mult = (self:is_overdrive() and SPEC.wear.overdrive or 1) * item:wear_mult() * self._workshop.upgrades:stat("wear_mult", 1)
     item.durability = math.max(0, before - amount * mult)
     if item.durability <= 0 then
         EventBus.emit("portal:gear_worn_out", { item = item, slot = slot })

@@ -35,6 +35,7 @@ local Tooltip = require("ui.Tooltip")
 local TutorialView = require("ui.TutorialView")
 local HoverTooltip = require("ui.HoverTooltip")
 local DawnSummary = require("ui.DawnSummary")
+local MorningGuild = require("ui.MorningGuild")
 local RunOverlays = require("ui.RunOverlays")
 local SpriteBank = require("ui.SpriteBank")
 local WorkshopCursor = require("ui.WorkshopCursor")
@@ -98,6 +99,7 @@ function RunState:enter(params)
     self._tutorial_view = TutorialView(workshop)
     self._hover = HoverTooltip(workshop)                    -- 상단 HUD · 공방 도구 호버 설명
     self._dawn = DawnSummary(workshop, self._hud)           -- 밤 소탕 → 새벽 정산창 → 카운트업 → dawn_candle
+    self._morning = MorningGuild(workshop)                  -- 아침에 고를 의뢰 · 받을 보상이 있으면 길드 [의뢰] 탭을 스스로 연다
     Slots.set_mode_provider(function()        -- 화면 모드: 밤 / 낮 (보관함 · 진열장 · 작업대가 함께 보인다)
         return workshop.phase == "night" and "night" or "day"
     end)
@@ -130,7 +132,7 @@ end
 
 -- 개발 도구(스모크 테스트)용 연출 계층 접근자
 for name, field in pairs({ get_tutorial_view = "_tutorial_view", get_hud = "_hud", get_dawn = "_dawn", get_hover = "_hover",
-    get_hitstop = "_hitstop", get_workshop = "_workshop", get_input = "_input" }) do
+    get_hitstop = "_hitstop", get_workshop = "_workshop", get_input = "_input", get_morning = "_morning" }) do
     RunState[name] = function(self) return self[field] end
 end
 
@@ -171,6 +173,7 @@ function RunState:update(dt)
     end
     self._ambient:update(dt, workshop.phase)
     self._dawn:update(dt)
+    self._morning:update(self._overlays)
     self._input:update(dt)
     WorkshopCursor.request(self._input, self._overlays:any_open())   -- 커스텀 커서 (모달이 덮으면 모달 버튼만)
     SpriteBank.update(dt)

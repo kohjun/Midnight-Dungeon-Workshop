@@ -18,7 +18,8 @@ local DURABILITY = require("data.durability")
 local RunSave = {}
 
 local FILE = "save_run.lua"
-local VERSION = 5          -- 5: 3분류 · 주인공 장비창("hero" 4칸) · 임시 거치대(보관함 4칸 → 3칸) / 4: 스승의 흔적 캠페인 /
+local VERSION = 6          -- 6: 길드 통합 — 의뢰 3택1(후보 offers · 보상 대기 done) · 공방 개조 분기 트리(_ranks) /
+                          -- 5: 3분류 · 주인공 장비창("hero" 4칸) · 임시 거치대(보관함 4칸 → 3칸) / 4: 스승의 흔적 캠페인 /
                           -- 3: +10 강화 · 0~100% 내구도 / 2: 5단계 난이도 · 장기 달력 · 의뢰 게시판
 local OLDEST = 2           -- 이보다 오래된 저장은 이어하기 목록에서 빠진다
 RunSave.VERSION = VERSION
@@ -139,6 +140,12 @@ function RunSave.restore(workshop, data)
             system[key] = restore_value(value, objects)
         end
     end
+    for _, name in ipairs(SUBSYSTEMS) do                      -- 예전 저장 형식 고치기 (버전 비교)
+        local system = workshop[name]
+        if system ~= nil and system.after_restore ~= nil then
+            system:after_restore(data.saved_version or data.version)
+        end
+    end
     local homeless = {}
     for _, area in ipairs(AREAS) do
         for index, ref in pairs(data.slots and data.slots[area] or {}) do
@@ -211,6 +218,7 @@ end
 
 -- 2 → 3: 유물 내구도가 정수 칸(최대 1~3, 과열마다 -1)에서 0~100% 로 바뀌었다 — 남은 비율 그대로 옮긴다
 local function migrate(data)
+    data.saved_version = data.saved_version or data.version      -- 하위 시스템 after_restore(version) 가 예전 형식을 고친다
     if data.version < 3 then
         for _, plain in ipairs(data.items or {}) do
             if type(plain) == "table" then
@@ -223,6 +231,7 @@ local function migrate(data)
         data.version = 3
     end
     -- 3 → 4: 고칠 것 없음 / 4 → 5: 보관함 4번 칸의 유물은 restore 가 진열장·임시 거치대로 옮긴다 (rehome)
+    -- 5 → 6: 공방 개조 목록형 _levels → 트리 _ranks · 의뢰 게시판 → 진행 중 의뢰만 (WorkshopUpgrades · GuildQuests 의 after_restore)
     data.version = math.max(data.version, VERSION)
     return data
 end

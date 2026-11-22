@@ -183,6 +183,7 @@ end
 local function check_night(w, ui, shots)
     local Slots = require("ui.Slots")
     w.gold = w.gold + 10000
+    w.upgrades:buy("foundation")                           -- 개조 트리의 첫 노드 (진열장 확장의 선행)
     while w.upgrades:next_level("grid") ~= nil do
         check(w.upgrades:buy("grid"), "grid expansion purchase")
     end

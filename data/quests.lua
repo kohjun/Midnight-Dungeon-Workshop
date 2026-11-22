@@ -1,7 +1,7 @@
 -- data/quests.lua
--- 던전 관리 길드 의뢰 게시판 (systems/GuildQuests · ui/QuestModal). first_day 부터 매일 아침 daily_chance 로 하나가 게시되고
--- (게시판의 대기·진행 중 의뢰가 max_board 개 미만일 때), [의뢰] 창에서 수락해야 진행된다.
---   수락하지 않은 의뢰는 그날 밤이 시작되면 내려간다 (벌칙 없음).
+-- 던전 관리 길드 의뢰 (systems/GuildQuests · 길드 창 [길드 의뢰] 탭 ui/GuildQuestTab). first_day 부터 매일 아침 서로 다른 후보
+-- daily_offers 개가 갱신되고, 낮에 그중 하나만 수락할 수 있다 (나머지는 그날 마감). 맡은 의뢰는 max_active 개까지.
+--   고르지 않은 후보는 그날 밤이 시작되면 내려간다 (벌칙 없음). 달성하면 [보상 수령]으로 보상을 받는다.
 --   수락한 의뢰는 deadline(게시일 + days - 1) 일차의 밤이 끝나는 새벽까지 달성해야 한다 — 못 하면 실패:
 --     위약금 = 보상 골드 × penalty_ratio 를 즉시 차감, 골드가 모자라면 남은 몫은 다음 결계 유지비에 더해진다.
 -- 4분야 (category): forge = 단조 유물 납품 · appraisal = 감정 적발 · combat = 과부하 시험·보스 토벌 · purify = 정화 납품
@@ -14,9 +14,10 @@
 
 return {
     first_day = 2,
-    daily_chance = 0.8,
-    max_board = 3,
-    reward_growth = 0.3,
+    daily_offers = 3,           -- 매일 아침 후보 수 (서로 다른 의뢰) — 그중 하루 하나만 수락
+    max_active = 2,             -- 동시에 맡을 수 있는 의뢰 (진행 중 + 보상 대기)
+    discount_cap = 0.12,        -- 의뢰 보상의 결계 유지비 할인은 한 번의 징수에 합쳐서 이 비율까지만
+    reward_growth = 0.15,
     penalty_ratio = 0.5,
     order = { "forge_delivery", "expose_fraud", "overclock_trial", "boss_hunt", "purify_delivery" },
     category_order = { "forge", "appraisal", "combat", "purify" },
@@ -24,16 +25,16 @@ return {
     quests = {
         forge_delivery = { category = "forge", kind = "deliver_forged", weight = 3, days = 4,
             levels = { 3, 4, 5, 6 }, grades = { "common", "rare", "common", "rare" },
-            reward = { gold = 150, stones = 1, discount = 0.10 }, risk = "high" },
+            reward = { gold = 105, stones = 1, discount = 0.05 }, risk = "high" },
         expose_fraud = { category = "appraisal", kind = "expose", weight = 3, days = 3,
-            targets = { 2, 3, 3, 4 }, reward = { gold = 70, stones = 1 }, risk = "low" },
+            targets = { 2, 3, 3, 4 }, reward = { gold = 49, stones = 1 }, risk = "low" },
         overclock_trial = { category = "combat", kind = "overclock", weight = 2, days = 2,
-            targets = { 10, 14, 18, 22 }, reward = { gold = 60, stones = 2 }, risk = "mid" },
+            targets = { 10, 14, 18, 22 }, reward = { gold = 42, stones = 2 }, risk = "mid" },
         boss_hunt = { category = "combat", kind = "boss", weight = 2, within = 2,
-            reward = { gold = 90, stones = 1, repair = 25 }, risk = "high" },
+            reward = { gold = 63, stones = 1, repair = 25 }, risk = "high" },
         purify_delivery = { category = "purify", kind = "deliver_clean", weight = 3, days = 3,
             elements = { "fire", "lightning", "frost", "curse", "gold" }, element_weights = { 3, 3, 1, 3, 3 },
-            reward = { gold = 110, discount = 0.05 }, risk = "none" },
+            reward = { gold = 77, discount = 0.03 }, risk = "none" },
     },
 
     -- 정화 납품 속성 판정: archetype(아키타입) · damage_type(피해 속성) · ids(원형 id) 중 하나라도 맞으면 그 속성이다

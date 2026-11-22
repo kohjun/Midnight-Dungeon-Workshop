@@ -12,7 +12,7 @@ function SmokeDayNightScenario.build(S, ctx, env)
     local StateManager = require("core.StateManager")
     local RNG = require("core.RNG")
     local Slots = require("ui.Slots")
-    local GuildModal = require("ui.GuildModal")
+    local GuildShopTab = require("ui.GuildShopTab")
     local steps = {}
     local function add(...)
         for _, entry in ipairs({ ... }) do
@@ -94,9 +94,11 @@ function SmokeDayNightScenario.build(S, ctx, env)
     add(S.scrub(5, true, false), S.shot("scrub"), S.scrub(25, false, true), S.expect_event("appraisal:cleaned"))
     add(S.button("brush"))
     add(S.check("cleaning used purified water", function() return workshop().supplies.water < 100 end))
-    add(S.button("guild"), S.wait(12), S.click_rect(GuildModal.buy_rect(1), "guild: buy water"), S.expect_event("shop:purchased"),
-        S.check("the guild window sells water by day", function()
-            return ctx.last["shop:purchased"].id == "water_barrel"
+    add(S.button("guild"), S.wait(12), S.click_rect(require("ui.GuildModalView").tab_rect(2), "guild: shop tab"), S.wait(4),
+        S.click_rect(GuildShopTab.buy_rect(1), "guild: buy water"), S.expect_event("shop:purchased"),
+        S.check("the guild window sells water by day and Elina thanks", function()
+            local menu = StateManager.current():get_menu()
+            return ctx.last["shop:purchased"].id == "water_barrel" and menu ~= nil and menu.clerk.pose == "thanks"
         end), S.shot("day_shop"), S.press("escape"), S.wait(5))
     add(S.drag("bench", 1, "grid", 13), S.expect_event("inventory:item_moved"))
     add(S.move(hover_x, hover_y), S.wait(3), S.cursor("grab", hover_x, hover_y), S.shot("tooltip"))       -- 진열 유물 위: 펼친 장갑
@@ -158,7 +160,22 @@ function SmokeDayNightScenario.build(S, ctx, env)
     end), S.wait_seconds(0.25), S.shot("transition_dawn_bolt"), S.wait_seconds(0.55), S.shot("transition_dawn_lift"))
     add(S.check("advanced to day 2", function()
         return ctx.last["phase:day_started"].day == 2
-    end), S.wait(20), S.shot("day2"))
+    end))
+    -- 아침: 오늘의 의뢰 후보가 있으니 길드 창이 [길드 의뢰] 탭으로 스스로 열린다 → 카드 하나 수락 → ESC 로 닫기
+    local function morning_menu()
+        return StateManager.current():get_menu()
+    end
+    add(S.await("the guild window opens itself on the request tab", function()
+        local menu = morning_menu()
+        return menu ~= nil and menu.kind == "guild" and menu.tab == "quests" and #StateManager.current():get_workshop().quests.offers == 3
+    end), S.wait(10), S.shot("morning_guild"))
+    add(S.click_fn("accept today's first request", function() return morning_menu():tab_view():accept_rect(1) end),
+        S.expect_event("quest:accepted"), S.check("Elina thanks you and the other two close", function()
+            local offers = StateManager.current():get_workshop().quests.offers
+            return morning_menu().clerk.pose == "thanks" and offers[2].state == "closed" and offers[3].state == "closed"
+        end), S.wait(10), S.shot("morning_guild_taken"))
+    add(S.press("escape"), S.wait(5), S.check("one ESC closes the auto-opened window", function() return morning_menu() == nil end),
+        S.wait(10), S.shot("day2"))
     return steps
 end
 

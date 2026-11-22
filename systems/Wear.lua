@@ -39,13 +39,14 @@ local function overclock_mult(workshop)
     if base <= 1 then
         return 1
     end
-    local check = EventBus.emit("combat:wear_check", { extra = base - 1 })
+    local check = EventBus.emit("combat:wear_check", { extra = base - 1, workshop = workshop })
     return 1 + math.max(0, check.extra)
 end
 
 function Wear:_wear(item, index, amount)
     local before, trace = item.durability, self._workshop.master_trace
-    item.durability = math.max(0, before - amount * item:wear_mult() * (trace and trace:wear_mult(index) or 1))
+    local guard = self._workshop.upgrades:stat("wear_mult", 1)          -- 공방 개조: 장비·유물 내구도 보호
+    item.durability = math.max(0, before - amount * item:wear_mult() * guard * (trace and trace:wear_mult(index) or 1))
     if item.durability >= before then
         return
     end

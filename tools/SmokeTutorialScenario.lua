@@ -159,7 +159,7 @@ function SmokeTutorialScenario.build(S, ctx, env)
         return workshop().combat.overclock
     end), S.press("space"), S.expect_event("combat:overclock_changed"))
     add(S.speed(8), S.expect_event("tutorial:completed", env.night_timeout), S.speed(1))
-    add(S.check("finishing the tutorial saves tutorial_done", function()
+    add(S.dismiss_guild(), S.check("finishing the tutorial saves tutorial_done", function()
         return not ctx.last["tutorial:completed"].skipped and Progress.tutorial_done()
     end))
     return steps

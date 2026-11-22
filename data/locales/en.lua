@@ -17,5 +17,6 @@ return {
         require("data.locales.en.trace"),
         require("data.locales.en.hero"),
         require("data.locales.en.portal"),
+        require("data.locales.en.clerk"),
     },
 }

@@ -73,7 +73,7 @@ function HeroCombat:_wear(item, slot, amount)
         return
     end
     local before = item.durability
-    item.durability = math.max(0, before - amount * item:wear_mult())
+    item.durability = math.max(0, before - amount * item:wear_mult() * self._workshop.upgrades:stat("wear_mult", 1))
     if item.durability <= 0 then
         EventBus.emit("hero:gear_worn_out", { item = item, slot = slot })
     elseif before > DURABILITY.warn_below and item.durability <= DURABILITY.warn_below then

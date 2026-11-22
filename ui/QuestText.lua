@@ -1,5 +1,5 @@
 -- ui/QuestText.lua
--- [의뢰] 창(ui/QuestModal)·토스트(ui/FeedbackEconomy)에 보일 의뢰 목록과 문구를 만든다 (현재 언어로, 그릴 때마다). 규칙 계산 없음.
+-- 길드 창 [길드 의뢰] 탭(ui/GuildQuestTab)·토스트(ui/FeedbackEconomy)에 보일 의뢰 문구를 만든다 (현재 언어로, 그릴 때마다). 규칙 계산 없음.
 --   QuestText.entries(workshop) → { { source = "market"|"guild", id, state, quest?, index? }, ... }
 --     암시장 제안(systems/BlackMarket) 먼저, 그다음 길드 의뢰 게시판(systems/GuildQuests.board) 순서
 --   QuestText.describe(workshop, entry) → { name, source, story, goal, reward, penalty, deadline?, risk, risk_level, progress? }
@@ -51,6 +51,11 @@ end
 
 function QuestText.name(quest)
     return I18n.t("quests." .. quest.id .. ".name", vars(quest))
+end
+
+-- 달성 조건 한 줄 (의뢰 카드)
+function QuestText.goal(quest)
+    return I18n.t("quests." .. quest.id .. ".goal", vars(quest))
 end
 
 local function join(parts)
@@ -130,8 +135,9 @@ local function describe_guild(workshop, entry)
         story = workshop:personalize(I18n.t(prefix .. ".story", vars(quest))),
         goal = I18n.t(prefix .. ".goal", vars(quest)) .. "\n" .. deadline,
         reward = QuestText.reward_text(quest.reward),
-        penalty = quest.state == "pending" and I18n.t("quest_ui.penalty_none") or I18n.t("quest_ui.penalty_text", { fine = quest.penalty }),
-        card_line = (quest.state == "pending" or quest.state == "accepted") and QuestText.deadline_short(workshop, quest) or nil,
+        penalty = (quest.state == "offer" or quest.state == "closed") and I18n.t("quest_ui.penalty_none")
+            or I18n.t("quest_ui.penalty_text", { fine = quest.penalty }),
+        card_line = (quest.state == "offer" or quest.state == "accepted") and QuestText.deadline_short(workshop, quest) or nil,
         risk_level = quest.risk, progress = progress, tone = tone, category = quest.category,
     }
 end

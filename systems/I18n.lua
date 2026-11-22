@@ -2,7 +2,7 @@
 -- 다국어 문구 조회. 로케일은 data/locales/<code>.lua (parts 목록을 네임스페이스별로 병합), 현재 언어는 Settings 의 "language".
 --   I18n.t("hud.gold")                               → "보유 골드"
 --   I18n.t("fx.daily_income", { amount = 30 })       → "{amount}" 자리표시자 치환 (lib/text 의 Text.fill)
---   I18n.t("upgrades.grid.levels.2")                 → 숫자 조각은 배열 인덱스
+--   I18n.t("upgrades.conduit.levels.2")                 → 숫자 조각은 배열 인덱스
 --   I18n.list("difficulty.broker.summary")           → 문자열 배열
 -- 현재 언어에 키가 없으면 기본 언어 → 키 문자열 순으로 대체한다 (콘솔에 한 번 경고).
 -- 문구는 그릴 때마다 조회하므로 언어를 바꾸면 재시작 없이 즉시 반영된다. 바뀌는 순간 "i18n:language_changed" 발행

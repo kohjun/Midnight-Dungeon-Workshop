@@ -1,4 +1,4 @@
-"""tools/sprite_black_bg.py — 순흑색(#000000) 배경 시트 전용 추출 (assets/sheets/armors.png).
+"""tools/sprite_black_bg.py — 순흑색(#000000) 배경 시트 전용 추출 (assets/sheets/armors.png · guild_clerk.png).
 
 종이색(#F2EFE9) 시트를 다루는 extract_sprites.py 의 key_out 과는 완전히 다른 경로다 (그쪽 로직은 건드리지 않는다).
 검은 배경 시트는 그림의 먹 외곽선·안쪽 그림자도 배경과 같은 검정이고, 그림 둘레에는 그림 색만큼 밝은 글로우(후광)가
@@ -170,6 +170,23 @@ def save_armors(max_side=256):
     return images
 
 
+CLERK_NAMES = ["elina_idle", "elina_present", "elina_thanks"]     # guild_clerk.png 1행 3열 (모두 오른쪽을 본다 — 뒤집지 않음)
+
+
+def save_guild_clerk(max_side=560):
+    """assets/sheets/guild_clerk.png → assets/sprites/elina_idle · elina_present · elina_thanks. 시트가 없으면 건너뛴다."""
+    path = os.path.join(SHEETS, "guild_clerk.png")
+    if not os.path.exists(path):
+        print("skip guild_clerk.png (missing)")
+        return []
+    os.makedirs(OUT, exist_ok=True)
+    images = extract_black_sheet(path, 3, 1, max_side)
+    for image, name in zip(images, CLERK_NAMES):
+        image.save(os.path.join(OUT, name + ".png"))
+        print("%s.png %dx%d" % (name, image.width, image.height))
+    return images
+
+
 def contact_sheet(images, path, cols=4, tile=300):
     """어두운 UI 슬롯 색 배경 위에 늘어놓은 검수용 시트."""
     rows = (len(images) + cols - 1) // cols
@@ -182,6 +199,11 @@ def contact_sheet(images, path, cols=4, tile=300):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--clerk"]:                                   # 접수원 엘리나만: python tools/sprite_black_bg.py --clerk [컨택트]
+        made = save_guild_clerk()
+        if len(sys.argv) > 2 and made:
+            contact_sheet(made, sys.argv[2], cols=3, tile=600)
+        sys.exit(0)
     made = save_armors()
     if len(sys.argv) > 1 and made:
         contact_sheet(made, sys.argv[1])

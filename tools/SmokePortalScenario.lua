@@ -102,6 +102,7 @@ function SmokePortalScenario.build(S, ctx)
             local w = workshop()
             return w.portal == nil and w.master_trace.expeditions[30] == "won" and (w.phase == "shop" or w.day == 31)
         end),
+        S.dismiss_guild(),
         S.call("day 60 with the seal array lit 4/4", function()
             local w = workshop()
             if w.phase == "shop" then w:close_shop() end

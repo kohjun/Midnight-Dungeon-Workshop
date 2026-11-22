@@ -136,16 +136,15 @@ local function check_upgrades()
     item.owned = true
     w.inventory:place(item, "storage", 1)
     check(not w:move_item("storage", 1, "grid", 11), "sealed cells reject items")
-    check(w.upgrades:buy("grid") and w:is_cell_open(11), "grid expansion opens 3x4")
+    check(not w.upgrades:can_buy("grid") and w.upgrades:buy("foundation"), "the groundwork node opens the upgrade tree")
+    check(w.upgrades:buy("grid") and w:is_cell_open(11), "grid expansion (conduit node) opens 3x4")
     check(w:move_item("storage", 1, "grid", 11), "newly opened cell accepts items")
     local hp = w.max_hp
     check(w.upgrades:buy("wall") and w.max_hp == hp + 20 and w.hp == w.max_hp, "wall upgrade raises max HP")
-    for _ = 1, 3 do
-        w.upgrades:buy("lens")
-    end
+    check(w.upgrades:buy("lens_tune") and w.upgrades:buy("precision"), "the appraisal branch: lens tune -> precision")
     local cursed = Item("flame_sword", { flaw = "crack" })
     w.appraisal:present_customer(cursed, false)
-    check(cursed.revealed.flaw, "lens level 3 auto-detects a flaw")
+    check(cursed.revealed.flaw, "the precision node auto-detects a flaw")
     w:destroy()
 end
 

@@ -128,12 +128,20 @@ return {
     modal = { x = 240, y = 84, w = 800, h = 572, row_top = 92, row_h = 64, row_gap = 6,
         button_w = 150, button_h = 40, footer_h = 44, footer_w = 220 },
 
-    -- [길드] 창 (ui/GuildModal): 왼쪽 세계관 안내 · 결계 유지비 현황 / 오른쪽 길드 보급 상점 행
-    guild = { x = 100, y = 64, w = 1080, h = 610, lore_w = 430, shop_x = 500, row_top = 108, row_h = 96, row_gap = 10,
-        button_w = 150, button_h = 46, close_w = 200, close_h = 44 },
-    -- [의뢰] 창 (ui/QuestModal): 양피지 — 왼쪽 의뢰 목록 카드 · 오른쪽 상세(배경·조건·보상·위험도) + [수락]/[거절]
-    quests = { x = 110, y = 54, w = 1060, h = 620, list_x = 44, list_w = 320, list_top = 112, card_h = 96, card_gap = 8,
-        detail_x = 396, detail_w = 620, button_w = 170, button_h = 46, close_w = 200, close_h = 44 },
+    -- 그레이븐 던전 관리 길드 창 (ui/GuildModalView — 상단 [길드] · [의뢰] · [공방 개조] 버튼과 아침 자동 오픈이 같은 창의 탭을 연다):
+    --   counter : 왼쪽 카운터 구역(약 33% — 접수원 엘리나 · 이름표 · 말풍선, ui/GuildClerkView) / tabs : 오른쪽 위 큰 탭 3개 /
+    --   header : 탭 아래 보유 골드 · 연마석 · "N일 / M일" · 다음 결계 유지비 / body : 탭 내용 (의뢰 3카드 · 상점 카드 · 개조 트리)
+    --   tree : 개조 트리 노드 열 · 행 간격과 반지름 (data/upgrades.lua 의 pos) / detail : 트리 오른쪽 노드 상세 · [개조]
+    guild = { x = 86, y = 50, w = 1108, h = 634, title_y = 60,
+        counter = { x = 104, y = 106, w = 362, h = 562 },
+        tabs = { x = 484, y = 106, w = 692, h = 46, gap = 8 },
+        header = { x = 484, y = 158, w = 692, h = 30 },
+        body = { x = 484, y = 194, w = 692, h = 474 },
+        close = { x = 1082, y = 60, w = 98, h = 36 },
+        strip_h = 40, strip_gap = 6, card_gap = 12, button_h = 38,
+        shop_cols = 2, shop_card_h = 150, shop_gap = 12,
+        tree = { x = 500, y = 214, col = 116, row = 72, radius = 22 },
+        detail = { x = 950, y = 194, w = 226, h = 474 } },
 
     -- 유물 도감 (ui/CompendiumModal): 아키타입별 한 줄(기본 유물 → 특수 유물) · 오른쪽 상세 · 아래 엔딩 수집 두 줄
     --   (ui/CompendiumEndings — 첫 줄 일반 엔딩 3종 / 둘째 줄 '스승의 흔적' 엔딩 2종 + 진엔딩 훈장).
