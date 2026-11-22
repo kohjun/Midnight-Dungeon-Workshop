@@ -60,7 +60,7 @@ function TitleState:enter(params)
     self._resume = RunSave.load()               -- 진행 중인 런이 있으면 [이어하기]가 맨 위, 그 아래 [새 게임]
     if self._resume ~= nil then
         items[1] = { id = "continue", icon = "play",
-            label = function() return I18n.t("title.menu_continue", { date = CalendarText.date(self._resume.fields.day) }) end,
+            label = function() return I18n.t("title.menu_continue", { date = self:_resume_date() }) end,
             on_activate = function() self:_continue() end }
     end
     items[#items + 1] = { id = "start", icon = self._resume and "book" or "play",
@@ -104,6 +104,12 @@ function TitleState:get_modal()
 end
 
 -- [이어하기]: 저장된 런으로 곧장 공방 (확대경 조리개 전환)
+-- [이어하기] 옆 날짜: "27일 / 60일" (저장된 계약의 일수)
+function TitleState:_resume_date()
+    local mode = DIFFICULTIES.modes[self._resume.difficulty]
+    return CalendarText.span(self._resume.fields.day, mode and mode.days or self._resume.fields.day)
+end
+
 function TitleState:_continue()
     local data = self._resume
     TransitionManager.start("lens_iris", function()

@@ -10,7 +10,7 @@ return {
             badge = "Rift {level}",
             level = "Rift interference Lv.{level}",
             rose = "Rift interference rises to Lv.{level} — tougher monsters, faster overclock wear, more forgers",
-            hover_body = "Rises one level each month (max {max}). Now: monster HP +{hp}% · damage taken -{def}% · "
+            hover_body = "Rises one level every 10 days (max {max}). Now: monster HP +{hp}% · damage taken -{def}% · "
                 .. "overclock heat risk +{heat}%p · honest customers -{honest}%",
         },
         seal = {

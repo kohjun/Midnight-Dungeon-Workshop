@@ -24,7 +24,7 @@ return {
         charging = "포격 충전 {pct}%",
         staggered = "경직 — 잠시 멈춤",
         tier_elite = "정예",
-        tier_boss = "월말 대보스",
+        tier_boss = "대보스 · 10일마다",
         tier_midboss = "중간 보스",
         hp = "체력 {hp} / {max}",
         status_title = "상태이상",

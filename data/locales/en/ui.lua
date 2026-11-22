@@ -35,11 +35,10 @@ return {
         warning_ready = "Ready",
     },
 
-    -- Long compressed calendar (systems/Calendar · ui/CalendarText): 1 month = 10 days, four seasons = 120-day contract
+    -- Calendar (systems/Calendar · ui/CalendarText): the screen only shows day counts — "Day 27" · "Day 27 / 60"
     calendar = {
-        date = "M{month} D{day}",
-        count = "({day}/{max})",
-        full = "Month {month}, Day {day} ({now}/{max})",
+        date = "Day {day}",
+        full = "Day {now} / {max}",
         season = { spring = "Spring", summer = "Summer", autumn = "Autumn", winter = "Winter" },
         effect = {
             spring = "No special changes",
@@ -146,9 +145,9 @@ return {
         furnace = "Alchemy Furnace",
         forging = "Forging...",
         furnace_hint = "Drag in a relic you own. (+1 to +10)",
-        furnace_chances = "Success +1~+10: {chances}%",
-        furnace_rules_1 = "+1 never fails · +2~3 keep level on failure · +4~5 drop 1",
-        furnace_rules_2 = "+6 and up: failure drops or destroys · +10 = immortal seal",
+        furnace_chances = "Odds +1~+10: {chances}%",
+        furnace_rules_1 = "+1 safe · +2~3 fail keeps level · +4~5 fail -1",
+        furnace_rules_2 = "+6 and up: fail drops or breaks · +10 = immortal",
         forge_step = "+{from} → +{to} forge",
         forge_cost_gold = "{gold} G",
         forge_cost_stones = "◆{stones} (have {have})",
@@ -156,7 +155,7 @@ return {
         forge_odds_keep = "Keep {pct}%",
         forge_odds_down = "Drop {pct}%",
         forge_odds_destroy = "Break {pct}%",
-        forge_rule = "A successful forge resets durability to 100% (failure keeps it)",
+        forge_rule = "Success restores durability to 100% (failure keeps it)",
         forge_durability = "Durability {pct}%",
         forge_immortal = "+10 immortal seal — cannot forge further",
         forge_immortal_note = "Durability locked at 100% · immune to night wear",

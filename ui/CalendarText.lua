@@ -1,6 +1,7 @@
 -- ui/CalendarText.lua
 -- 달력·계절 문구 (data/locales/<언어>/ui.lua 의 calendar.*) — HUD 배지 · 새벽 정산 · 툴팁 · 의뢰 기한 · 길드 일정이 같이 쓴다.
---   date(day) → "2개월 3일" · count(workshop) → "(13/60)" · full(workshop, day) → "2개월 3일 (13/60일)"
+--   화면에는 개월 표기 없이 일수만: date(day) → "27일" / "Day 27" · span(day, max) → "27일 / 60일" / "Day 27 / 60" ·
+--   full(workshop, day) = span(day 또는 오늘, 계약 일수). 1개월(10일) · 계절(30일)은 systems/Calendar 의 규칙 내부 단위다.
 --   season_name(id) · season_effect(rules, day) → "과열 위험 +2%p/초" | nil · season_line(rules, day) → "여름: …" | nil
 -- 그릴 때마다 현재 언어로 조회한다. 규칙 계산은 systems/Calendar.
 
@@ -27,18 +28,15 @@ local function number(value)
 end
 
 function CalendarText.date(day)
-    local month, date = Calendar.date(day)
-    return I18n.t("calendar.date", { month = month, day = date })
+    return I18n.t("calendar.date", { day = day })
 end
 
-function CalendarText.count(workshop)
-    return I18n.t("calendar.count", { day = workshop.day, max = workshop.max_days })
+function CalendarText.span(day, max)
+    return I18n.t("calendar.full", { now = day, max = max })
 end
 
 function CalendarText.full(workshop, day)
-    day = day or workshop.day
-    local month, date = Calendar.date(day)
-    return I18n.t("calendar.full", { month = month, day = date, now = day, max = workshop.max_days })
+    return CalendarText.span(day or workshop.day, workshop.max_days)
 end
 
 function CalendarText.season_name(season)

@@ -22,6 +22,7 @@ local FurnaceView = {}
 
 local C = UI.color
 local SIZE = UI.font_size
+local FIT_LINE = { SIZE.small, SIZE.tiny, 12, 11 }     -- 안내판 한 줄 맞춤 (좁은 칸의 마지막 단계만 11~12px)
 local LG = love.graphics
 local DAY = LAYOUT.day
 local INK = { 0.03, 0.02, 0.02 }
@@ -148,7 +149,7 @@ local function draw_item_panel(workshop, forge, item, info, time)
     FurnaceView.draw_odds(odds, info.x, info.y + 74, info.w, 9)
     draw_odds_labels(odds, info.x, info.y + 86, info.w)
     local rule = I18n.t("bench.forge_rule")
-    Draw.label_text(rule, info.x, info.y + 108, info.w, "left", Draw.fit_size(rule, info.w, { SIZE.small, SIZE.tiny }),
+    Draw.label_text(rule, info.x, info.y + 108, info.w, "left", Draw.fit_size(rule, info.w, FIT_LINE),
         state == "broken" and C.danger or C.link_boost)
 end
 
@@ -165,7 +166,7 @@ local function draw_empty_panel(forge, info)
         { I18n.t("bench.forge_rule"), C.link_boost },
     }
     for i, line in ipairs(lines) do
-        Draw.label_text(line[1], info.x, info.y + 4 + i * 21, info.w, "left", Draw.fit_size(line[1], info.w, { SIZE.small, SIZE.tiny }),
+        Draw.label_text(line[1], info.x, info.y + 4 + i * 21, info.w, "left", Draw.fit_size(line[1], info.w, FIT_LINE),
             line[2])
     end
 end

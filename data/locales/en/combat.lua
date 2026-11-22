@@ -24,7 +24,7 @@ return {
         staggered = "Staggered — briefly stopped",
         tier_normal = "Normal",
         tier_elite = "Elite",
-        tier_boss = "Month-end boss",
+        tier_boss = "Great boss · every 10 days",
         tier_midboss = "Mid-boss",
         hp = "HP {hp} / {max}",
         status_title = "Status effects",

@@ -161,7 +161,7 @@ function DawnSummary:draw()
     Frame.panel(P.x, P.y, P.w, P.h, { style = "dark", texture = "stone", texture_alpha = 0.2, alpha = alpha })
     local s, w = self._stats, self._workshop
     Lettering.draw(I18n.t("dawn.title", { date = CalendarText.date(w.day) }), P.x, P.y + 22, P.w, "center", "title", "gold", alpha)
-    Draw.text(I18n.t("dawn.kills", { count = s.kills, progress = CalendarText.count(w) }), P.x, P.y + 62, P.w, "center", "label",
+    Draw.text(I18n.t("dawn.kills", { count = s.kills, progress = CalendarText.full(w) }), P.x, P.y + 62, P.w, "center", "label",
         C.text_dim, alpha)
     local y = P.y + 96
     local season, level = w:season(), w:interference()

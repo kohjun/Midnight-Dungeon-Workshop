@@ -32,6 +32,9 @@ return {
 
     -- 글자 래스터 배율 (ui/FontCache): 물리 픽셀 배율(창 확대 × 운영체제 DPI)을 step 단위로 양자화해 이 범위로 제한
     text_raster = { min_scale = 1, max_scale = 3, step = 0.25 },
+    -- 툴팁 공용 상자 (ui/TooltipBox): 영역 사이 얇은 가로 구분선 + 위아래 section_gap 여백, 줄바꿈된 한 행의 높이 = 글꼴 높이 × line_height,
+    -- 같은 영역 안 줄 사이 line_gap, 구분선 알파 (테마별 색은 TooltipBox)
+    tooltip_box = { line_height = 1.22, line_gap = 3, section_gap = 7, divider_alpha = 0.55 },
     -- 버튼·색 배경 위 라벨의 드롭 섀도우 (Draw.label_text)
     text_shadow = { offset = 1, alpha = 0.55 },
 

@@ -4,7 +4,8 @@
 --   → 진열장 아래의 공명 회로(25칸 소켓 · 마력 도선 · 문 앞의 주인공) → 과부하·금속 피로, 낮과 밤의 이중 생활
 -- 내레이션 비트마다 문장이 타자기로 찍히고, 장면 시계는 비트의 hold 에서 멈춰 입력을 기다린다 (멈춰도 불티·전투는 계속):
 --   클릭 / Space / Enter: 찍는 중이면 문장 즉시 완성, 다 찍혔으면 다음 비트 (마지막 비트 뒤 → 끝)
---   Esc / 오른쪽 위 [건너뛰기]: 바로 끝. 다 찍힌 채 기다릴 때는 아래에 "클릭 또는 Space 로 계속" 이 은은하게 깜빡인다.
+--   Esc / 오른쪽 아래 흰 글씨 "SPACE / 클릭으로 건너뛰기"(ui/IntroSkipHint — 상자 없이 사인파로 깜빡이는 글자, 그 글자를 클릭): 바로 끝.
+--   다 찍힌 채 기다릴 때는 아래에 "클릭 또는 Space 로 계속" 이 은은하게 깜빡인다.
 -- assets/video/intro.ogv 가 있으면 그 영상을 대신 재생한다 (아무 키·클릭 = 건너뛰기).
 -- params: { run = RunState 매개변수 } — 끝나면 lens_iris 전환으로 낮 공방(RunState). run 이 없으면 타이틀로.
 
@@ -18,7 +19,7 @@ local Audio = require("systems.Audio")
 local I18n = require("systems.I18n")
 local Progress = require("systems.Progress")
 local Draw = require("ui.Draw")
-local Button = require("ui.Button")
+local IntroSkipHint = require("ui.IntroSkipHint")
 local Effects = require("ui.Effects")
 local IntroScenes = require("ui.IntroScenes")
 local TitleLogo = require("ui.TitleLogo")
@@ -46,9 +47,6 @@ function IntroState:enter(params)
     self._pointer = { x = 0, y = 0 }
     local name = (self._run and self._run.name) or Progress.player_name() or I18n.t("story.default_name")
     self._address = I18n.t("story.address", { name = name })
-    self._skip = Button(LAYOUT.intro_skip, function() return I18n.t("intro.skip") end, {
-        icon = "door", key_hint = "Esc", gold_hover = true, on_click = function() self:_finish() end,
-    })
     self._video = nil
     if love.filesystem.getInfo(INTRO.video) ~= nil then
         local ok, video = pcall(LG.newVideo, INTRO.video)
@@ -133,7 +131,7 @@ end
 
 function IntroState:update(dt)
     Audio.update(dt)          -- 배경음 크로스페이드
-    self._skip:update(dt, self._pointer.x, self._pointer.y)
+    IntroSkipHint.update(self._pointer)
     if self._video ~= nil then
         self._time = self._time + dt
         if self._time > 0.5 and not self._video:isPlaying() then
@@ -221,7 +219,7 @@ function IntroState:draw()
         self:_draw_narration(sw, sh)
         self._fx:draw_flash()
     end
-    self._skip:draw()
+    IntroSkipHint.draw(love.timer.getTime(), self._pointer)      -- 오른쪽 아래 깜빡이는 건너뛰기 글자 (상자 없음)
 end
 
 function IntroState:mousemoved(x, y)
@@ -238,8 +236,9 @@ end
 
 function IntroState:mousepressed(x, y, button)
     self._pointer.x, self._pointer.y = x, y
-    if self._skip:contains(x, y) then
-        self._skip:press()
+    if IntroSkipHint.contains(x, y) then
+        Audio.play("ui_click")
+        self:_finish()
     elseif self._video ~= nil then
         self:_finish()
     elseif Input.is_mouse_action(button, "confirm") then

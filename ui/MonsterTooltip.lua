@@ -9,6 +9,7 @@
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
 local Parchment = require("ui.Parchment")
+local TooltipBox = require("ui.TooltipBox")
 local COMBAT = require("data.combat")
 local ENEMIES = require("data.enemies")
 local LAYOUT = require("data.layout")
@@ -19,12 +20,14 @@ local MonsterTooltip = {}
 local SIZE = UI.font_size
 local LG = love.graphics
 local NIGHT = LAYOUT.night
-local WIDTH = 268
+local WIDTH = 284
 local PAD = 12
 local OFFSET = 20
 local MARGIN = 8
-local LINE = 18
-local HP_BLOCK = 40        -- 체력 막대 + 숫자 줄
+local LINE = 20            -- 영역 제목(상태이상 · 특성) 줄
+local HP_BLOCK = 34        -- 체력 막대 + 숫자 줄
+local NAME_H = 24          -- 이름 · 등급 줄
+local BOX = UI.tooltip_box
 local PAPER = { 0.86, 0.77, 0.58 }
 local INK, RED = Parchment.INK, Parchment.RED_INK
 local TIER_COLORS = { normal = Parchment.EDGE, elite = { 0.55, 0.30, 0.05 }, mid = { 0.80, 0.30, 0.08 },
@@ -152,22 +155,36 @@ function MonsterTooltip.traits(monster, modifiers)
 end
 
 local function wrapped_height(text, size, w)
-    local font = Draw.font(size)
-    return #select(2, font:getWrap(text, w)) * font:getHeight()
+    local rows, step = TooltipBox.rows(text, size, w)
+    return math.max(1, #rows) * step
+end
+
+-- 영역 높이: 제목 줄 + 줄들 (줄 사이 BOX.line_gap)
+local function block_height(title, lines, inner)
+    local h = title and LINE or 0
+    for i, line in ipairs(lines) do
+        h = h + wrapped_height(line, SIZE.small, inner) + ((i > 1 or title) and BOX.line_gap or 0)
+    end
+    return h
+end
+
+local function texts(list)
+    local out = {}
+    for i, line in ipairs(list) do
+        out[i] = type(line) == "table" and line[1] or line
+    end
+    return out
 end
 
 -- 툴팁 상자 그리기 (x, y = 커서 위치, modifiers = 그 밤 몬스터 수정자 또는 nil)
+--   [이름 · 등급] — [체력 막대 · 숫자] — [상태이상] — [특성 · 내성] 네 영역 사이에 얇은 잉크 구분선과 문단 여백 (ui/TooltipBox 행간)
 function MonsterTooltip.draw(monster, x, y, modifiers)
     local inner = WIDTH - PAD * 2
     local statuses, traits = MonsterTooltip.statuses(monster), MonsterTooltip.traits(monster, modifiers)
-    local h = PAD * 2 + 26 + HP_BLOCK + LINE
-    for _, line in ipairs(statuses) do
-        h = h + wrapped_height(line[1], SIZE.small, inner) + 2
-    end
-    h = h + (#statuses == 0 and LINE or 0) + 8 + LINE
-    for _, line in ipairs(traits) do
-        h = h + wrapped_height(line, SIZE.small, inner) + 2
-    end
+    local status_lines = #statuses > 0 and texts(statuses) or { I18n.t("monster_tip.no_status") }
+    local divider = BOX.section_gap * 2 + 1
+    local h = PAD * 2 + NAME_H + divider + HP_BLOCK + divider + block_height(true, status_lines, inner) + divider
+        + block_height(true, traits, inner)
     local bx = x + OFFSET + WIDTH > LAYOUT.screen.w - MARGIN and x - OFFSET - WIDTH or x + OFFSET
     -- 몬스터는 레인 아래쪽 돌길을 걸으므로 커서 위(하늘 쪽)에 띄운다 — 아래 안내 띠·레버에 가리지 않게. 위에 자리가 없을 때만 아래로
     local above = y - OFFSET - h
@@ -181,30 +198,34 @@ function MonsterTooltip.draw(monster, x, y, modifiers)
     LG.setLineWidth(3)
     LG.rectangle("line", bx, by, WIDTH, h, 6, 6)
     local tx, ty, tier = bx + PAD, by + PAD, MonsterTooltip.tier(monster)
+    local function rule()                                  -- 영역 사이 얇은 잉크 구분선
+        ty = ty + BOX.section_gap
+        TooltipBox.divider(tx, ty, inner, INK, 0.7)
+        ty = ty + 1 + BOX.section_gap
+    end
     local name = I18n.t("monsters." .. monster.type_id)
-    Draw.text(name, tx, ty, inner - 64, "left", Draw.fit_size(name, inner - 64, { "item_name", SIZE.body }), INK)
-    Draw.text(I18n.t("monster_tip.tier_" .. tier), tx, ty + 3, inner, "right", "label", TIER_COLORS[tier])
-    ty = ty + 26
-    Draw.bar(tx, ty + 4, inner, 9, math.max(0, monster.hp) / monster.max_hp, RED)
-    Draw.text(I18n.t("monster_tip.hp", { hp = math.max(0, math.ceil(monster.hp)), max = math.ceil(monster.max_hp) }), tx, ty + 14,
+    local tier_text = I18n.t("monster_tip.tier_" .. tier)
+    local tier_w = Draw.font("label"):getWidth(tier_text) + 8
+    Draw.text(name, tx, ty, inner - tier_w, "left", Draw.fit_size(name, inner - tier_w, { "item_name", SIZE.body }), INK)
+    Draw.text(tier_text, tx, ty + 3, inner, "right", "label", TIER_COLORS[tier])
+    ty = ty + NAME_H
+    rule()
+    Draw.bar(tx, ty + 2, inner, 9, math.max(0, monster.hp) / monster.max_hp, RED)
+    Draw.text(I18n.t("monster_tip.hp", { hp = math.max(0, math.ceil(monster.hp)), max = math.ceil(monster.max_hp) }), tx, ty + 15,
         inner, "left", SIZE.small, INK)
     ty = ty + HP_BLOCK
+    rule()
     Draw.text(I18n.t("monster_tip.status_title"), tx, ty, inner, "left", "label", RED)
     ty = ty + LINE
-    for _, line in ipairs(statuses) do
-        Draw.text(line[1], tx, ty, inner, "left", SIZE.small, STATUS_COLORS[line[2]])
-        ty = ty + wrapped_height(line[1], SIZE.small, inner) + 2
+    for i, line in ipairs(status_lines) do
+        local color = statuses[i] and STATUS_COLORS[statuses[i][2]] or INK
+        ty = TooltipBox.print_line({ text = line, color = color }, tx, ty + BOX.line_gap, inner)
     end
-    if #statuses == 0 then
-        Draw.text(I18n.t("monster_tip.no_status"), tx, ty, inner, "left", SIZE.small, INK, 0.6)
-        ty = ty + LINE
-    end
-    ty = ty + 8
+    rule()
     Draw.text(I18n.t("monster_tip.traits_title"), tx, ty, inner, "left", "label", RED)
     ty = ty + LINE
     for _, line in ipairs(traits) do
-        Draw.text(line, tx, ty, inner, "left", SIZE.small, INK)
-        ty = ty + wrapped_height(line, SIZE.small, inner) + 2
+        ty = TooltipBox.print_line({ text = line, color = INK }, tx, ty + BOX.line_gap, inner)
     end
     return bx, by, WIDTH, h
 end

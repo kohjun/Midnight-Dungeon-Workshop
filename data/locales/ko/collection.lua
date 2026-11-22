@@ -36,12 +36,12 @@ return {
         unlocked_toast = "업적 달성: {name} — 특수 유물 '{relic}' 해금!",
         forge_master = { name = "전설의 대장장이", condition = "용광로 강화 도박으로 유물을 +{level}까지 성공시킨다." },
         blood_moon = { name = "핏빛 달 아래에서", condition = "암시장의 핏빛 달 계약을 받고 그 밤을 버텨낸다." },
-        cursed_quartet = { name = "저주받은 사중주", condition = "진열장에 저주 유물 {cursed}개 이상을 둔 채 월말 대보스를 쓰러뜨린다." },
+        cursed_quartet = { name = "저주받은 사중주", condition = "진열장에 저주 유물 {cursed}개 이상을 둔 채 대보스를 쓰러뜨린다." },
         tycoon = { name = "그레이븐의 큰손", condition = "한 계약 안에서 골드 {gold} G 이상을 모은다." },
-        golem_slayer = { name = "문지기 해체", condition = "월말 대보스 '던전 문지기 골렘'을 쓰러뜨린다." },
-        raider_slayer = { name = "약탈자 사냥꾼", condition = "월말 대보스 '탐욕의 고블린 약탈자'를 쓰러뜨린다." },
-        necro_slayer = { name = "망자의 안식", condition = "월말 대보스 '심연의 사령술사'를 쓰러뜨린다." },
-        rift_slayer = { name = "균열 봉인자", condition = "월말 대보스 '차원의 균열 군주'를 쓰러뜨린다." },
+        golem_slayer = { name = "문지기 해체", condition = "대보스 '던전 문지기 골렘'을 쓰러뜨린다." },
+        raider_slayer = { name = "약탈자 사냥꾼", condition = "대보스 '탐욕의 고블린 약탈자'를 쓰러뜨린다." },
+        necro_slayer = { name = "망자의 안식", condition = "대보스 '심연의 사령술사'를 쓰러뜨린다." },
+        rift_slayer = { name = "균열 봉인자", condition = "대보스 '차원의 균열 군주'를 쓰러뜨린다." },
     },
 
     -- 조건 문구의 {hp} · {cursed} 는 data/endings.lua 의 값 (systems/Endings.condition_vars)

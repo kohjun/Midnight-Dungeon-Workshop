@@ -113,13 +113,13 @@ return {
 
     -- 튜토리얼 안내 띠 후보 자리 (ui/TutorialView): 앞에서부터 스포트라이트 영역과 겹치지 않는 첫 자리 (모두 겹치면 첫 자리)
     tutorial_banners = {
-        skip_w = 92,
-        day = { { x = 230, y = 640, w = 820, h = 72 }, { x = 230, y = 66, w = 820, h = 72 }, { x = 230, y = 320, w = 820, h = 72 } },
-        night = { { x = 486, y = 630, w = 764, h = 72 }, { x = 486, y = 150, w = 764, h = 72 }, { x = 24, y = 300, w = 430, h = 120 } },
+        skip_w = 92, button_h = 34, line_height = 1.2,     -- 버튼 크기 · 안내 글 행간 (ui/TutorialView · ui/RichText)
+        day = { { x = 180, y = 618, w = 920, h = 96 }, { x = 180, y = 64, w = 920, h = 96 }, { x = 180, y = 312, w = 920, h = 96 } },
+        night = { { x = 478, y = 606, w = 780, h = 96 }, { x = 478, y = 146, w = 780, h = 96 }, { x = 18, y = 280, w = 440, h = 160 } },
     },
 
     -- 인트로 오른쪽 위 [건너뛰기] (states/IntroState)
-    intro_skip = { x = 1124, y = 10, w = 140, h = 38 },
+    intro_skip = { right = 1252, cy = 698, pad = 8, font = { role = "ui", size = 15 }, alpha_min = 0.30, alpha_max = 0.95, blink_speed = 2.6 },   -- 인트로 오른쪽 아래 깜빡이는 건너뛰기 글자 (ui/IntroSkipHint — 아래 검은 띠 가운데 높이)
 
     -- 새벽 방어 정산 결과창 (ui/DawnSummary): 밤 화면 가운데, 위 상단 바는 밝게 둔다
     dawn_summary = { x = 410, y = 150, w = 460, h = 360, button_w = 260, button_h = 48 },

@@ -71,10 +71,7 @@ function HudStatus.badge(workshop, time)
     local tone = TONES[overtime and "overtime" or (night and "night" or "day")]
     card(r, tone.fill, tone.edge, 0.85)
     local x, w = r.x + 10, r.w - 20
-    local count = CalendarText.count(workshop)                     -- 1줄: "2개월 3일" ……… "(13/60)"
-    local count_w = Draw.font("label"):getWidth(count)
-    Draw.label_text(count, x, r.y + 7, w, "right", "label", C.text_dim)
-    fitted(CalendarText.date(workshop.day), x, r.y + 5, w - count_w - 6, "left", FIT_MAIN, tone.text)
+    fitted(CalendarText.full(workshop), x, r.y + 5, w, "left", FIT_MAIN, tone.text)     -- 1줄: "27일 / 60일" (개월 표기 없음)
     local chip_w = 0                                   -- 2줄 오른쪽: 과부하 깜빡임 · 계절 배지 · 포탈 간섭 배지 · 난이도 단계
     if night and combat.overclock then
         chip_w = Draw.font("label"):getWidth(I18n.t("hud.overclock")) + 4

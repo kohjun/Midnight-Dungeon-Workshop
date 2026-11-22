@@ -15,6 +15,7 @@ local MetaProgression = require("systems.MetaProgression")
 local Button = require("ui.Button")
 local MetaUpgradeView = require("ui.MetaUpgradeView")
 local Draw = require("ui.Draw")
+local CalendarText = require("ui.CalendarText")
 local Lettering = require("ui.Lettering")
 local RuneArt = require("ui.RuneArt")
 local TitleBackdrop = require("ui.TitleBackdrop")
@@ -137,7 +138,7 @@ function GameOverState:draw()
     }), DIFFICULTY_Y, SIZE.body, C[mode.tier_color] or C.text, alpha)
 
     local lines = {
-        I18n.t("gameover.stat_days", { days = result.days_survived or 0, day = result.day or 0 }),
+        I18n.t("gameover.stat_days", { days = result.days_survived or 0, reached = CalendarText.span(result.day or 0, mode.days) }),
         I18n.t("gameover.stat_tributes", { count = result.tributes_paid or 0 }),
         I18n.t("gameover.stat_gold", { gold = result.gold or 0, earned = result.gold_earned or 0 }),
         I18n.t("gameover.stat_kills", { kills = result.kills or 0, lost = result.items_lost or 0 }),

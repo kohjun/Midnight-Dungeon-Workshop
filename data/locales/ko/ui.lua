@@ -35,11 +35,10 @@ return {
         warning_ready = "준비 완료",
     },
 
-    -- 장기 압축 달력 (systems/Calendar · ui/CalendarText): 1개월 = 10일, 사계절 = 120일 계약
+    -- 달력 (systems/Calendar · ui/CalendarText): 화면에는 일수만 쓴다 — "27일" · "27일 / 60일" (1개월 = 10일 · 계절 = 30일은 규칙 내부 단위)
     calendar = {
-        date = "{month}개월 {day}일",
-        count = "({day}/{max})",
-        full = "{month}개월 {day}일 ({now}/{max}일)",
+        date = "{day}일",
+        full = "{now}일 / {max}일",
         season = { spring = "봄", summer = "여름", autumn = "가을", winter = "겨울" },
         effect = {
             spring = "특별한 변화 없음",

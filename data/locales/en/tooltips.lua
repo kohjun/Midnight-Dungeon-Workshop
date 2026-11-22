@@ -7,7 +7,7 @@ return {
             title = "Day · Phase",
             day = "Day: appraise and buy guest relics, then arrange the showcase. Free guests left today: {count}.",
             night = "Night: monsters pour out of the portal. {seconds}s until dawn — clear the whole wave for morning to come.",
-            contract = "{date} — day {day} of {max}; survive to the last day to win. 1 month = 10 days · upkeep at month-end · bosses mid-month and month-end.",
+            contract = "Day {day} / {max} — survive to the last day to win. Upkeep every 10 days (10, 20, 30…) · mid-bosses on days 5, 15, 25… · great bosses on days 10, 20, 30….",
             season = "Season {season}: {effect} (changes every 30 days)",
         },
         ward = {

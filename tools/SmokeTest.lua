@@ -225,6 +225,7 @@ function SmokeTest.install_if_requested(raw_args)
         require("tools.SmokeTraceBattle").run(log, _context.shots)
         require("tools.SmokeLaneHero").run(log, _context.shots, _context.missing_assets)     -- 공명 회로 · 레인의 주인공
         require("tools.SmokeNightUI").run(log, _context.shots)                               -- 등급 윤곽선 · 배속 · 새벽 막대
+        require("tools.SmokeReadability").run(log, _context.shots)                           -- 건너뛰기 글자 · 일수 표기 · 툴팁 · 튜토리얼
         require("tools.SmokeHeroEquip").run(log, _context.shots, _context.missing_assets)    -- 3분류 · 주인공 장비창 · 거치대
         require("tools.SmokePortalCombat").run(log, _context.shots, _context.missing_assets) -- 포탈 원정 2.5D 결투
         require("tools.SmokeTransitions").run(log)

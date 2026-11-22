@@ -74,7 +74,7 @@ function HeroText.armor_lines(item)
         for key, value in pairs(skill) do
             spec[key] = value
         end
-        lines[#lines + 1] = { text = HeroText.skill("E", spec), color = SKILL_COLOR.e }
+        lines[#lines + 1] = { text = HeroText.skill("E", spec), color = SKILL_COLOR.e, section = "effects" }
     end
     return lines
 end
@@ -108,25 +108,28 @@ end
 
 function HeroText.tooltip(workshop)
     local stats = HeroStats.compute(workshop)
-    local lines = {
-        { I18n.t("hero.tooltip.vital", { hp = number(stats.max_hp), attack = number(stats.attack), defense = number(stats.defense) }) },
+    local lines = {                                          -- 영역(3번째 값): 스탯 · 장비 · 스킬 · 밤 레인 (ui/TooltipBox 구분선)
+        { I18n.t("hero.tooltip.vital", { hp = number(stats.max_hp), attack = number(stats.attack), defense = number(stats.defense) }),
+            nil, "stats" },
         { I18n.t("hero.tooltip.offense", {
             crit = percent(stats.crit), mult = number(stats.crit_mult), speed = percent(stats.move_speed),
             roll = string.format("%.2f", stats.roll_cooldown),
-        }) },
+        }), nil, "stats" },
     }
     if stats.resist > 0 or stats.cooldown > 0 then
-        lines[#lines + 1] = { I18n.t("hero.tooltip.utility", { resist = percent(stats.resist), cooldown = percent(stats.cooldown) }) }
+        lines[#lines + 1] = { I18n.t("hero.tooltip.utility", { resist = percent(stats.resist), cooldown = percent(stats.cooldown) }), nil, "stats" }
     end
     for _, entry in ipairs(stats.gear) do
-        lines[#lines + 1] = gear_line(entry)
+        local line = gear_line(entry)
+        line[3] = "gear"
+        lines[#lines + 1] = line
     end
-    lines[#lines + 1] = { HeroText.skill("Q", stats.skills.q), SKILL_COLOR.q }
-    lines[#lines + 1] = { HeroText.skill("E", stats.skills.e), SKILL_COLOR.e }
-    lines[#lines + 1] = { HeroText.skill("R", stats.skills.r), SKILL_COLOR.r }
+    lines[#lines + 1] = { HeroText.skill("Q", stats.skills.q), SKILL_COLOR.q, "skills" }
+    lines[#lines + 1] = { HeroText.skill("E", stats.skills.e), SKILL_COLOR.e, "skills" }
+    lines[#lines + 1] = { HeroText.skill("R", stats.skills.r), SKILL_COLOR.r, "skills" }
     lines[#lines + 1] = { I18n.t("hero.tooltip.lane", {
         interval = string.format("%.2f", stats.strike_interval), guard = percent(stats.guard), counter = number(stats.counter),
-    }), C.gold }
+    }), C.gold, "hint" }
     return workshop:personalize(I18n.t("hero.tooltip.title")), lines
 end
 

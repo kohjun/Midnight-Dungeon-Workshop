@@ -36,12 +36,12 @@ return {
         unlocked_toast = "Achievement: {name} — special relic '{relic}' unlocked!",
         forge_master = { name = "Legendary Smith", condition = "Succeed at the forge gamble up to +{level} on one relic." },
         blood_moon = { name = "Under the Blood Moon", condition = "Accept the black market's Blood Moon pact and survive that night." },
-        cursed_quartet = { name = "Cursed Quartet", condition = "Defeat a month-end great boss with {cursed} or more cursed relics on display." },
+        cursed_quartet = { name = "Cursed Quartet", condition = "Defeat a great boss with {cursed} or more cursed relics on display." },
         tycoon = { name = "Graven's Big Spender", condition = "Hold {gold} G or more within one contract." },
-        golem_slayer = { name = "Gatekeeper Dismantled", condition = "Defeat the month-end great boss, the Gatekeeper Golem." },
-        raider_slayer = { name = "Raider Hunter", condition = "Defeat the month-end great boss, the Greedy Goblin Raider." },
-        necro_slayer = { name = "Rest for the Dead", condition = "Defeat the month-end great boss, the Abyssal Necromancer." },
-        rift_slayer = { name = "Rift Sealer", condition = "Defeat the month-end great boss, the Rift Lord." },
+        golem_slayer = { name = "Gatekeeper Dismantled", condition = "Defeat the great boss, the Gatekeeper Golem." },
+        raider_slayer = { name = "Raider Hunter", condition = "Defeat the great boss, the Greedy Goblin Raider." },
+        necro_slayer = { name = "Rest for the Dead", condition = "Defeat the great boss, the Abyssal Necromancer." },
+        rift_slayer = { name = "Rift Sealer", condition = "Defeat the great boss, the Rift Lord." },
     },
 
     -- {hp} · {cursed} in the conditions come from data/endings.lua (systems/Endings.condition_vars)

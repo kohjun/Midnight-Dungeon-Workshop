@@ -6,7 +6,7 @@ return {
     guild = {
         title = "Graven Dungeon Wardens' Guild",
         subtitle = "Gold {gold} G  ·  Tempering stones {stones}  ·  Same supply prices day or night",
-        lore = "When the mana storm tore a dungeon portal open beside the workshop, the Dungeon Wardens' Guild of Graven raised a ward around it. While the ward stands, the things beyond the portal crawl out only at night — and at every month's end the Guild collects its ward upkeep. Miss a single payment and the ward comes down and the workshop is evicted on the spot. The Guild is honest about one thing: its ledger. Supplies always cost the same.",
+        lore = "When the mana storm tore a dungeon portal open beside the workshop, the Dungeon Wardens' Guild of Graven raised a ward around it. While the ward stands, the things beyond the portal crawl out only at night — and every ten days the Guild collects its ward upkeep. Miss a single payment and the ward comes down and the workshop is evicted on the spot. The Guild is honest about one thing: its ledger. Supplies always cost the same.",
         upkeep_title = "Ward Upkeep Status",
         schedule_title = "Contract payment schedule",
         schedule_paid = "{date}  {amount} G  · paid",
@@ -93,7 +93,7 @@ return {
             story = "The guild vault needs a {element} relic free of mana sludge for ward maintenance. Scrub it spotless and bring it in.",
             goal = "[Deliver] 1 {element} relic scrubbed to 0% grime",
         },
-        boss_time = { mid = "Mid-month", month_end = "Month-end" },
+        boss_time = { mid = "Mid", month_end = "Great" },
     },
 
     market_quests = {

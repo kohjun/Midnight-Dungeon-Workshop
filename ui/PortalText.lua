@@ -33,7 +33,7 @@ function PortalText.boss_name(id)
 end
 
 function PortalText.date(combat)
-    return I18n.t("portal.date", { date = CalendarText.date(combat.workshop.day),
+    return I18n.t("portal.date", { date = CalendarText.full(combat.workshop),
         title = I18n.t("portal.boss." .. combat.expedition.boss .. ".title") })
 end
 

@@ -112,7 +112,7 @@ function SmokeScenario.build(ctx)
     for _, id in ipairs({ "storm", "defense", "vanish", "contract", "circuit", "vow" }) do
         add(advance_intro(id), S.wait_seconds(1.6), S.shot("intro_" .. id))
     end
-    add(S.click_rect(require("data.layout").intro_skip, "intro: [Skip] (top right)"), S.wait_seconds(0.45),
+    add(S.click_rect(require("ui.IntroSkipHint").hit_rect(), "intro: blinking skip text (bottom right)"), S.wait_seconds(0.45),
         S.shot("transition_lens_iris"))
     add(S.expect_state("RunState"))
 
