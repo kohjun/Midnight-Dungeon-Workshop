@@ -1,7 +1,8 @@
 -- ui/MonsterTooltip.lua
 -- 밤 전투 레인의 몬스터에 마우스를 올리면 커서 근처에 뜨는 양피지·잉크 툴팁 (화면 밖으로 잘리지 않게 클램핑). 규칙 계산 없음.
---   이름 · 일반/정예/중간 보스/월말 대보스 등급 · 현재/최대 체력 막대
---   · 적용 중인 상태이상(감전 +n% · 둔화/빙결 · 화상 · 붉은 보호막 · 면역)
+--   이름 · 일반/정예/중간급/중간 보스/월말 대보스 등급 · 현재/최대 체력 막대
+--   · 적용 중인 상태이상(감전 +n% · 둔화/빙결 · 화상 · 붉은 보호막 · 면역 · 경직 · 포격 충전)
+--   · 중간급 3역할의 특성 줄(고속 돌격 · 경직 저항 · 원거리 포격)
 --   · 고유 특성(중장갑 연사 경감 · 감전 취약 · 넉백 저항 · 보스 기믹 한 줄 요약)
 -- 숫자는 data/combat.lua 에서 읽어 문구(로케일 monster_tip.*)에 넣는다. NightLayoutView 가 공격 연출 위에 그린다.
 
@@ -26,7 +27,8 @@ local LINE = 18
 local HP_BLOCK = 40        -- 체력 막대 + 숫자 줄
 local PAPER = { 0.86, 0.77, 0.58 }
 local INK, RED = Parchment.INK, Parchment.RED_INK
-local TIER_COLORS = { normal = Parchment.EDGE, elite = { 0.55, 0.30, 0.05 }, midboss = { 0.52, 0.10, 0.50 }, boss = RED }
+local TIER_COLORS = { normal = Parchment.EDGE, elite = { 0.55, 0.30, 0.05 }, mid = { 0.80, 0.30, 0.08 },
+    midboss = { 0.52, 0.10, 0.50 }, boss = RED }
 local STATUS_COLORS = { shock = { 0.26, 0.30, 0.78 }, slow = { 0.12, 0.42, 0.55 }, burn = { 0.72, 0.30, 0.05 }, other = RED }
 
 local function percent(ratio)
@@ -50,12 +52,15 @@ function MonsterTooltip.hovered(combat, x, y)
     return best
 end
 
--- "boss"(월말 대보스) | "midboss"(월 중순 중간 보스) | "elite" | "normal"
+-- "boss"(월말 대보스) | "midboss"(월 중순 중간 보스) | "mid"(중간급 3역할) | "elite" | "normal"
 function MonsterTooltip.tier(monster)
     if monster:is_boss() then
         return "boss"
     elseif monster:is_midboss() then
         return "midboss"
+    end
+    if monster.spec.tier == "mid" then
+        return "mid"
     end
     return monster.spec.elite and "elite" or "normal"
 end
@@ -101,6 +106,13 @@ function MonsterTooltip.statuses(monster)
     if monster.immunity ~= nil then
         list[#list + 1] = { I18n.t("monster_tip.immune_" .. monster.immunity), "other" }
     end
+    local state = monster.role_state
+    if state ~= nil and state.phase == "charge" then             -- 포격술사 충전 (주인공이 치면 끊긴다)
+        list[#list + 1] = { I18n.t("monster_tip.charging", { pct = math.floor((state.charge or 0) * 100) }), "other" }
+    end
+    if (monster.stagger_time or 0) > 0 then
+        list[#list + 1] = { I18n.t("monster_tip.staggered"), "slow" }
+    end
     return list
 end
 
@@ -120,9 +132,14 @@ function MonsterTooltip.traits(monster, modifiers)
     if spec.slow_immune then
         list[#list + 1] = I18n.t("monster_tip.trait_slow_immune")
     end
-    local tier = MonsterTooltip.tier(monster)
-    if tier ~= "normal" then
-        local resist = spec.knockback_resist or (tier == "boss" and COMBAT.knockback.boss_resist or COMBAT.knockback.elite_resist)
+    if spec.role ~= nil then                      -- 중간급 3역할 (고속 돌격 · 경직 저항 · 원거리 포격)
+        list[#list + 1] = I18n.t("monster_tip.trait_" .. spec.role, { pct = percent(spec.stagger_resist or 0),
+            charge = number(ENEMIES.roles.artillery.charge) })
+    end
+    local tier = MonsterTooltip.tier(monster)                 -- 넉백 저항: entities/Monster 의 knock_back 과 같은 규칙
+    local resist = spec.knockback_resist or ((tier == "boss" or tier == "midboss") and COMBAT.knockback.boss_resist
+        or (spec.elite and COMBAT.knockback.elite_resist or 0))
+    if resist > 0 then
         list[#list + 1] = I18n.t("monster_tip.trait_knockback", { pct = percent(resist) })
     end
     if spec.pattern ~= nil then

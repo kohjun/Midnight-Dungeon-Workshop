@@ -28,6 +28,10 @@ local TARGETS = {
     ending_skew = 0.9,              -- 승리 중 한 엔딩이 이 몫 이상이면 SKEWED
     high_level = 7,                 -- 승리 런의 최고 강화 단계가 이 이상인 몫
     cursed_bins = 6,                -- 최종일 보스 처치 때 진열장 저주 유물 수 히스토그램 0 .. 6+
+    victory = {                     -- 계약별 승률 목표 (밖이면 LOW / HIGH)
+        apprentice = { 0.80, 0.90 }, broker = { 0.55, 0.70 }, veteran = { 0.30, 0.45 }, abyss = { 0.15, 0.22 },
+        master_trace = { 0.30, 0.45 },
+    },
 }
 BalanceReport.TARGETS = TARGETS
 
@@ -96,6 +100,9 @@ function BalanceReport.track(w, record)
         record.hero_strikes = (record.hero_strikes or 0) + w.combat.hero.strikes       -- 주인공의 근접 타격 수 · 막아 낸 방벽 피해
         record.hero_blocked = (record.hero_blocked or 0) + w.combat.hero.blocked
     end)
+    on("combat:bolt_fired", function() record.bolts = (record.bolts or 0) + 1 end)            -- 포격술사 균열탄 · 명중 · 끊긴 충전
+    on("combat:bolt_hit", function() record.bolts_hit = (record.bolts_hit or 0) + 1 end)
+    on("combat:charge_broken", function() record.broken = (record.broken or 0) + 1 end)
     on("economy:gold_changed", function(p)          -- 수입·지출 원인별 합계 + 달별 총수입 (유지비 곡선 보정용)
         add(p.amount > 0 and record.earned or record.spent, p.reason or "?", math.abs(p.amount))
         if p.amount > 0 then

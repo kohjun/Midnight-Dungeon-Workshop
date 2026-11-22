@@ -93,7 +93,10 @@ return {
         settings = { x = 1018, y = 10, w = 92, h = 40 },
         start_night = { x = 1120, y = 8, w = 150, h = 44 },
         -- 밤 전투 배속 토글 (전투 레인 오른쪽 위)
-        speed = { x = 1172, y = 93, w = 86, h = 30 },
+        speed = { x = 1150, y = 93, w = 108, h = 30 },          -- 배속 세그먼트 틀 전체 (Tab 순환 숨은 버튼 · ui/SpeedToggle)
+        speed_1 = { x = 1150, y = 93, w = 36, h = 30 },         -- [x1 | x2 | x3] 각 칸
+        speed_2 = { x = 1186, y = 93, w = 36, h = 30 },
+        speed_3 = { x = 1222, y = 93, w = 36, h = 30 },
         -- 밤 과부하 레버 (레버 패널 안)
         overclock = { x = 42, y = 548, w = 130, h = 136 },
         -- '스승의 흔적' 캠페인의 [수기 N/6 · 봉인진 N/4] (ui/MasterJournalModal 을 연다, ui/TraceButtons):

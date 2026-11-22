@@ -162,6 +162,9 @@ function SmokeTest.install_if_requested(raw_args)
     if require("tools.BalanceSim").install_if_requested(raw_args) then   -- --balance-sim [runs]
         return true
     end
+    if require("tools.DevPortal").install_if_requested(raw_args) then    -- --portal [warden|master] (개발용 결투 바로 열기)
+        return true
+    end
     if not has_flag(raw_args, FLAG) then
         return false
     end
@@ -213,6 +216,7 @@ function SmokeTest.install_if_requested(raw_args)
         require("tools.SmokeBalanceReport").run(log)
         require("tools.SmokeWaves").run(log, _context.shots)
         require("tools.SmokeCrowd").run(log)
+        require("tools.SmokeNightRoles").run(log, _context.missing_assets)  -- 긴 밤 · 4단 웨이브 · 중간급 역할 · 주인공 요격
         require("tools.SmokeBosses").run(log)
         require("tools.SmokeCollection").run(log, _context.missing_assets)
         require("tools.SmokeMasterTrace").run(log)                      -- '스승의 흔적' 캠페인 규칙
@@ -220,6 +224,7 @@ function SmokeTest.install_if_requested(raw_args)
         require("tools.SmokeTraceUI").run(log, _context.shots)
         require("tools.SmokeTraceBattle").run(log, _context.shots)
         require("tools.SmokeLaneHero").run(log, _context.shots, _context.missing_assets)     -- 공명 회로 · 레인의 주인공
+        require("tools.SmokeNightUI").run(log, _context.shots)                               -- 등급 윤곽선 · 배속 · 새벽 막대
         require("tools.SmokeHeroEquip").run(log, _context.shots, _context.missing_assets)    -- 3분류 · 주인공 장비창 · 거치대
         require("tools.SmokePortalCombat").run(log, _context.shots, _context.missing_assets) -- 포탈 원정 2.5D 결투
         require("tools.SmokeTransitions").run(log)

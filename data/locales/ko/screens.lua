@@ -154,7 +154,7 @@ return {
             mute = { off = "끄기", on = "켜기" },
             fullscreen = { off = "창모드 1280x720", on = "전체화면" },
             shake = { "100%", "50%", "끄기" },
-            night_speed = { "1x  >", "2x  >>", "3x  >>>" },
+            night_speed = { "x1", "x2", "x3" },
         },
     },
 }

@@ -125,9 +125,9 @@ local function check_energy()
     local EventBus = require("core.EventBus")
     local Monster = require("entities.Monster")
     local broker, abyss = Workshop({ difficulty = "broker" }), Workshop({ difficulty = "abyss" })
-    check(near(broker.appraisal:lens_drain_per_second(), 10.8) and near(abyss.appraisal:lens_drain_per_second(), 10.8 * 1.2),
-        "UV drain is 1.8x (10.8%/s) and grows on harder contracts")
-    check(near(broker.appraisal:water_per_point(), 0.36) and abyss.appraisal:water_per_point() > 0.36, "water use is 1.8x (3.6% per 10%)")
+    check(near(broker.appraisal:lens_drain_per_second(), 16.2) and near(abyss.appraisal:lens_drain_per_second(), 16.2 * 1.2),
+        "UV drain is 1.5x the old 10.8%/s (16.2%/s) and grows on harder contracts")
+    check(near(broker.appraisal:water_per_point(), 0.54) and abyss.appraisal:water_per_point() > 0.54, "water use is 1.5x (5.4% per 10%)")
     local lows, probe = 0, {}
     EventBus.subscribe("supplies:low", function(p) lows = lows + (p.kind == "uv" and 1 or 0) end, { owner = probe })
     broker.supplies:spend("uv", 70)
@@ -220,7 +220,7 @@ function SmokeContracts.run(log, shots)
     check_render(shots)
     log("contracts ok (5 cards 3+2, abyss via veteran, ??? sealed; 10-day months, 4 seasons, boss cycle; "
         .. "overclock wear x1/x1.8/x2.8 summer/x3.0 abyss spring/x3.597 abyss summer just under the x3.6 clamp; "
-        .. "UV 10.8%%/s, water 3.6%% per 10%%, low warning once; kill gold x0.45)")
+        .. "UV 16.2%%/s, water 5.4%% per 10%%, low warning once; kill gold x0.45)")
 end
 
 return SmokeContracts

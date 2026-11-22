@@ -55,7 +55,7 @@ return {
             gear_broken = "{slot}  {name} +{level} · 완전 마모 (효과 없음)",
             gear_empty = "{slot}  — 비어 있음",
             skill = "[{key}] {name} — {summary} (쿨 {cooldown}초)",
-            lane = "밤 레인: {interval}초마다 방벽 앞 마물을 직접 타격 · 방벽 피격 -{guard}% · 반격 x{counter}",
+            lane = "밤 레인: 돌길을 누비며 {interval}초마다 근접 요격 · 방벽 곁에서 피격 -{guard}% · 반격 x{counter}",
         },
         skills = {
             ember_smash = { name = "화염 강타", summary = "전방 화염 강타 x{power} · 화상" },

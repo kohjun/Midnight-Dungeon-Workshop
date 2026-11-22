@@ -22,10 +22,15 @@ local function near(a, b)
     return math.abs(a - b) <= 1e-9 * math.max(1, math.abs(b))
 end
 
+-- 웨이브 몬스터의 체력 편차(WaveSpawner._variance — 실효 일차 · 난이도만큼 ±) 안인가
+local function varied(value, base, spread)
+    return math.abs(value / base - 1) <= spread + 1e-9
+end
+
 -- 한 밤을 끝까지: { monster, t } 목록
 local function run_night(spawner)
     local all, t = {}, 0
-    for _ = 1, 60 * 30 do
+    for _ = 1, 60 * 55 do                                   -- 가장 긴 밤(50초)의 스폰 창보다 길게
         t = t + DT
         for _, monster in ipairs(spawner:update(DT) or {}) do
             all[#all + 1] = { monster = monster, t = t }
@@ -84,7 +89,8 @@ local function check_identity()
         local all = run_night(spawner)
         check(#all == planned, string.format("wave day %d spawns exactly the planned %d (got %d)", wave_day, planned, #all))
         for _, s in ipairs(all) do
-            check(near(s.monster.max_hp, ENEMIES.monsters[s.monster.type_id].hp * night_scale(wave_day)), "under-cap HP has no crowd factor")
+            check(varied(s.monster.max_hp, ENEMIES.monsters[s.monster.type_id].hp * night_scale(wave_day), spawner._variance),
+                "under-cap HP has no crowd factor (only the wave variance)")
         end
     end
 end
@@ -106,15 +112,17 @@ local function check_over_cap()
         local all = run_night(spawner)
         local late, last = 0, 0
         for _, s in ipairs(all) do
-            check(near(s.monster.max_hp, ENEMIES.monsters[s.monster.type_id].hp * night_scale(wave_day) * c.hp_mult), "crowd HP applied")
+            check(varied(s.monster.max_hp, ENEMIES.monsters[s.monster.type_id].hp * night_scale(wave_day) * c.hp_mult, spawner._variance),
+                "crowd HP applied (within the wave variance)")
             late, last = late + (s.t > 12 and 1 or 0), math.max(last, s.t)
         end
-        check(#all <= CAP.per_night and #all >= CAP.per_night - #WAVES.packs - 1, "wave day " .. wave_day .. " fills the cap: " .. #all)
-        check(late / #all >= 0.4 and last >= WAVES.spawn_window - 1, string.format("capped spawns spread over the night (%d of %d after 12 s, "
+        check(#all <= CAP.per_night and #all >= CAP.per_night - #WAVES.phases - 1, "wave day " .. wave_day .. " fills the cap: " .. #all)
+        check(late / #all >= 0.4 and last >= spawner._window - 1, string.format("capped spawns spread over the night (%d of %d after 12 s, "
             .. "last at %.1f s)", late, #all, last))
         local fresh, out = spawner_for(wave_day), {}
-        fresh:_spawn_pack(WAVES.packs[#WAVES.packs], out)
-        check(#out == math.floor(WaveCrowd.pack_size(WAVES.packs[#WAVES.packs], wave_day) / c.ratio), "pack bursts shrink by the ratio")
+        local pack = WAVES.phases[#WAVES.phases].pack                -- 새벽 직전 총공세의 돌격 무리
+        fresh:_spawn_pack(pack, out)
+        check(#out == math.floor(WaveCrowd.pack_size(pack, wave_day) / c.ratio), "pack bursts shrink by the ratio")
         local summon = fresh:make("goblin", 900, 400)
         check(near(summon.max_hp, ENEMIES.monsters.goblin.hp * night_scale(wave_day)), "summons skip the crowd HP multiplier")
     end
@@ -129,7 +137,7 @@ local function check_lane_total()
     local w = require("systems.Workshop")({ difficulty = "broker" })
     w.day, w.max_hp, w.hp = 60, 1000000, 1000000                   -- 실효 27일 = 상한이 꽉 차는 밤 (진열장 비어 있음)
     check(w:start_night(), "the lane-total night should start")
-    for _ = 1, 60 * 26 do
+    for _ = 1, 60 * 42 do                                         -- 스폰 창(밤 길이의 80%)이 끝날 때까지
         w:update(DT)
     end
     local before, accepted = w.combat.night_spawns, 0

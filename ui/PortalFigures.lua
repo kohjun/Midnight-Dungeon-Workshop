@@ -4,7 +4,7 @@
 --          피격 = 붉은 기운, 과부하 각성 = 황금 · 적색 오라, 무기 속성 색 오라. 원화가 없으면 같은 함수의 코드 실루엣
 --   boss : 보스 원화(data/portal_combat.lua 의 sprite — 몬스터 원화를 다시 쓴다, data/art.lua 의 flip 으로 원래 바라보는 쪽을 안다)
 --          를 주인공 쪽으로 돌려 그린다. 도약 중에는 공중으로 떠오르고, 맞으면 흰 번쩍임, 균열 아이기스 = 보랏빛 막(파훼 진행만큼
---          금이 간다), 그로기 = 머리 위를 도는 별. 원화가 없으면 ui/MonsterShapes 도형
+--          금이 간다), 그로기 = 머리 위를 도는 별. 원화가 없으면 ui/MonsterShapes 도형. 보스급 심연 자홍 윤곽선(ui/OutlineShader)
 --   bullet / shot : 보스 균열 탄(보라 구체) · 주인공 원거리 탄(무기 속성 색)
 --   shadow : 발밑의 얇은 타원 그림자 (모든 몸체 — 위치와 깊이를 읽게 해 준다)
 -- 깊이 배율: 화면 앞쪽(바닥 아래쪽)일수록 조금 크게 (depth_scale).
@@ -12,6 +12,7 @@
 local SpriteBank = require("ui.SpriteBank")
 local LaneHeroArt = require("ui.LaneHeroArt")
 local MonsterShapes = require("ui.MonsterShapes")
+local OutlineShader = require("ui.OutlineShader")
 local Draw = require("ui.Draw")
 local Physics = require("systems.PortalPhysics")
 local PORTAL = require("data.portal_combat")
@@ -96,9 +97,11 @@ function PortalFigures.boss(boss, time, flash)
     LG.push()
     LG.translate(x, foot)
     LG.scale(mirror and -1 or 1, 1)
+    local outline = OutlineShader.style("boss", time)              -- 보스급 심연 자홍 윤곽선 (맥동)
     if image ~= nil then
         local iw, ih = image:getDimensions()
         local s = height / ih * (art.portal_scale or 1)
+        OutlineShader.around(function() LG.draw(image, 0, 0, 0, s, s, iw / 2, ih) end, outline.width, outline)
         local tint = boss.spec.tint
         LG.setColor(tint[1], tint[2], tint[3], 1)
         LG.draw(image, 0, 0, 0, s, s, iw / 2, ih)
@@ -110,7 +113,11 @@ function PortalFigures.boss(boss, time, flash)
         end
     else
         local r = height * 0.36
-        MonsterShapes.draw(boss.spec.shape, 0, -r * 1.15, r, time * 3, Draw.lerp_color(boss.spec.color, WHITE, (flash or 0) * 0.6))
+        local function shape()
+            MonsterShapes.draw(boss.spec.shape, 0, -r * 1.15, r, time * 3, Draw.lerp_color(boss.spec.color, WHITE, (flash or 0) * 0.6))
+        end
+        OutlineShader.around(shape, outline.width, outline)
+        shape()
     end
     LG.pop()
     if boss.aegis ~= nil then

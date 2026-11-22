@@ -25,7 +25,8 @@ local open_empty_cell, power, weakest_on_grid = BalanceGrid.open_empty_cell, Bal
 local toll_ok = BalanceGrid.toll_ok
 local weapon_balance, is_weapon, not_weapon = BalanceGrid.weapon_balance, BalanceGrid.is_weapon, BalanceGrid.not_weapon
 
-local SCAN_DT = 1 / 40          -- 스윕 한 점당 렌즈 시간 (81점 ≈ 2초 = 배터리 약 22%)
+local SCAN_DT = 1 / 40          -- 스윕 한 점당 렌즈 시간 (81점 ≈ 2초 = 배터리 약 32%)
+local TOP_UP_BELOW = 30         -- 영업 중 손님을 받기 전 UV · 정화수가 이 % 아래면 보급품을 산다
 local SCRUB_STEP = 30           -- 한 번 문지르는 거리(px)
 local BUY_MARGIN = 1.15         -- 기대 판매가 ≥ 제시가 × 이 배율이면 매입
 local WEAPON_BUY_MARGIN = 0.9   -- 진열장 무기가 목표보다 적을 때의 무기 매입 기준
@@ -33,7 +34,7 @@ local SWAP_MARGIN = 1.25        -- 새 유물이 진열장 최약체보다 이�
 local SUMMON_RESERVE = 250      -- 호출은 이 골드 + 다가오는 상납금 이상일 때만
 local UPGRADE_RESERVE = 120
 local REPAIR_BELOW = 0.6
-local OVERCLOCK_SECONDS = 15    -- 밤 앞부분만 과부하 (보통 실력의 플레이어 기준, 초당 과열 OVERCLOCK_REF 일 때)
+local OVERCLOCK_SHARE = 0.5     -- 밤 길이의 앞 절반만 과부하 (보통 실력의 플레이어 기준, 초당 과열 OVERCLOCK_REF 일 때 — 30초 밤 = 15초)
 local OVERCLOCK_REF = 0.035     -- 과열 위험이 이보다 높으면 그만큼 짧게 켠다 (위험 0 = 밤새 켠다)
 local OVERCLOCK_MIN = 4
 local WEAR_GUARD = 12           -- AI 가 정비하는 진열품이 이 % 이하로 닳았으면 과부하를 쓰지 않는다 (과부하는 마모를 가속한다)
@@ -226,6 +227,7 @@ function BalanceAI.play_day(w, record)
     shed_tolls(w, record)
     BalanceHero.tidy(w, record, sell)
     for _ = 1, 12 do
+        BalanceGuild.top_up(w, TOP_UP_BELOW)            -- 손님마다: 배터리 · 정화수가 바닥이면 [길드]에서 보급
         local arrived = false
         if w.customers_left > 0 then
             arrived = w.appraisal:new_customer()
@@ -256,7 +258,7 @@ local function overclock_seconds(w)
     if chance <= 0 then
         return math.huge
     end
-    return math.max(OVERCLOCK_MIN, OVERCLOCK_SECONDS * math.min(1, OVERCLOCK_REF / chance))
+    return math.max(OVERCLOCK_MIN, OVERCLOCK_SHARE * w.combat.duration * math.min(1, OVERCLOCK_REF / chance))
 end
 
 -- 밤: 앞 몇 초(과부하 시험 의뢰가 있으면 그 목표까지) 동안 과부하. 단, 과부하가 마모를 가속하는 계약에서 AI 가 정비하는

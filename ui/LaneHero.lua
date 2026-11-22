@@ -1,8 +1,10 @@
 -- ui/LaneHero.lua
 -- 밤 전투 레인의 주인공 (수치 data/animations.lua 의 hero · 배치 data/art.lua 의 hero, 그림 ui/LaneHeroArt).
 -- 공방주는 검사가 아니다 — 진열장 공명 회로(ui/ConduitView)의 마력이 문 앞에서 공명 건틀릿과 망치를 든 주인공에게 흘러들고,
--- 주인공은 그 마력을 동조해 내보낸다. 주인공의 실제 전투(근접 타격 · 방어 · 반격 · 장비 마모)는 systems/HeroCombat 이
--- 하고, 여기서는 그 이벤트에 맞춰 포즈와 효과만 만든다 (ui/EntityMotion 이 소유 · 갱신, ui/LaneView 가 그린다).
+-- 주인공은 그 마력을 동조해 내보낸다. 주인공의 실제 전투(돌길 좌우 자동 요격 · 근접 타격 · 방어 · 반격 · 장비 마모)는
+-- systems/HeroCombat · LaneHeroAI 가 하고, 여기서는 그 위치(x · facing · moving)와 이벤트에 맞춰 포즈와 효과만 만든다
+-- (ui/EntityMotion 이 소유 · 갱신, ui/LaneView 가 몬스터 위 맨 앞줄에 그린다). 왼쪽(방벽 쪽)으로 달릴 때는 좌우로 뒤집고,
+-- 달리는 동안은 통통 튀는 걸음.
 --   대기      : protagonist_idle + 미세한 호흡. 장착한 무기(장비창 무기 칸) — 없으면 공명 회로 중앙 코어(systems/Grid.CORE)의
 --               유물, 그것도 비었으면 진열장 최고 강화 유물 — 의 속성 색으로 망치 끝과 건틀릿에 오라가 감돈다 (focus)
 --   동조 투사  : combat:fired 마다 황금 마력 섬광이 스치고, cast 쿨타임(0.25~0.35초)이 돌았으면 protagonist_attack 으로
@@ -30,9 +32,19 @@ local NIGHT = LAYOUT.night
 local WALL_X = NIGHT.wall.x + NIGHT.wall.w
 local SPARKS = { { 1.0, 0.9, 0.55 }, { 1.0, 0.72, 0.3 }, { 1, 1, 1 } }
 
--- 발 중심 x, 발바닥 y, 키
-function LaneHero.anchor()
-    return WALL_X + HERO.x_offset, HERO.ground_y, HERO.height
+-- 발 중심 x, 발바닥 y, 키, facing(1 = 오른쪽). workshop 을 주면 지금 돌길 위 위치 (systems/LaneHeroAI), 없으면 방벽 앞 대기 지점
+function LaneHero.anchor(workshop)
+    local ai = workshop and workshop.combat and workshop.combat.hero and workshop.combat.hero.ai
+    if ai ~= nil then
+        return ai.x, HERO.ground_y, HERO.height, ai.facing
+    end
+    return WALL_X + HERO.x_offset, HERO.ground_y, HERO.height, 1
+end
+
+-- 지금 달리는 중인가
+function LaneHero.moving(workshop)
+    local ai = workshop and workshop.combat and workshop.combat.hero and workshop.combat.hero.ai
+    return ai ~= nil and ai.moving
 end
 
 -- 주인공이 동조하는 유물: 장착한 무기 → 공명 회로 중앙 코어의 작동 중인 유물 → 진열장에서 가장 높이 강화된 작동 중인 유물 (없으면 nil)
@@ -159,25 +171,34 @@ end
 
 -- 몬스터보다 먼저 그린다 (공방 건물 앞)
 function LaneHero:draw(time)
-    local x, ground_y, height = LaneHero.anchor()
+    local x, ground_y, height, facing = LaneHero.anchor(self._workshop)
     local breathe = self.pose == "idle" and SPEC.breathe.amount * math.sin(time * SPEC.breathe.speed) or 0
-    LaneHeroArt.figure(self.pose, x, ground_y, height, time, {
-        dx = self:_lean(), breathe = breathe, aura = self:color(), flash = self.flash,
+    local hop = 0
+    if LaneHero.moving(self._workshop) and self.pose == "idle" then        -- 달리기: 통통 튀는 걸음
+        hop = -math.abs(math.sin(time * SPEC.run.tempo)) * SPEC.run.hop * height
+        breathe = SPEC.run.squash * math.sin(time * SPEC.run.tempo * 2)
+    end
+    LaneHeroArt.figure(self.pose, x, ground_y + hop, height, time, {
+        dx = self:_lean() * facing, breathe = breathe, aura = self:color(), flash = self.flash, facing = facing,
     })
 end
 
 -- 몬스터 위에 그린다: 마력 파동 · 망치 궤적 · 룬 방패
 function LaneHero:draw_effects(time)
-    local x, ground_y, height = LaneHero.anchor()
-    local gx, gy = LaneHeroArt.point("attack", "gauntlet", x, ground_y, height)
+    local x, ground_y, height, facing = LaneHero.anchor(self._workshop)
+    local gx, gy = LaneHeroArt.point("attack", "gauntlet", x, ground_y, height, facing)
     for _, wave in ipairs(self.waves) do
-        LaneHeroArt.wave(gx, gy, 1 - wave.life / SPEC.cast.wave_time, wave.color, SPEC.cast.wave_reach)
+        love.graphics.push()                                  -- 파동은 주인공이 보는 쪽으로
+        love.graphics.translate(gx, gy)
+        love.graphics.scale(facing, 1)
+        LaneHeroArt.wave(0, 0, 1 - wave.life / SPEC.cast.wave_time, wave.color, SPEC.cast.wave_reach)
+        love.graphics.pop()
     end
     for _, smash in ipairs(self.smashes) do
         LaneHeroArt.smash(smash.x, smash.y, smash.size, 1 - smash.life / SPEC.melee.arc_time, smash.color)
     end
     for _, shield in ipairs(self.shields) do
-        LaneHeroArt.shield(x + height * 0.2, ground_y - height * 0.55, 1 - shield.life / SPEC.block.shield_time,
+        LaneHeroArt.shield(x + height * 0.2 * facing, ground_y - height * 0.55, 1 - shield.life / SPEC.block.shield_time,
             SPEC.block.shield_radius, time)
     end
 end

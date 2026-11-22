@@ -40,6 +40,9 @@ function EntityMotion:new(fx, workshop)
     end
     on("combat:damage_dealt", function(p) self:_hit(p) end)
     on("combat:wall_hit", function(p) self:_wall_hit(p) end)
+    on("combat:bolt_hit", function(p)              -- 포격술사 균열탄: 몬스터 잔상 없이 공방 건물만 흔들린다
+        self.wall_hit, self.wall_hit_y = 1, p.y
+    end)
     EventBus.subscribe("phase:night_started", function()
         self._ghosts = {}
     end, { owner = self })

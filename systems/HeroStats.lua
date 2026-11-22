@@ -2,7 +2,7 @@
 -- 주인공 스탯 계산 (순수 함수 — 수치 data/hero.lua · data/armors.lua, 장비는 Workshop:hero_gear()).
 --   compute(workshop) → {
 --     max_hp, attack, defense, crit, crit_mult, move_speed, roll_cooldown, roll_invuln, resist, cooldown,    -- 합산 스탯
---     guard(방벽 피격 경감률) · counter(반격 배율) · strike_interval(일반 밤 레인 타격 간격),
+--     guard(방벽 피격 경감률) · counter(반격 배율) · strike_interval(일반 밤 레인 타격 간격 — 신발 이동속도 · 무기 휘두르기 속도),
 --     damage_type(장착 무기의 피해 속성, 없으면 "physical"),
 --     gear = { { slot, item|nil, broken(0% 완전 마모) } × 4 },
 --     skills = { q = { id, cooldown, power }, e = { id, cooldown, … }, r = { id, cooldown, duration, power } },
@@ -76,7 +76,11 @@ function HeroStats.compute(workshop)
     local haste = stats.move_speed / BASE.move_speed - 1
     stats.guard = math.min(HERO.guard.max, stats.defense * HERO.guard.per_defense)
     stats.counter = HERO.counter.base + haste * HERO.counter.per_speed
-    stats.strike_interval = HERO.melee.interval / (1 + haste * HERO.melee.speed_share)
+    local melee, swing = HERO.melee, 1                     -- 장착 무기의 휘두르기 속도 (연사가 빠른 무기일수록 빨리 친다)
+    if working(weapon) then
+        swing = math.max(melee.rate_min, math.min(melee.rate_max, (weapon:fire_rate() / melee.rate_ref) ^ melee.rate_share))
+    end
+    stats.strike_interval = melee.interval / ((1 + haste * melee.speed_share) * swing)
 
     local chest = gear.chest
     local chest_skill = working(chest) and chest.proto.skill or nil

@@ -67,8 +67,11 @@ function BalanceReportText.outcome(emit, difficulty, mode, records)
         softlocks = softlocks + (r.softlock and 1 or 0)
     end
     emit("── %s (%d days, %d runs) ──", difficulty, mode.days, n)
-    emit("victory %s · bankrupt %s · defeat %s · soft-lock %s · avg days survived %.1f", percent(counts.victory or 0, n),
-        percent(counts.bankrupt or 0, n), percent(counts.defeat or 0, n), percent(softlocks, n), total(records, "days_survived") / n)
+    local goal, rate = require("tools.BalanceReport").TARGETS.victory[difficulty], (counts.victory or 0) / math.max(1, n)
+    local tag = goal and string.format(" · %s (target %d~%d%%)", rate < goal[1] and "LOW" or (rate > goal[2] and "HIGH" or "OK"),
+        math.floor(goal[1] * 100 + 0.5), math.floor(goal[2] * 100 + 0.5)) or ""
+    emit("victory %s · bankrupt %s · defeat %s · soft-lock %s · avg days survived %.1f%s", percent(counts.victory or 0, n),
+        percent(counts.bankrupt or 0, n), percent(counts.defeat or 0, n), percent(softlocks, n), total(records, "days_survived") / n, tag)
     emit("avg kills %.0f · bought %.1f/run · forge ok %d / fail %d", total(records, "kills") / n, total(records, "bought") / n,
         total(records, "forge_ok"), total(records, "forge_fail"))
 end

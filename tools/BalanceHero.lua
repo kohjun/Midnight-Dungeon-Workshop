@@ -114,7 +114,8 @@ function BalanceHero.tidy(w, record, sell)
     end
 end
 
--- 보고 한 줄: 주인공의 밤 기여 (밤당 타격 수 · 런당 준 피해 · 런당 막아 낸 방벽 피해 · 런당 장착 횟수)
+-- 보고 두 줄: 주인공의 밤 기여 (밤당 타격 수 · 런당 준 피해 · 런당 막아 낸 방벽 피해 · 런당 장착 횟수) ·
+-- 중간급 포격술사 (밤당 균열탄 · 방벽 명중 비율 · 주인공이 끊은 충전)
 function BalanceHero.report(emit, records)
     local runs, nights, strikes, damage, blocked, equipped = math.max(1, #records), 0, 0, 0, 0, 0
     for _, r in ipairs(records) do
@@ -124,6 +125,12 @@ function BalanceHero.report(emit, records)
     end
     emit("hero: %.1f strikes/night · %.0f damage dealt/run · %.1f wall damage blocked/run · %.1f equips/run",
         strikes / math.max(1, nights), damage / runs, blocked / runs, equipped / runs)
+    local bolts, hit, broken = 0, 0, 0
+    for _, r in ipairs(records) do
+        bolts, hit, broken = bolts + (r.bolts or 0), hit + (r.bolts_hit or 0), broken + (r.broken or 0)
+    end
+    emit("artillery: %.2f rift bolts/night · %.0f%% hit the wall · %.2f charges broken by the hero/night",
+        bolts / math.max(1, nights), 100 * hit / math.max(1, bolts), broken / math.max(1, nights))
 end
 
 return BalanceHero

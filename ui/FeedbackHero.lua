@@ -57,7 +57,7 @@ function FeedbackHero.subscribe(feedback)
         hud:toast(I18n.t("hero.fx.gear_worn_out", { name = I18n.item_name(p.item), slot = I18n.t("hero.slots." .. p.slot) }), "bad")
     end)
     on("combat:hero_guard", function(p)
-        local x, ground_y, height = LaneHero.anchor()
+        local x, ground_y, height = LaneHero.anchor(feedback._workshop)
         fx:float_text(x + 10, ground_y - height - 6, I18n.t("hero.fx.guard", { amount = string.format("%.1f", p.blocked) }), GOLD,
             { size = SIZE.small })
     end)

@@ -11,6 +11,7 @@ local GridView = require("ui.GridView")
 local LaneView = require("ui.LaneView")
 local OverclockLever = require("ui.OverclockLever")
 local MonsterTooltip = require("ui.MonsterTooltip")
+local SpeedToggle = require("ui.SpeedToggle")
 local Grid = require("systems.Grid")
 local ART = require("data.art")
 local LAYOUT = require("data.layout")
@@ -22,6 +23,7 @@ local NIGHT = LAYOUT.night
 -- layers: { attacks = ui/AttackEffects, motion = ui/EntityMotion } (RunState 소유)
 function NightLayoutView.draw(workshop, input, time, layers)
     LaneView.draw(workshop, time, layers.motion)
+    SpeedToggle.draw(input, time)                       -- 배속 [x1 | x2 | x3] (레인 오른쪽 위)
     local panel = NIGHT.grid_panel
     Frame.panel(panel.x, panel.y, panel.w, panel.h, {
         style = "iron", texture = "stone", texture_alpha = 0.45, fill_alpha = ART.panel_fill_alpha,

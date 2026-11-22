@@ -14,6 +14,9 @@ assets/sheets/ 의 종이색 시트 14장에서 밝은 종이 배경(#F2EFE9 계
                          원본 3열(방어)은 왼쪽을 보고 있어 추출할 때 좌우로 뒤집는다 → 세 포즈 모두 오른쪽(포탈 쪽)을 본다.
                          세 포즈는 같은 배율로 줄인다 (포즈를 바꿔도 몸 크기가 달라지지 않게)
   monsters_extra.png   → ogre · shield_bearer (위) / shadow_assassin · skeleton (아래)
+  mid_monsters.png (1x3) → mid_rusher · mid_tank · mid_artillery (밤 레인 중간급 3종 — 균열 사냥개 · 흑요석 공성병 · 균열 포격술사).
+                         2열(공성병)만 철퇴 · 투구가 오른쪽을 보고 있어 좌우 반전 → 세 종 모두 왼쪽(공방 방벽)을 본다. defringe 까지.
+                         이 시트만 다시 뽑기: python tools/extract_sprites.py --only mid_monsters
   special_relics.png   → starforge_hammer · bloodmoon_chalice · abyss_crown · golem_heart (위 4)
                          raider_sack · necro_codex · rift_prism · tycoon_ledger (아래 4)
   adventurers.png (2x3) → adventurer_bern · adventurer_rina · adventurer_ellen (위)
@@ -236,6 +239,12 @@ UI_PROPS = [
 ]
 
 
+def save_mid_monsters():
+    rusher, tank, artillery = cells_rows(grade(defringe(key_out(load("mid_monsters.png"))), 26), 3, 1)
+    tank = tank[:, ::-1]                                          # 2열(공성병)만 좌우 반전: 왼쪽 방벽을 향해 진격
+    save_cells([rusher, tank, artillery], ["mid_rusher", "mid_tank", "mid_artillery"], 560)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
 
@@ -260,6 +269,7 @@ def main():
     save_cells_same_scale([idle, attack, block], ["protagonist_idle", "protagonist_attack", "protagonist_block"], 600)
     save_cells(cells_2x2(grade(key_out(load("monsters_extra.png")), 15)),
                ["ogre", "shield_bearer", "shadow_assassin", "skeleton"], 560)
+    save_mid_monsters()
     save_cells(cells_rows(grade(key_out(load("special_relics.png")), 16), 4, 2),
                ["starforge_hammer", "bloodmoon_chalice", "abyss_crown", "golem_heart",
                 "raider_sack", "necro_codex", "rift_prism", "tycoon_ledger"], 320)
@@ -282,5 +292,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:3] == ["--only", "mid_monsters"]:
+        save_mid_monsters()
+    else:
+        main()
     sys.exit(0)

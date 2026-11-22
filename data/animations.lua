@@ -27,6 +27,7 @@ return {
         slime = "jelly",
         abyss_necromancer = "float_cape", rift_lord = "float_cape", shadow_assassin = "float_cape",
         gatekeeper_golem = "heavy_mech",
+        mid_rusher = "breathe", mid_tank = "breathe", mid_artillery = "float_cape",
     },
     shopkeeper = "breathe",
     adventurer = "breathe_soft",       -- 손님 카운터 모험가 초상 (ui/AdventurerPortrait)
@@ -42,6 +43,7 @@ return {
         goblin = "light", shadow_assassin = "float", slime = "light", skeleton = "light",
         ogre = "heavy", shield_bearer = "heavy", gatekeeper_golem = "heavy", greed_raider = "heavy",
         abyss_necromancer = "float", rift_lord = "float",
+        mid_rusher = "light", mid_tank = "heavy", mid_artillery = "float",
     },
 
     -- 밤 전투 레인의 주인공 (ui/LaneHero) — 전투 규칙과 무관한 연출. 시간은 초, 거리는 px
@@ -57,6 +59,7 @@ return {
         flash = 0.14,
         melee = { range = 95, cooldown = 0.32, pose_time = 0.26, lunge = 12, arc_time = 0.3, arc_radius = 1.5 },
         block = { pose_time = 0.5, recoil = 7, shield_time = 0.6, shield_radius = 62 },
+        run = { tempo = 11, hop = 0.045, squash = 0.03 },          -- 돌길을 달릴 때 (키 배율 튀어 오름 · 숨 스쿼시)
         default_color = { 1.0, 0.84, 0.36 },
         gold = { 1.0, 0.86, 0.42 },
     },

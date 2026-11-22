@@ -141,8 +141,8 @@ function SmokeMenuScenario.build(S, ctx)
         end),
         S.button("start_night"), S.expect_event("phase:night_started"), S.wait(5),
         measure_night_speed(2), S.shot("night_en"),
-        S.press("tab"), S.wait(2), S.check("Tab cycles the night speed to 3x (>>>)", function()
-            return Settings.get("night_speed") == 3 and run_state():get_input():button("speed"):label_text() == ">>>"
+        S.press("tab"), S.wait(2), S.check("Tab cycles the night speed to x3 (active segment)", function()
+            return Settings.get("night_speed") == 3 and run_state():get_input():button("speed_3"):is_active()
         end), measure_night_speed(3), S.shot("night_speed3"),
         S.press("escape"), S.wait(3), expect_paused(), S.shot("pause_night_en"),
         S.click_rect(Modal.row_button_rect(4), "menu: return to title"), S.expect_state("TitleState"),

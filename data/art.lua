@@ -13,6 +13,9 @@ return {
         shield_bearer = { flip = true, scale = 1.35 },
         shadow_assassin = { scale = 1.85 },
         skeleton = { flip = true, scale = 1.5 },
+        mid_rusher = { scale = 1.55 },                     -- mid_monsters.png (중간급 3종 — 추출 때 이미 왼쪽을 본다)
+        mid_tank = { scale = 1.35 },
+        mid_artillery = { scale = 1.5 },
         gatekeeper_golem = { scale = 1.25 },                -- bosses.png
         greed_raider = { flip = true, scale = 1.4 },
         abyss_necromancer = { scale = 1.45 },

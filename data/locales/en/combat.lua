@@ -16,6 +16,12 @@ return {
         hint = "Click or press Space to continue",
     },
     monster_tip = {
+        tier_mid = "Mid-tier",
+        trait_rusher = "Fast rusher — slips through shots to reach the wall",
+        trait_tank = "Heavy tank — {pct}% knockback/stagger resistance",
+        trait_artillery = "Artillery — stops mid-lane, charges {charge}s, then fires a rift bolt at the wall (the hero's hit breaks the charge)",
+        charging = "Charging bolt {pct}%",
+        staggered = "Staggered — briefly stopped",
         tier_normal = "Normal",
         tier_elite = "Elite",
         tier_boss = "Month-end boss",

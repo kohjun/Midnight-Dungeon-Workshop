@@ -68,6 +68,7 @@ local function check_night()
     w.day, w.max_hp, w.hp = 3, 100000, 100000
     local weapons = { ready("flame_sword", 2, 12, w), ready("inferno_musket", 2, 13, w), ready("storm_rod", 2, 14, w) }
     check(w:start_night(), "the night should start")
+    local duration = w.combat.duration                    -- 그 밤의 새벽 시각 (data/waves.lua 의 night)
     for _ = 1, 60 * 90 do
         w:update(1 / 60)
         if w.phase ~= "night" then
@@ -75,7 +76,7 @@ local function check_night()
         end
     end
     check(w.phase ~= "night", "the night should end")
-    local low = require("data.durability").wear.per_second * require("data.combat").night.duration     -- 밤 30초 내내 활성
+    local low = require("data.durability").wear.per_second * duration     -- 새벽 시각까지 내내 활성
     for _, item in ipairs(weapons) do
         local used = 100 - item.durability
         check(used >= low - 0.05 and used <= low * 4, string.format("one night wears a weapon %.1f~%.1f%%, got %.1f", low, low * 4, used))

@@ -2,6 +2,7 @@
 -- 전투 레인의 몬스터: 왼쪽(공방 방벽)으로 이동, 화상·둔화·감전 상태이상. 스펙은 data/enemies.lua (공통 규칙 data/combat.lua).
 -- 보스·중간 보스 패턴(systems/BossPatterns · MidBossPatterns)이 쓰는 상태: pattern(타이머 등 패턴별 표), shield_time(붉은 보호막),
 -- immunity(면역 종류), intensity(달별 기믹 강도), boost_time · boost_mult(돌파·돌진·주술 오라의 일시 가속 — 0 이면 멈춤).
+-- 중간급 역할(systems/MidRoles): anchored(포격술사가 멈춰 선 채 포격) · role_state(역할 상태 표). 주인공 근접 타격의 경직 stagger_time.
 -- art_id: 그림을 고를 원화 id (중간 보스는 다른 몬스터 원화를 확대·색조로 다시 쓴다 — spec.sprite).
 
 local Class = require("lib.classic")
@@ -41,6 +42,9 @@ function Monster:new(type_id, x, y, hp_scale, phase, speed_mult, field_scale)
     self.boost_time = 0       -- 일시 가속 (선봉장 돌파 · 약탈 대장 돌진 · 주술사 오라)
     self.boost_mult = 1
     self.age = 0              -- 등장 뒤 지난 시간(초) — 중간 보스 출현 배너 (ui/MidBossView)
+    self.stagger_time = 0     -- 주인공 근접 타격 경직 (그동안 멈춘다)
+    self.anchored = false     -- 포격술사: 정해진 지점에 멈춰 선 채 포격 (systems/MidRoles)
+    self.role_state = nil
     self.dead = false
 end
 
@@ -50,7 +54,8 @@ function Monster:update(dt)
     self.age = self.age + dt
     self.flash = math.max(0, self.flash - dt)
 
-    local speed = self.speed
+    local speed = (self.anchored or self.stagger_time > 0) and 0 or self.speed
+    self.stagger_time = math.max(0, self.stagger_time - dt)
     if self.boost_time > 0 then
         speed = speed * self.boost_mult
         self.boost_time = self.boost_time - dt
@@ -108,6 +113,23 @@ function Monster:knock_back(distance, max_x)
     local moved = math.max(0, target - self.x)
     self.x = self.x + moved
     return moved
+end
+
+-- 주인공 근접 타격의 짧은 경직 (스펙 stagger_resist, 없으면 보스 0.9 · 중간 보스 0.8 · 정예 0.4 만큼 짧아진다). 실제 경직 초를 반환
+function Monster:stagger(duration)
+    local spec = self.spec
+    local resist = spec.stagger_resist or (spec.boss and 0.9 or (spec.midboss and 0.8 or (spec.elite and 0.4 or 0)))
+    local time = duration * (1 - resist)
+    self.stagger_time = math.max(self.stagger_time, time)
+    return time
+end
+
+-- 윤곽선 · 툴팁 등급: "boss"(월말 대보스 · 중간 보스) | "mid"(중간급 3역할) | nil
+function Monster:rank()
+    if self.spec.boss or self.spec.midboss then
+        return "boss"
+    end
+    return self.spec.tier == "mid" and "mid" or nil
 end
 
 function Monster:apply_shock(duration)

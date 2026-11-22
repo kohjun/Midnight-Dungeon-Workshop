@@ -204,6 +204,28 @@ local function check_aegis()
     w:destroy()
 end
 
+-- 개발용 실행 옵션 --portal (tools/DevPortal): 인자 해석 · 원정 날 공방 준비
+local function check_dev()
+    local DevPortal, Workshop = require("tools.DevPortal"), require("systems.Workshop")
+    local PortalExpedition = require("systems.PortalExpedition")
+    check(DevPortal.parse({ "." }) == nil and DevPortal.parse({ ".", "--portal" }).boss == "warden", "--portal alone = the warden scout")
+    local o = DevPortal.parse({ ".", "--portal", "master", "lit=3", "weapon=lightning_orb", "seed=7", "--other" })
+    check(o.boss == "master" and o.lit == 3 and o.weapon == "lightning_orb" and o.seed == 7, "--portal options parse")
+    local w = Workshop({ difficulty = "master_trace", starter = true })
+    DevPortal.prepare(w, o)
+    local gear = w:hero_gear()
+    check(w.day == 60 and w.master_trace:lit_count() == 3 and gear.weapon.proto_id == "lightning_orb" and gear.chest ~= nil
+        and gear.boots ~= nil and PortalExpedition.tonight(w) ~= nil, "master kit: day 60, 3/4 lit, chosen weapon, armor")
+    check(w:start_night() and w.phase == "portal" and w.master_trace.final_lit == 3, "the dev workshop enters the final duel")
+    w:destroy()
+    local bare = Workshop({ difficulty = "master_trace", starter = true })
+    DevPortal.prepare(bare, DevPortal.parse({ "--portal", "gear=none", "weapon=guild_plate" }))
+    local none = bare:hero_gear()
+    check(bare.day == 30 and none.weapon == nil and none.helmet == nil and none.chest == nil and none.boots == nil,
+        "gear=none: bare-handed scout (an armor id is not taken as a weapon)")
+    bare:destroy()
+end
+
 function SmokePortalCombat.run(log, shots, missing_assets)
     require("core.RNG").set_seed(5505)
     check_schedule()
@@ -211,12 +233,13 @@ function SmokePortalCombat.run(log, shots, missing_assets)
     check_controls()
     check_skills()
     check_aegis()
+    check_dev()
     require("tools.SmokePortalFlow").run(check, campaign, shots, missing_assets)
     log("portal combat ok (base contracts keep day 30/60 lane nights; campaign portal on day 30/60 with showcase/wall/lanes off; "
         .. "bounds clamp, roll i-frames + cooldown, depth hits, block 70%% / back / unblockable, just guard 95%% + stagger, Q/E/R + "
         .. "cooldowns, overdrive x2 wear, +10 immune, worn chest, bare-handed, aegis + groggy; scout rewards -> day 31, final 4/4 = "
         .. "true dawn / 3/4 = hidden ending, defeat; pre-portal resume; boss hunts skip portal nights; notice band, tooltip, arena, "
-        .. "HUD, aegis and result screens)")
+        .. "HUD, aegis and result screens; dev --portal launch: options, day 30/60 kit, sockets, gear=none)")
 end
 
 return SmokePortalCombat

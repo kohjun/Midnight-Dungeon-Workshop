@@ -15,6 +15,7 @@ return {
 
     monsters = {
         slime = "슬라임", goblin = "고블린", ogre = "오우거", shield_bearer = "중장갑 방패병", shadow_assassin = "그림자 암살자",
+        mid_rusher = "균열 사냥개", mid_tank = "흑요석 공성병", mid_artillery = "균열 포격술사",
         skeleton = "해골 병사", gatekeeper_golem = "던전 문지기 골렘", greed_raider = "탐욕의 고블린 약탈자",
         abyss_necromancer = "심연의 사령술사", rift_lord = "차원의 균열 군주",
         mid_vanguard = "철갑 선봉장", mid_raider = "약탈 대장", mid_hexer = "역병 주술사", mid_stalker = "균열 추적자",

@@ -174,6 +174,8 @@ function HoverTooltip:update(dt, pointer, blocked)
     local found = nil
     if not blocked then
         local phase = self._workshop.phase == "night" and "night" or "day"
+        local hx, _, height = LaneHero.anchor(self._workshop)      -- 밤 레인의 주인공은 돌길을 누빈다
+        HERO_NIGHT.x = hx - height * 0.36
         local trace = self._workshop.master_trace ~= nil
         for _, region in ipairs(REGIONS) do
             local r = region.rect

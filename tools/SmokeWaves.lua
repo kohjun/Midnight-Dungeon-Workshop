@@ -1,6 +1,7 @@
 -- tools/SmokeWaves.lua
 -- 밤 물량 · 중간 보스 헤드리스 검사 (SmokeTest 가 SmokeBalanceReport 다음에 실행) — data/waves.lua · data/enemies.lua · systems/MidBossPatterns:
---   계획 물량(systems/WaveCrowd.planned)이 예전(간격 2.0초 시작 · 6일마다 +1) 같은 실효 일차의 1.5~2배 · 실제 스폰은 하룻밤 상한
+--   계획 물량(systems/WaveCrowd.planned — 35~50초 긴 밤 · 4단 웨이브)이 예전(간격 2.0초 시작 · 6일마다 +1 · 30초 밤) 같은 실효 일차의
+--   1.5~2.3배 · 실제 스폰은 하룻밤 상한
 --   (crowd_cap.per_night) 이하 · 돌격 무리(Pack Burst)가 한 프레임에 여러 마리
 --   (하룻밤 상한의 자세한 검사는 tools/SmokeCrowd — 실효 1~59일 상한 이하 · 상한 안의 밤 그대로 · 넘는 밤의 정예·체력 · 레인 전체 상한)
 --   중후반 위협(late · escalation, 수치는 전부 data 에서): 소환·일반 몬스터의 방벽 피해는 late.from 일차까지 스펙 그대로,
@@ -30,7 +31,7 @@ end
 -- 한 밤을 끝까지: 나온 몬스터 목록 · 한 프레임 최대 수
 local function run_night(spawner)
     local all, biggest = {}, 0
-    for _ = 1, 60 * 30 do
+    for _ = 1, 60 * 55 do                                   -- 가장 긴 밤(50초)의 스폰 창보다 길게
         local list = spawner:update(DT)
         for _, monster in ipairs(list or {}) do
             all[#all + 1] = monster
@@ -47,13 +48,13 @@ local function check_density()
     for wave_day, reference in pairs(REFERENCE) do
         local planned = WaveCrowd.planned(wave_day)
         local ratio = planned / reference
-        check(ratio >= 1.5 and ratio <= 2.0, string.format("wave day %d plans %d (x%.2f of the old %d)", wave_day, planned, ratio, reference))
+        check(ratio >= 1.5 and ratio <= 2.3, string.format("wave day %d plans %d (x%.2f of the old %d)", wave_day, planned, ratio, reference))
         local spawner = WaveSpawner(1, RNG.stream("smoke_waves"), nil, nil, wave_day)
         local all, biggest = run_night(spawner)
         local exact = planned <= cap                              -- 상한 안의 밤은 계획 물량 그대로
         check(#all == spawner.spawned and #all <= cap and (exact and #all == planned or not exact and #all >= cap - 4),
             string.format("wave day %d spawns %d of the planned %d (cap %d)", wave_day, #all, planned, cap))
-        check(spawner:is_done() and biggest >= (wave_day >= 10 and 4 or 2), "pack bursts drop several monsters in one frame (day "
+        check(spawner:is_done() and biggest >= (wave_day >= 10 and 3 or 2), "pack bursts drop several monsters in one frame (day "
             .. wave_day .. ", biggest " .. biggest .. ")")
     end
 end

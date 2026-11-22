@@ -17,6 +17,12 @@ return {
     },
     monster_tip = {
         tier_normal = "일반",
+        tier_mid = "중간급",
+        trait_rusher = "고속 돌격 — 투사체를 뚫고 방벽으로 파고든다",
+        trait_tank = "고체력 탱커 — 넉백 · 경직 저항 {pct}%",
+        trait_artillery = "원거리 포격 — 레인 중단에 멈춰 {charge}초 충전 뒤 방벽에 균열탄 (주인공이 치면 충전이 끊긴다)",
+        charging = "포격 충전 {pct}%",
+        staggered = "경직 — 잠시 멈춤",
         tier_elite = "정예",
         tier_boss = "월말 대보스",
         tier_midboss = "중간 보스",

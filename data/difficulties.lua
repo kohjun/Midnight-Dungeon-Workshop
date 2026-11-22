@@ -14,6 +14,8 @@
 --   veiled        : 해금 전에는 그을린 양피지 '???' 봉인 카드로 보이고(누르면 해금 조건 안내), 해금되면 제 모습으로 열린다
 --   campaign      : 진엔딩 캠페인 규칙 표 이름 (data/<campaign>.lua — 5단계 스승의 흔적 = data/master_trace.lua, systems/MasterTrace)
 --   interference  : true 면 사계절 대신 달마다 포탈 균열 간섭이 단계적으로 커진다 (data/master_trace.lua 의 interference)
+--   night         : 밤 레인 압박 (systems/WaveSpawner) — bonus = 밤 길이에 더하는 초(data/waves.lua 의 night 위에) ·
+--                   mid_mix = 중간급 3역할 가중치 배율 · variance = 일반 몬스터 이동속도 · 체력 편차 배율
 -- 이름·요약·브리핑 문구는 data/locales/<언어>/game.lua 의 difficulty.<id>. 로직 없음.
 
 return {
@@ -25,24 +27,28 @@ return {
         apprentice = {
             tier_color = "good", days = 30, start_gold = 200, max_hp = 100, forge_bonus = 0.10, tribute_mult = 0.9,
             rp_mult = 1.0, pace = 0.85, supply_mult = 1.0, quest_tier = 1,
+            night = { bonus = 1, mid_mix = 1.0, variance = 0.8 },
             customer = { honest_chance = 0.7, overclaim_chance = 0.5, flaw_chance = 0.35 },
             overclock = { rate_mult = 1.4, gold_mult = 1.4, overheat_chance = 0 },     -- 마모 가속 없는 대신 순한 과부하
         },
         broker = {
             tier_color = "accent", days = 60, start_gold = 180, max_hp = 100, forge_bonus = 0, tribute_mult = 1.4,
             rp_mult = 1.5, pace = 0.43, supply_mult = 1.0, quest_tier = 2,
+            night = { bonus = 1, mid_mix = 1.0, variance = 1.0 },
             customer = { honest_chance = 0.45, overclaim_chance = 0.8, flaw_chance = 0.4 },
             overclock = { rate_mult = 2.5, gold_mult = 2, overheat_chance = 0.035 },
         },
         veteran = {
             tier_color = "overclock", days = 120, start_gold = 180, max_hp = 100, forge_bonus = 0, tribute_mult = 0.95,
             rp_mult = 2.0, pace = 0.203, supply_mult = 1.1, quest_tier = 3, seasons = true, season_scale = 1.0,
+            night = { bonus = 2, mid_mix = 1.3, variance = 1.3 },
             customer = { honest_chance = 0.42, overclaim_chance = 0.82, flaw_chance = 0.45 },
             overclock = { rate_mult = 2.5, gold_mult = 2, overheat_chance = 0.06 },
         },
         abyss = {
-            tier_color = "danger", unlock_after = { "veteran" }, days = 120, start_gold = 180, max_hp = 100, forge_bonus = 0,
-            tribute_mult = 0.9, rp_mult = 3.0, pace = 0.16, supply_mult = 1.2, quest_tier = 4, seasons = true, season_scale = 1.35,
+            tier_color = "danger", unlock_after = { "veteran" }, days = 120, start_gold = 300, max_hp = 100, forge_bonus = 0,
+            tribute_mult = 0.85, rp_mult = 3.0, pace = 0.16, supply_mult = 1.2, quest_tier = 4, seasons = true, season_scale = 1.35,
+            night = { bonus = 3, mid_mix = 1.4, variance = 1.3 },
             customer = { honest_chance = 0.35, overclaim_chance = 0.85, flaw_chance = 0.6, flaw_weights = { crack = 1, curse = 3 },
                 legendary_mult = 2.5, cursed_proto_mult = 3 },
             overclock = { rate_mult = 2.5, gold_mult = 2.5, overheat_chance = 0.09 },
@@ -52,8 +58,9 @@ return {
         -- 사계절 대신 달마다 포탈 균열 간섭. 은빛 인장 → 스승의 수기 6편, 봉인 공명 슬롯 4칸, 마지막 밤 최종 보스 (data/master_trace.lua)
         master_trace = {
             tier_color = "uv", veiled = true, campaign = "master_trace", unlock_after = { "abyss" }, days = 60, start_gold = 180,
-            max_hp = 100, forge_bonus = 0, tribute_mult = 1.4, rp_mult = 3.0, pace = 0.42, supply_mult = 1.2, quest_tier = 3,
+            max_hp = 100, forge_bonus = 0, tribute_mult = 1.35, rp_mult = 3.0, pace = 0.42, supply_mult = 1.1, quest_tier = 3,
             interference = true,
+            night = { bonus = 2, mid_mix = 1.4, variance = 1.3 },
             customer = { honest_chance = 0.38, overclaim_chance = 0.85, flaw_chance = 0.5, flaw_weights = { crack = 1, curse = 2 },
                 legendary_mult = 1.8 },
             overclock = { rate_mult = 2.5, gold_mult = 2.5, overheat_chance = 0.09 },

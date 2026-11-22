@@ -15,6 +15,7 @@ return {
 
     monsters = {
         slime = "Slime", goblin = "Goblin", ogre = "Ogre", shield_bearer = "Heavy Shieldbearer", shadow_assassin = "Shadow Assassin",
+        mid_rusher = "Rift Stalker", mid_tank = "Obsidian Siege Crusher", mid_artillery = "Rift Bombardier",
         skeleton = "Skeleton", gatekeeper_golem = "Gatekeeper Golem", greed_raider = "Greedy Goblin Raider",
         abyss_necromancer = "Abyssal Necromancer", rift_lord = "Rift Lord",
         mid_vanguard = "Ironclad Vanguard", mid_raider = "Raid Captain", mid_hexer = "Plague Hexer", mid_stalker = "Rift Stalker",

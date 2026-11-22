@@ -128,6 +128,8 @@ return {
         gold_returned = "You felled the raider and took back {amount} G! (double the loot)",
         shield = "Red Shield",
         reflected = "Reflect -{amount}",
+        bolt_hit = "Rift bolt -{amount}",
+        charge_broken = "Bolt stopped!",
         immune = "Immune",
         immune_physical = "Physical immune",
         immune_elemental = "Elemental immune",

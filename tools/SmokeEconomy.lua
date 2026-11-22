@@ -7,7 +7,8 @@ local SmokeEconomy = {}
 
 local DT = 1 / 60
 local NIGHT = require("data.combat").night
-local NIGHT_STEPS = 60 * (NIGHT.duration + NIGHT.overtime_max + 2)     -- 웨이브를 다 소탕해야 끝난다 (소탕 시간 한도까지)
+local BALANCE = require("data.balance")
+local NIGHT_STEPS = 60 * (require("data.waves").night.max + 3 + NIGHT.overtime_max + 2)     -- 웨이브를 다 소탕해야 끝난다 (소탕 시간 한도까지)
 
 local function check(condition, message)
     assert(condition, "SmokeEconomy: " .. message)
@@ -84,7 +85,8 @@ local function check_shop_and_supplies()
         and w.inventory:locate(shop_relic) ~= "bench", "the shop relic is auto-placed (showcase / hero / rack)")
     local uv_before = w.supplies.uv
     w:close_shop()
-    check(w.phase == "day" and w.day == 11 and w.supplies.uv == math.min(100, uv_before + 20), "next morning refills supplies by 20%")
+    check(w.phase == "day" and w.day == 11 and w.supplies.uv == math.min(100, uv_before + BALANCE.supplies.morning_refill),
+        "next morning refills supplies by balance.supplies.morning_refill")
 
     -- 손님 호출비: 무료 3명 이후에도 유료로 부를 수 있고 같은 날 비싸진다
     check(w.appraisal:summon_cost() == 25, "first summon costs 25 G")
@@ -94,7 +96,7 @@ local function check_shop_and_supplies()
     check(w.appraisal:use_scroll() and w.appraisal:bench_item().revealed.complete, "scroll reveals everything")
     w:destroy()
 
-    -- UV 배터리: 움직이기만 하면 소모 없음, 버튼 홀드 중 초당 10.8% · 정화수: 오염도 10% 당 3.6% (예전의 x1.8)
+    -- UV 배터리: 움직이기만 하면 소모 없음, 버튼 홀드 중 초당 16.2% · 정화수: 오염도 10% 당 5.4% (예전 10.8% · 3.6% 의 x1.5)
     local Item = require("entities.Item")
     local s = Workshop({ difficulty = "broker" })
     local item = Item("flame_sword", { contamination = 100, grime = {} })
@@ -111,13 +113,13 @@ local function check_shop_and_supplies()
         s.appraisal:scan(cx, cy, DT, true)
     end
     check(s.appraisal.lens_on and item.revealed.grade, "holding the button turns the lens on and scans")
-    check(math.abs(s.supplies.uv - (100 - 10.8)) < 0.5, "held lens drains 10.8% per second, got " .. s.supplies.uv)
+    check(math.abs(s.supplies.uv - (100 - 16.2)) < 0.5, "held lens drains 16.2% per second, got " .. s.supplies.uv)
     s.supplies:spend("uv", 100)
     check(s.appraisal:scan(cx, cy, DT, true) == "empty" and not s.appraisal.lens_on, "dead battery keeps the lens off")
     for _ = 1, 400 do
         s.appraisal:scrub(cx, cy, 30)
     end
-    check(item.cleaned and math.abs(s.supplies.water - 64) < 0.5, "full clean of 100% grime costs 36% water, left " .. s.supplies.water)
+    check(item.cleaned and math.abs(s.supplies.water - 46) < 0.5, "full clean of 100% grime costs 54% water, left " .. s.supplies.water)
     s.supplies:spend("water", 100)
     item.cleaned, item.contamination = false, 20
     check(s.appraisal:scrub(cx, cy, 30) == "no_water", "empty water blocks scrubbing")
@@ -243,7 +245,7 @@ local function check_difficulties()
     return abyss_cursed, apprentice_cursed
 end
 
--- 자원 드랍: 일반 몬스터 18% 확률로 +12%
+-- 자원 드랍: 일반 몬스터 18% 확률로 +balance.supplies.drop_amount(15)%
 local function check_drops()
     local EventBus = require("core.EventBus")
     local Workshop = require("systems.Workshop")
@@ -266,7 +268,7 @@ local function check_drops()
     end
     EventBus.unsubscribe_owner(probe)
     w:destroy()
-    check(amount == 12, "a drop restores 12%")
+    check(amount == BALANCE.supplies.drop_amount, "a drop restores balance.supplies.drop_amount %")
     check(drops > kills * 0.14 and drops < kills * 0.22, "drop chance should be about 18%, got " .. drops .. " / " .. kills)
     return drops / kills
 end

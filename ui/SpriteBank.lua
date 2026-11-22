@@ -181,8 +181,9 @@ end
 -- 몬스터 스프라이트: (x, y) 중심·size 크기, tint 색 곱, flash 면 흰색 실루엣.
 -- art: data/art.lua 의 보정 (flip · scale) 또는 nil.
 -- pose: ui/EntityMotion 의 포즈 { dx, dy, rot, sx, sy, alpha, deform, time, glow_color, glow_alpha } 또는 nil.
+-- outline: 등급 윤곽선 { color, width(px), alpha } (ui/OutlineShader.style) 또는 nil — 그림 아래 8방향으로 먼저 깐다.
 --       deform 이 있으면 ui/MeshDeformer 로 격자 메시를 변형해 그린다 (뒤집기·흰 점멸 셰이더와 그대로 합쳐진다)
-function SpriteBank.draw_monster(image, monster, x, y, size, tint, flash, art, pose)
+function SpriteBank.draw_monster(image, monster, x, y, size, tint, flash, art, pose, outline)
     pose = pose or NO_POSE
     size = size * (art and art.scale or 1)
     local flip = (art and art.flip) and -1 or 1
@@ -198,6 +199,9 @@ function SpriteBank.draw_monster(image, monster, x, y, size, tint, flash, art, p
     LG.rotate(pose.rot or 0)
     LG.scale(flip * size * (pose.sx or 1), size * (pose.sy or 1))
     local alpha = pose.alpha or 1
+    if outline ~= nil then
+        require("ui.OutlineShader").around(paint, outline.width / size, outline)
+    end
     if flash then
         LG.setColor(1, 1, 1, alpha)
         LG.setShader(shader())

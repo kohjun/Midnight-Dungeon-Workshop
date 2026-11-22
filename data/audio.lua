@@ -116,6 +116,9 @@ return {
         ["portal:gear_wear_warning"] = "supply_low",
         ["portal:gear_worn_out"] = "forge_fail",
         ["combat:midboss_arrived"] = "midboss_horn",  -- 중간 보스 출현 경고
+        ["combat:charge_started"] = "forge_charge",   -- 중간급 포격술사가 균열탄을 모은다
+        ["combat:bolt_hit"] = "forge_dud",            -- 균열탄이 방벽에 꽂힘
+        ["combat:charge_broken"] = "forge_overclock_ok", -- 주인공의 일격이 충전을 끊음
         -- '스승의 흔적' 캠페인 (systems/MasterTrace · systems/DayCycle — 포탈 결투는 위 portal:*, 조종 master_toll 은 PortalBattleState)
         ["appraisal:seal_revealed"] = "seal_clue_found",      -- UV 렌즈 아래 스승의 은빛 인장: 맑은 은빛 종 + 유리 반짝임
         ["master:journal_unlocked"] = "seal_stamp",           -- 스승의 수기 한 편이 열림: 밀랍·양피지 도장

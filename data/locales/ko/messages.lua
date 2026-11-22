@@ -128,6 +128,8 @@ return {
         gold_returned = "약탈자를 쓰러뜨려 {amount} G를 되찾았다! (강탈액 x2)",
         shield = "붉은 보호막",
         reflected = "반사 -{amount}",
+        bolt_hit = "균열탄 -{amount}",
+        charge_broken = "포격 저지!",
         immune = "면역",
         immune_physical = "물리 면역",
         immune_elemental = "원소 면역",

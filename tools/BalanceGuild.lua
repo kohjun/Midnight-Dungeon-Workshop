@@ -131,9 +131,15 @@ function BalanceGuild.buy_supplies(w)
     while w.hp < w.max_hp * REPAIR_BELOW and w.shop:availability("repair_kit") do    -- 방벽이 무너지면 끝이니 유지비보다 먼저
         w.shop:buy("repair_kit")
     end
+    BalanceGuild.top_up(w, SUPPLY_BELOW)
+end
+
+-- 손님을 받기 전 (영업 중): UV · 정화수가 below % 아래면 [길드]에서 한 통씩 산다 — 사람도 배터리가 떨어지면 낮에 다시 산다
+-- (도구 소모가 1.5배라 아침 한 번만 사면 오후 손님을 눈감고 감정하게 된다)
+function BalanceGuild.top_up(w, below)
     for _, pair in ipairs({ { "uv", "uv_pack" }, { "water", "water_barrel" } }) do
         local kind, id = pair[1], pair[2]
-        if w.supplies:get(kind) < SUPPLY_BELOW and w.shop:availability(id)
+        if w.supplies:get(kind) < below and w.shop:availability(id)
             and w.gold - w.shop:price(id) >= SUPPLY_RESERVE + due_soon(w, 2) then
             w.shop:buy(id)
         end

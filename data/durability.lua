@@ -12,8 +12,8 @@ return {
     warn_below = 30,
     mid_below = 60,
     wear = {
-        per_second = 0.168,             -- 예전 0.28 에서 40% 완화
-        per_shot = 0.03,                -- 예전 0.05 에서 40% 완화
+        per_second = 0.12,              -- 예전 0.28 → 0.168(40% 완화) → 35~50초 긴 밤에 맞춰 x0.72
+        per_shot = 0.022,               -- 예전 0.05 → 0.03(40% 완화) → 긴 밤에 맞춰 x0.72
     },
     overclock = { per_risk = 22.2, max_mult = 3.6 },
     immortal_level = 10,

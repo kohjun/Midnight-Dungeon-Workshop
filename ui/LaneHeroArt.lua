@@ -39,11 +39,12 @@ function LaneHeroArt.box(pose, x, ground_y, height)
     return x - w / 2, ground_y - h + HERO.pad * scale, w, h, image, scale
 end
 
--- 포즈의 기준점("hammer" | "gauntlet") 화면 좌표
-function LaneHeroArt.point(pose, name, x, ground_y, height)
+-- 포즈의 기준점("hammer" | "gauntlet") 화면 좌표. facing = -1 이면 발 중심 x 기준으로 좌우를 뒤집는다
+function LaneHeroArt.point(pose, name, x, ground_y, height, facing)
     local left, top, w, h = LaneHeroArt.box(pose, x, ground_y, height)
     local spot = HERO.poses[pose][name]
-    return left + spot.x * w, top + spot.y * h
+    local px = left + spot.x * w
+    return (facing or 1) < 0 and 2 * x - px or px, top + spot.y * h
 end
 
 local function quad(color, ...)
@@ -94,6 +95,18 @@ end
 -- opts: { dx = 앞뒤 밀림, breathe = 호흡 세로 배율, aura = 속성 색, flash = 0~1 황금 섬광, alpha }
 function LaneHeroArt.figure(pose, x, ground_y, height, time, opts)
     opts = opts or {}
+    if (opts.facing or 1) < 0 then                    -- 왼쪽(방벽 쪽)을 본다: 발 중심 기준 좌우 반전
+        LG.push()
+        LG.translate(x, 0)
+        LG.scale(-1, 1)
+        LG.translate(-x, 0)
+        local copy = {}
+        for key, value in pairs(opts) do copy[key] = value end
+        copy.facing, copy.dx = 1, -(opts.dx or 0)
+        local gx, gy, hx, hy = LaneHeroArt.figure(pose, x, ground_y, height, time, copy)
+        LG.pop()
+        return 2 * x - gx, gy, 2 * x - hx, hy
+    end
     local alpha = opts.alpha or 1
     local cx = x + (opts.dx or 0)
     local left, top, w, h, image, scale = LaneHeroArt.box(pose, cx, ground_y, height)

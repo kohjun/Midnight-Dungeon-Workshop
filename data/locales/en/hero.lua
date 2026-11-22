@@ -56,7 +56,7 @@ return {
             gear_broken = "{slot}  {name} +{level} · worn out (no effect)",
             gear_empty = "{slot}  — empty",
             skill = "[{key}] {name} — {summary} ({cooldown}s cd)",
-            lane = "Night lane: strikes a monster at the wall every {interval}s · wall hits -{guard}% · counter x{counter}",
+            lane = "Night lane: roams the road, melee strike every {interval}s · near the wall: hits -{guard}% · counter x{counter}",
         },
         skills = {
             ember_smash = { name = "Ember Smash", summary = "a fiery slam ahead x{power} · burn" },

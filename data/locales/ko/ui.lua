@@ -51,7 +51,7 @@ return {
     },
 
     buttons = {
-        speed_1 = ">", speed_2 = ">>", speed_3 = ">>>",
+        speed_1 = "x1", speed_2 = "x2", speed_3 = "x3",
         guild = "길드",
         quests = "의뢰",
         forge_up = "+{level} 강화 · {percent}%",
@@ -201,6 +201,9 @@ return {
         pause_hint = "Esc 설정 · 전투 일시정지",
         day_hint = "낮에는 몬스터가 오지 않습니다. 밤을 대비해 진열장을 정비하세요.",
         until_dawn = "새벽까지",
+        dawn_in = "새벽까지 {seconds}초",
+        next_wave = "다음 큰 웨이브 {seconds}초",
+        last_assault = "새벽 직전 총공세",
         overtime = "새벽 — 남은 몬스터 {count}마리를 모두 물리쳐야 셔터를 내린다",
     },
 

@@ -154,7 +154,7 @@ return {
             mute = { off = "Off", on = "On" },
             fullscreen = { off = "Windowed 1280x720", on = "Fullscreen" },
             shake = { "100%", "50%", "Off" },
-            night_speed = { "1x  >", "2x  >>", "3x  >>>" },
+            night_speed = { "x1", "x2", "x3" },
         },
     },
 }

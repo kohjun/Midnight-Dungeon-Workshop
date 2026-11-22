@@ -14,6 +14,7 @@ local Grid = require("systems.Grid")
 local WaveSpawner = require("systems.WaveSpawner")
 local Wear = require("systems.Wear")
 local HeroCombat = require("systems.HeroCombat")
+local MidRoles = require("systems.MidRoles")
 local Projectiles = require("systems.Projectiles")
 local DamageRules = require("systems.DamageRules")
 local BossPatterns = require("systems.BossPatterns")
@@ -48,7 +49,8 @@ function Combat:new(workshop)
     self.webs = {}                      -- 거미줄로 봉인된 진열장 칸 → 남은 클릭 수 (systems/CombatLocks)
     self._cooldowns = setmetatable({}, { __mode = "k" })
     self._wear = Wear(workshop)     -- 진열장 유물의 점진 마모 (과열 판정 대체)
-    self.hero = HeroCombat(workshop, self)      -- 공방 문 앞 주인공: 근접 타격 · 방어 · 반격 · 장착 장비 마모
+    self.hero = HeroCombat(workshop, self)      -- 주인공: 레인 자동 요격(근접) · 방어 · 반격 · 장착 장비 마모
+    self.roles = MidRoles(workshop, self)       -- 중간급 역할: 포격술사 충전 · 균열탄
 end
 
 -- modifiers: 핏빛 달·계절 { hp_mult, speed_mult, defense, blood_moon } (없으면 nil)
@@ -63,8 +65,10 @@ function Combat:start(day, modifiers)
     self._cooldowns = setmetatable({}, { __mode = "k" })
     self._rng = RNG.stream("combat")
     local wave_day = self._workshop.wave_day and self._workshop:wave_day(day) or day     -- 긴 계약은 완만하게 강해진다
-    local schedule = { boss = self._workshop.boss_rules, midboss = self._workshop.midboss_rules }
+    local schedule = { boss = self._workshop.boss_rules, midboss = self._workshop.midboss_rules, rules = self._workshop.rules }
     self._spawner = WaveSpawner(day, RNG.stream("waves"), schedule, modifiers, wave_day)
+    self.duration, self.wave_marks = self._spawner.duration, self._spawner:wave_marks()     -- 새벽 시각 · 웨이브 눈금
+    self.roles:reset()
     self._wear:reset()
     self.hero:reset()
     self._bosses = BossPatterns(self, self._workshop, self._rng)
@@ -129,6 +133,7 @@ function Combat:update(dt)
     end
     self._bosses:update(dt)
     self:_update_monsters(dt)
+    self.roles:update(dt)
     self:_update_weapons(dt)
     self.hero:update(dt)
     Projectiles.update(self, dt, function(item, monster, damage)

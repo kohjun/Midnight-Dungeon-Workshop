@@ -17,6 +17,9 @@ local MonsterShapes = require("ui.MonsterShapes")
 local AmbientEffects = require("ui.AmbientEffects")
 local LaneScenery = require("ui.LaneScenery")
 local MidBossView = require("ui.MidBossView")
+local OutlineShader = require("ui.OutlineShader")
+local MidRoleView = require("ui.MidRoleView")
+local DawnBar = require("ui.DawnBar")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -188,12 +191,14 @@ local function draw_boss_status(monster, time)
     Draw.bar(x - r, y - r * 2.2, r * 2, 6, monster.hp / monster.max_hp, C.danger)
 end
 
--- 그림 크기 = 충돌 반경 × sprite_scale (밸런스와 무관하게 크게 보이도록). pose: ui/EntityMotion 포즈 또는 nil
-local function draw_body(monster, x, y, r, pose)
+-- 그림 크기 = 충돌 반경 × sprite_scale (밸런스와 무관하게 크게 보이도록). pose: ui/EntityMotion 포즈 또는 nil.
+-- 중간급 · 보스급은 등급 윤곽선(ui/OutlineShader)을 그림 아래에 깐다
+local function draw_body(monster, x, y, r, pose, time)
     local image, art = SpriteCatalog.monster_image(monster)
+    local outline = OutlineShader.style(monster:rank(), time)
     if image ~= nil then
         local flash = pose and pose.flash or monster.flash > 0
-        SpriteBank.draw_monster(image, monster, x, y - r * 0.25, r * SPRITE_SCALE, sprite_tint(monster), flash, art, pose)
+        SpriteBank.draw_monster(image, monster, x, y - r * 0.25, r * SPRITE_SCALE, sprite_tint(monster), flash, art, pose, outline)
         return
     end
     LG.push()                                   -- 도형 폴백도 같은 포즈(위치·기울기·스쿼시)를 따른다
@@ -201,7 +206,9 @@ local function draw_body(monster, x, y, r, pose)
     LG.rotate(pose and pose.rot or 0)
     LG.scale(pose and pose.sx or 1, pose and pose.sy or 1)
     local color = (pose and pose.flash) and { 1, 1, 1 } or body_color(monster)
-    MonsterShapes.draw(monster.spec.shape, 0, 0, r, math.sin(monster.anim * 9), color)
+    local function shape() MonsterShapes.draw(monster.spec.shape, 0, 0, r, math.sin(monster.anim * 9), color) end
+    if outline ~= nil then OutlineShader.around(shape, outline.width, outline) end
+    shape()
     LG.pop()
 end
 
@@ -223,7 +230,7 @@ local function draw_monster(monster, time, motion)
     if pose and pose.glow_alpha > 0.01 then           -- 방벽 공격 예비 동작: 붉은 기운
         Draw.glow(px, y, r * 1.8, pose.glow_color, 0.7 * pose.glow_alpha)
     end
-    draw_body(monster, x, y, r, pose)
+    draw_body(monster, x, y, r, pose, time)
     if monster:is_shocked() then
         draw_shock(monster, time)
     end
@@ -240,7 +247,7 @@ local function draw_ghosts(motion, time)
         local pose = motion:ghost_pose(ghost, time)
         local r = ghost.monster.radius * NIGHT.sprite_scale
         Draw.glow(ghost.x + pose.dx, ghost.y, r * 1.6, pose.glow_color, 0.6 * pose.glow_alpha)
-        draw_body(ghost.monster, ghost.x, ghost.y, r, pose)
+        draw_body(ghost.monster, ghost.x, ghost.y, r, pose, time)
     end
 end
 
@@ -259,10 +266,11 @@ function LaneView.draw(workshop, time, motion)
     local hit = motion and motion.wall_hit or 0
     local building = LaneScenery.draw_workshop(time, hit)
     local hero = motion and motion.hero
-    if hero then hero:draw(time) end
     for _, monster in ipairs(combat.monsters) do
         draw_monster(monster, time, motion)
     end
+    MidRoleView.draw(combat, time)                      -- 포격술사 보라 충전 예고 · 날아가는 균열탄
+    if hero then hero:draw(time) end                    -- 주인공은 돌길 맨 앞줄 — 몬스터 위에
     if motion ~= nil then
         draw_ghosts(motion, time)
         hero:draw_effects(time)
@@ -275,14 +283,7 @@ function LaneView.draw(workshop, time, motion)
     end
     Viewport.set_scissor()
     Frame.border(lane.x, lane.y, lane.w, lane.h, "iron")
-    -- 새벽까지 진행 막대 (오른쪽 위는 배속 토글 자리). 새벽이 지났는데 몬스터가 남았으면 소탕 시간 — 붉게 맥동하며 남은 수
-    local overtime = combat:in_overtime()
-    local fill = overtime and Draw.lerp_color(C.danger, { 1, 0.85, 0.7 }, 0.3 + 0.3 * math.sin(time * 6)) or C.link_boost
-    local bar_x = NIGHT.wall.x + NIGHT.wall.w + 14                  -- 방벽(공방 건물) 오른쪽부터 배속 토글 앞까지
-    local bar_w = lane.x + lane.w - 120 - bar_x
-    Draw.bar(bar_x, lane.y + 10, bar_w, 7, math.min(1, combat.elapsed / combat.duration), fill)
-    local label = overtime and I18n.t("lane.overtime", { count = combat:alive_count() }) or I18n.t("lane.until_dawn")
-    Draw.label_text(label, bar_x, lane.y + 20, bar_w, "left", SIZE.tiny, overtime and C.danger or C.text)
+    DawnBar.draw(combat, time)                          -- 새벽 진행 막대: 달 → 해 · 웨이브 눈금 · 남은 시간 / 소탕 시간
     local speed = LAYOUT.buttons.speed                           -- 밤 전투 중 설정을 열면 전투가 멈춘다는 안내
     Draw.label_text(I18n.t("lane.pause_hint"), lane.x, speed.y + speed.h + 4, lane.w - 8, "right", SIZE.tiny, C.text_dim)
 end

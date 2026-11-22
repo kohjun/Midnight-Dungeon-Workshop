@@ -81,7 +81,7 @@ local function check_combat(check, ready, capture)
     end
     check(plate.durability < plate_before and immortal.durability == 100, "equipped gear wears slowly through the night")
     local worn, stop_worn = capture("hero:gear_worn_out")
-    plate.durability = 0.001
+    plate.durability = 0.0001
     hero:update(DT)
     check(#worn == 1 and worn[1].slot == "chest" and plate:is_worn_out() and HeroStats.compute(w).guard == 0, "0% armor stops guarding")
     stop()
@@ -212,7 +212,7 @@ local function check_screens(check, ready, shots, missing_assets)
     w.max_hp, w.hp = 100000, 100000
     check(w:start_night(), "the night should start")
     ui.step(4)
-    local hx, ground_y, height = require("ui.LaneHero").anchor()
+    local hx, ground_y, height = require("ui.LaneHero").anchor(w)       -- 주인공은 돌길을 누빈다: 지금 위치
     pointer = { x = hx, y = ground_y - height * 0.5 }
     local night_hover = HoverTooltip(w)
     for _ = 1, 3 do

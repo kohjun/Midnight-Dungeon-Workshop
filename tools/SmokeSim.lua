@@ -8,7 +8,7 @@ local SmokeSim = {}
 
 local SEED = 4242
 local DT = 1 / 60
-local NIGHT_STEPS = 60 * 32
+local NIGHT_STEPS = 60 * (require("data.waves").night.max + 3 + require("data.combat").night.overtime_max)   -- 가장 긴 밤 + 소탕 시간
 local SCENE_SHOT_AFTER = 60 * 3   -- 이 스텝 이후 몬스터와 탄이 함께 보이는 첫 순간을 촬영
 -- 시너지가 보이도록 배치: 수정(8) ↔ 검(7)·오브(9), 소리굽쇠(13) ↔ 석궁(12)·단검(14), 석판(17) ↔ 석궁(12)·성배(18)
 local PLACEMENT = {

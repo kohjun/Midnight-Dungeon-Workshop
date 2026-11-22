@@ -62,6 +62,15 @@ local function tool_button(input, w, tool, kind, color, block)
     return opts
 end
 
+-- 밤 전투 배속 칸 i — [x1 | x2 | x3] (숨은 버튼: 그림은 ui/SpeedToggle, 값은 Settings 의 night_speed)
+local function speed_segment(w, i)
+    return { "speed_" .. i, function() return I18n.t("buttons.speed_" .. i) end, {
+        hidden = true, visible = function() return w.phase == "night" end,
+        active = function() return Settings.get("night_speed") == i end,
+        on_click = function() Settings.set("night_speed", i) end,
+    } }
+end
+
 local function build_blocks(w)
     local appraisal, forge = w.appraisal, w.forge
     local function bench()
@@ -217,10 +226,10 @@ function WorkshopButtons.build(input, w)
             key_hint = HINTS.settings, icon = "gear", sprite = "icon_settings",
             on_click = function() input:request_modal("menu") end,
         } },
-        { "speed", function() return I18n.t("buttons.speed_" .. Settings.get("night_speed")) end, {
-            style = "tool", key_hint = HINTS.speed, visible = function() return w.phase == "night" end,
-            active = function() return Settings.get("night_speed") > 1 end,
-            on_click = function() Settings.set("night_speed", Settings.get("night_speed") % 3 + 1) end,     -- 1x → 2x → 3x → 1x
+        speed_segment(w, 1), speed_segment(w, 2), speed_segment(w, 3),        -- [x1 | x2 | x3] (그림은 ui/SpeedToggle)
+        { "speed", "", {                    -- Tab: x1 → x2 → x3 → x1 (숨은 버튼 — 칸 버튼이 먼저 클릭을 받는다)
+            hidden = true, key_hint = HINTS.speed, visible = function() return w.phase == "night" end,
+            on_click = function() Settings.set("night_speed", Settings.get("night_speed") % 3 + 1) end,
         } },
         { "overclock", "", {
             hidden = true, key_hint = HINTS.overclock, visible = function() return w.phase == "night" end,

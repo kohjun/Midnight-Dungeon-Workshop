@@ -51,7 +51,7 @@ return {
     },
 
     buttons = {
-        speed_1 = ">", speed_2 = ">>", speed_3 = ">>>",
+        speed_1 = "x1", speed_2 = "x2", speed_3 = "x3",
         guild = "Guild",
         quests = "Quests",
         forge_up = "Forge +{level} · {percent}%",
@@ -201,6 +201,9 @@ return {
         pause_hint = "Esc menu · pauses the battle",
         day_hint = "No monsters come by day. Arrange your showcase for the night.",
         until_dawn = "Until dawn",
+        dawn_in = "Dawn in {seconds}s",
+        next_wave = "Next big wave in {seconds}s",
+        last_assault = "Final assault before dawn",
         overtime = "Dawn — defeat the last {count} monsters to close the shutter",
     },
 

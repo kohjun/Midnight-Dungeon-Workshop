@@ -1,7 +1,8 @@
 -- ui/FeedbackBoss.lua
 -- 보스 패턴·피해 규칙 이벤트 → 연출: 거미줄 봉인·해제, 골드 강탈·반환, 해골 소환, 붉은 보호막·반사, 면역 교대, 면역·방패 막힘 표시.
 -- 중간 보스: 출현(섬광·흔들림·기믹 안내 토스트 — 경고 배너는 ui/MidBossView, 효과음 midboss_horn) · 돌파 · 돌진 · 역병 오라 ·
--- 처치 보상(연마석·보너스 골드). ('스승의 흔적' 최종 보스는 포탈 결투 — ui/FeedbackPortal)
+-- 처치 보상(연마석·보너스 골드). 중간급 포격술사: 충전 시작 고리 · 균열탄 발사 섬광 · 방벽 명중(보라 섬광 · 피해 글자) ·
+-- 주인공이 충전을 끊음(금빛 "포격 저지!"). ('스승의 흔적' 최종 보스는 포탈 결투 — ui/FeedbackPortal)
 -- Feedback 이 생성 시 subscribe(feedback) 로 붙인다 (feedback:_on / _coins / _fx / _hud 사용).
 
 local I18n = require("systems.I18n")
@@ -16,6 +17,7 @@ local SIZE = UI.font_size
 local WEB_COLOR = { 0.9, 0.9, 0.95 }
 local IMMUNE_COLOR = { 0.75, 0.78, 0.9 }
 local IMMUNE_TEXT_GAP = 0.35    -- 같은 몬스터의 "면역" 글자 최소 간격(초)
+local RIFT = { 0.72, 0.36, 1.0 }
 
 function FeedbackBoss.subscribe(feedback)
     local fx, hud = feedback._fx, feedback._hud
@@ -94,6 +96,24 @@ function FeedbackBoss.subscribe(feedback)
         local key = "boss.immune_" .. p.immunity
         fx:ring(p.x, p.y, IMMUNE_COLOR, { from = 20, to = 130, life = 0.6, width = 4 })
         hud:toast(I18n.t("boss.immunity_toast", { immunity = I18n.t(key) }), "bad")
+    end)
+    on("combat:charge_started", function(p)
+        fx:ring(p.x, p.y - p.monster.radius, RIFT, { from = 50, to = 8, life = 0.5, width = 3 })
+    end)
+    on("combat:bolt_fired", function(p)
+        fx:burst(p.x, p.y - p.monster.radius, { count = 12, color = RIFT, speed_max = 180, angle = math.pi, spread = 0.7,
+            life_max = 0.35, shape = "spark" })
+    end)
+    on("combat:bolt_hit", function(p)
+        local wall = LAYOUT.night.wall
+        fx:flash_rect(wall.x, wall.y, wall.w + 30, wall.h, RIFT, 0.22)
+        fx:burst(p.x, p.y, { count = 18, color = RIFT, speed_max = 220, life_max = 0.45, shape = "spark" })
+        fx:float_text(p.x + 40, p.y - 20, I18n.t("boss.bolt_hit", { amount = p.damage }), RIFT, { size = SIZE.small })
+        fx:shake(0.12)
+    end)
+    on("combat:charge_broken", function(p)
+        fx:ring(p.x, p.y, C.gold, { from = 12, to = 70, life = 0.4, width = 4 })
+        fx:float_text(p.x, p.y - p.monster.radius - 30, I18n.t("boss.charge_broken"), C.gold, { size = SIZE.body })
     end)
     on("combat:immune", function(p)
         local now = love.timer.getTime()    -- 연출 빈도 제한용 실시간 (게임 규칙과 무관)

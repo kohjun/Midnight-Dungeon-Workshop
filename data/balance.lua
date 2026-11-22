@@ -38,13 +38,13 @@ return {
     supplies = {
         start = 100,
         max = 100,
-        morning_refill = 20,            -- 매일 아침 각각 +20%
+        morning_refill = 26,            -- 매일 아침 각각 +26% (도구 소모 1.5배에 맞춰 20 → 26)
         -- 소모량 (난이도 supply_mult 를 곱한다 — 어려움 x1.1 · 악몽 x1.2). 화면 문구는 실제 값(Appraisal)을 그대로 보여 준다
-        uv_drain_per_second = 10.8,     -- 렌즈가 켜져 있는 동안(버튼 홀드) 초당 소모(%)
-        water_per_contamination = 0.36, -- 오염도 1%p 제거당 정화수 소모(%) — 10% 제거 = 3.6%, 완세척(100%) = 36%
+        uv_drain_per_second = 16.2,     -- 렌즈가 켜져 있는 동안(버튼 홀드) 초당 소모(%) — 예전 10.8 의 1.5배
+        water_per_contamination = 0.54, -- 오염도 1%p 제거당 정화수 소모(%) — 10% 제거 = 5.4%, 완세척(100%) = 54% (예전의 1.5배)
         low_warning = 25,               -- 이 % 아래로 떨어지는 순간 경고(supplies:low — 토스트·경고음·게이지 맥동)
         drop_chance = 0.18,             -- 일반 몬스터 처치 시 UV 또는 정화수 드랍 확률
-        drop_amount = 12,
+        drop_amount = 15,               -- (도구 소모 1.5배에 맞춰 12 → 15)
         boss_drop = 35,                 -- 보스 처치 시 UV·정화수 각각 확정
     },
 
