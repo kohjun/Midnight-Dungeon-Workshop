@@ -63,7 +63,11 @@ function WorkshopUpgrades:is_owned(id)
     return self:rank(id) > 0
 end
 
+-- 선행 노드를 모두 가졌거나 이미 가진 노드(영구 스탯이 미리 넓혀 둔 진열장)면 공개
 function WorkshopUpgrades:is_revealed(id)
+    if self:rank(id) > 0 then
+        return true
+    end
     for _, parent in ipairs(NODES[resolve(id)].parents) do
         if self:rank(parent) == 0 then
             return false
@@ -157,7 +161,7 @@ function WorkshopUpgrades:buy(id)
 end
 
 -- 예전 저장: 목록형 _levels { grid, lens, brush, furnace, wall } → 트리 단계. 효과가 겹치는 노드는 하나로 묶였고,
--- 가진 노드의 선행 노드는 1단계로 채워 트리가 끊기지 않게 한다 (방벽 최대 내구도는 저장된 값을 그대로 쓴다)
+-- 가진 노드의 선행 노드는 1단계로 채워 트리가 끊기지 않게 한다 (방벽 최대 내구도는 저장된 값에 채운 선행 노드의 몫만 더한다)
 function WorkshopUpgrades:after_restore()
     local old = self._levels
     self._ranks = self._ranks or {}
@@ -171,6 +175,8 @@ function WorkshopUpgrades:after_restore()
     for _, id in ipairs(UPGRADES.order) do
         self._ranks[id] = math.min(#NODES[id].levels, self._ranks[id] or 0)
     end
+    self._cache = {}
+    local hp_before = self:stat("max_hp_bonus", 0)
     local changed = true
     while changed do                                        -- 가진 노드의 선행 노드를 1단계로
         changed = false
@@ -183,6 +189,10 @@ function WorkshopUpgrades:after_restore()
         end
     end
     self._cache = {}
+    local hp_gain = self:stat("max_hp_bonus", 0) - hp_before
+    if hp_gain > 0 then
+        self._workshop:raise_max_hp(hp_gain)
+    end
 end
 
 return WorkshopUpgrades

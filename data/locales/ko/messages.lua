@@ -56,6 +56,8 @@ return {
         supply_stone = "연마석 +{amount}",
         quest_posted = "새 길드 의뢰: {name} — [의뢰]에서 확인",
         quest_accepted = "의뢰 수락: {name}",
+        quest_ready = "의뢰 달성: {name} — [의뢰]에서 보상을 받으세요",
+        quest_offers = "오늘의 길드 의뢰 {count}건 — [의뢰]에서 하나를 골라 수락하세요",
         quest_declined = "의뢰 거절: {name}",
         quest_failed = "의뢰 실패: {name}",
         quest_failed_fine = "의뢰 기한 초과: {name} — 위약금 {paid} G",

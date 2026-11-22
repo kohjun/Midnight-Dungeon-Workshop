@@ -17,7 +17,7 @@ local SUPPLY_KEYS = { uv = "fx.supply_uv", water = "fx.supply_water", both = "fx
 local SUPPLY_COLORS = { water = C.link_boost, stone = C.stone }
 local QUEST_TOASTS = {     -- 의뢰 상태 변화 → 토스트 문구 키 · 종류
     posted = { "fx.quest_posted", "info" }, accepted = { "fx.quest_accepted", "info" },
-    declined = { "fx.quest_declined", "info" }, expired = { "fx.quest_expired", "warn" },
+    declined = { "fx.quest_declined", "info" }, expired = { "fx.quest_expired", "warn" }, ready = { "fx.quest_ready", "good" },
 }
 local GOLD = LAYOUT.hud.gold   -- 상단 HUD 의 보유 골드 위치
 
@@ -104,6 +104,9 @@ function FeedbackEconomy.subscribe(feedback)
             end
         end)
     end
+    on("quest:offers_posted", function(p)       -- 아침: 오늘의 의뢰 후보
+        hud:toast(I18n.t("fx.quest_offers", { count = p.count }), "info")
+    end)
     on("quest:completed", function(p)
         local cx, cy = GOLD.cx, GOLD.cy + 4
         feedback:_coins(cx, cy, 12)

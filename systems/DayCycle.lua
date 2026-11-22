@@ -41,6 +41,9 @@ function DayCycle.finish_night(workshop)
     workshop._pending_income = collect_income(workshop)
     workshop.black_market:settle_night()
     workshop.quests:settle_night()
+    if workshop.tribute:is_due_day(workshop.day) then     -- 받을 의뢰 보상(그 밤 달성 포함)은 결계 유지비 징수 전에 먼저 정산
+        while workshop.quests:claim() do end
+    end
 
     local paid = workshop.tribute:collect(workshop.day)
     if paid == false then

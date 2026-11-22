@@ -238,7 +238,7 @@ end
 
 -- [보상 수령]: 달성한 의뢰(board index, 생략 = 첫 보상 대기)의 보상 지급
 function GuildQuests:claim(index)
-    local quest = index and self.board[index] or self:first("done")
+    local quest = index == nil and self:first("done") or self.board[index]     -- 잘못된 index 는 다른 의뢰로 넘어가지 않는다
     if quest == nil or quest.state ~= "done" then
         return false
     end

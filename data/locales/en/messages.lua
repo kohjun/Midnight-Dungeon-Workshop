@@ -56,6 +56,8 @@ return {
         supply_stone = "Stone +{amount}",
         quest_posted = "New guild quest: {name} — see [Quests]",
         quest_accepted = "Quest accepted: {name}",
+        quest_ready = "Request done: {name} — collect the reward in [Quests]",
+        quest_offers = "{count} guild requests today — pick one in [Quests]",
         quest_declined = "Quest declined: {name}",
         quest_failed = "Quest failed: {name}",
         quest_failed_fine = "Quest overdue: {name} — fine {paid} G",

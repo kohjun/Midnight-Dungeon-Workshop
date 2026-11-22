@@ -189,6 +189,7 @@ local function check_migration()
     local w = Workshop({ difficulty = "broker" })
     local data = RunSave.snapshot(w)
     w:destroy()
+    local base_hp = data.fields.max_hp
     data.version = 5
     data.systems.upgrades = { _levels = { grid = 2, lens = 3, brush = 1, furnace = 1, wall = 0 } }
     data.systems.quests = { board = {
@@ -204,9 +205,32 @@ local function check_migration()
     check(up:rank("conduit") == 2 and up:rank("lens_tune") == 1 and up:rank("precision") == 1 and up:rank("furnace") == 1
         and up:rank("wall") == 1 and up:rank("foundation") == 1 and back.upgrades:grid_stage() == 3,
         "old upgrade levels map onto the tree (parents filled in)")
+    check(back.max_hp == base_hp + 30, "filled-in parents add their wall HP (groundwork +10 · wall rank 1 +20)")
     check(#back.quests.board == 1 and back.quests.board[1].state == "accepted" and #back.quests.offers == 0,
         "old quest board keeps only accepted requests")
     back:destroy()
+end
+
+-- 영구 스탯이 넓혀 둔 진열장 노드 · 결계 유지비 날 밤에 달성한 보상 · 잘못된 index
+local function check_rule_edges()
+    local Workshop, WorkshopUpgrades, DayCycle = require("systems.Workshop"), require("systems.WorkshopUpgrades"), require("systems.DayCycle")
+    local w = Workshop({ difficulty = "broker" })
+    local up = WorkshopUpgrades(w, 2)
+    check(up:grid_stage() == 2 and up:is_revealed("conduit") and up:can_buy("foundation"),
+        "a grid pre-expanded by the permanent stat shows its node (not ???) and the root stays buyable")
+    up:destroy()
+    w.day = 10
+    local quest = w.quests:post("expose_fraud", 10)
+    check(quest ~= nil and w.quests:accept(1), "post and take a request on an upkeep day")
+    w.quests.board[1].progress = w.quests.board[1].target
+    w.quests:_complete(w.quests.board[1])
+    check(not w.quests:claim(99) and w.quests.board[1].state == "done", "a stale index never claims another request")
+    w.gold = w.tribute:amount_for(10) - w.quests.board[1].reward.gold
+    check(w:start_night(), "the upkeep night starts")
+    DayCycle.finish_night(w)
+    check(w.result == nil and w.quests.board[1].state == "claimed",
+        "a reward waiting for [Collect] is settled before the dawn upkeep (no eviction)")
+    w:destroy()
 end
 
 function SmokeGuildOverhaul.run(log, shots, missing_assets)
@@ -215,8 +239,10 @@ function SmokeGuildOverhaul.run(log, shots, missing_assets)
     check_shop_and_clerk(shots, missing_assets)
     check_tree(shots)
     check_migration()
+    check_rule_edges()
     log("guild overhaul ok (morning auto-open rules + ESC, 3-pick cards close the rest, collect on the strip, Elina poses & lines "
-        .. "for hover/accept/buy/upgrade/sorry, hidden ??? nodes reveal after their parent, legacy ids, v5 save migration)")
+        .. "for hover/accept/buy/upgrade/sorry, hidden ??? nodes reveal after their parent, legacy ids, v5 save migration + parent HP, "
+        .. "meta-expanded grid node, rewards settled before the dawn upkeep)")
 end
 
 return SmokeGuildOverhaul
