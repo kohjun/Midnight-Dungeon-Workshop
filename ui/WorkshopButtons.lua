@@ -9,6 +9,7 @@
 
 local I18n = require("systems.I18n")
 local Settings = require("systems.Settings")
+local PortalExpedition = require("systems.PortalExpedition")
 local TransitionManager = require("ui.TransitionManager")
 local TraceButtons = require("ui.TraceButtons")
 local Draw = require("ui.Draw")
@@ -190,7 +191,7 @@ function WorkshopButtons.build(input, w)
                 end
                 return I18n.t("buttons.night_running", { seconds = math.ceil(w.combat:time_left()) })
             end
-            return I18n.t("buttons.start_night")
+            return I18n.t(PortalExpedition.tonight(w) ~= nil and "portal.button" or "buttons.start_night")
         end, {
             style = "accent", key_hint = HINTS.start_night, icon = "moon", emphasis = true,
             enabled = function() return w:can_start_night() end,

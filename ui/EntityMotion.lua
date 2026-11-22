@@ -6,11 +6,8 @@
 --   방벽 공격: 닿기 직전 windup 초 동안 제자리에서 몸을 뒤로 젖히며 붉은 기운을 모으고 → lunge 초 만에 방벽으로 돌진.
 --             부딪힌 순간(combat:wall_hit) 몬스터는 사라지므로 잔상(ghost)이 타격 스쿼시 → 뒤로 물러나며 사라지는 모습을 맡는다
 --   피격     : combat:damage_dealt → hit.flash 초 흰 점멸 + 공격한 칸에서 먼 쪽으로 밀렸다가 스프링으로 복원
---   그로기   : 최종 보스(groggy_time > 0)는 걷지 않고 제자리에서 비틀거린다 (발밑 먼지도 없다)
 -- 발밑 먼지는 넘겨받은 ui/Effects 로 뿌린다.
 -- 공방 문 앞의 주인공(ui/LaneHero — 동조 투사 · 근접 내려찍기 · 방어 포즈)도 여기서 만들고(hero) 같은 걸음으로 갱신한다.
--- 최종 보스 배너('스승의 흔적'): boss:master_arrived · master:final_resolved 를 banner 에 기록하고, 처음 그려지는 순간의
--- 실시간(time)부터 잰다 (banner_at — ui/MasterBossHud 가 출현 경고 · 결말 배너를 그린다, 밤이 시작되면 지운다).
 
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
@@ -24,7 +21,6 @@ local EntityMotion = Class:extend()
 local GAITS, WALL, HIT = ANIM.gaits, ANIM.wall, ANIM.hit
 local WALL_X = LAYOUT.night.wall.x + LAYOUT.night.wall.w
 local DUST = { { 0.42, 0.37, 0.33 }, { 0.3, 0.27, 0.25 } }
-local STAGGER = { tilt = 0.09, speed = 5.2, sway = 0.07, squash = 0.04 }    -- 그로기 비틀거림 (반경 배율 · 라디안)
 
 local function ease(t)
     t = math.max(0, math.min(1, t))
@@ -38,30 +34,15 @@ function EntityMotion:new(fx, workshop)
     self._ghosts = {}
     self._pose = {}
     self.wall_hit, self.wall_hit_y = 0, nil        -- 방벽 피격 직후 1 → 0 (ui/LaneScenery: 공방 건물 흔들림·붉은 번쩍임·결계 파동)
-    self.banner = nil                               -- 최종 보스 배너 { kind = "arrival" | "verdict", slain, lit, total, start }
     self.hero = LaneHero(fx, workshop)              -- 공방 문 앞의 주인공 (ui/LaneView 가 그린다)
     local function on(event, handler)
         EventBus.subscribe(event, handler, { owner = self, priority = -100 })
     end
     on("combat:damage_dealt", function(p) self:_hit(p) end)
     on("combat:wall_hit", function(p) self:_wall_hit(p) end)
-    on("boss:master_arrived", function() self.banner = { kind = "arrival" } end)
-    on("master:final_resolved", function(p)
-        self.banner = { kind = "verdict", slain = p.slain, lit = p.lit, total = p.total }
-    end)
     EventBus.subscribe("phase:night_started", function()
-        self._ghosts, self.banner = {}, nil
+        self._ghosts = {}
     end, { owner = self })
-end
-
--- 지금 배너와 처음 그려진 뒤 지난 실시간(초). 없으면 nil
-function EntityMotion:banner_at(time)
-    local banner = self.banner
-    if banner == nil then
-        return nil, 0
-    end
-    banner.start = banner.start or time
-    return banner, math.max(0, time - banner.start)
 end
 
 function EntityMotion:destroy()
@@ -120,7 +101,7 @@ function EntityMotion:update(dt, combat)
         state.vel_x, state.vel_y = state.vel_x + ax * dt, state.vel_y + ay * dt
         state.push_x, state.push_y = state.push_x + state.vel_x * dt, state.push_y + state.vel_y * dt
         local gait = EntityMotion.gait_of(monster)
-        if gait == "heavy" and (monster.groggy_time or 0) <= 0 then     -- 한 걸음 내디딜 때마다 발밑 먼지 (그로기면 멈춰 있다)
+        if gait == "heavy" then                                         -- 한 걸음 내디딜 때마다 발밑 먼지
             local step = math.floor(monster.anim * GAITS.heavy.tempo * 2)
             if step ~= state.step then
                 state.step = step
@@ -172,11 +153,6 @@ function EntityMotion:pose(monster, time)
     local r = monster.radius
     local dy, rot, sx, sy = walk(monster, EntityMotion.gait_of(monster))
     local dx = 0
-    if (monster.groggy_time or 0) > 0 then                     -- 그로기: 걷지 않고 제자리에서 비틀거린다
-        local wobble = math.sin(time * STAGGER.speed)
-        dy, rot, sx, sy = 0, wobble * STAGGER.tilt, 1 + STAGGER.squash * wobble, 1 - STAGGER.squash * math.abs(wobble)
-        dx = math.sin(time * STAGGER.speed * 0.5) * STAGGER.sway * r
-    end
     pose.glow_alpha = 0
     if state.phase == "windup" then                            -- 제자리에 멈춰 뒤로 젖히며 붉은 기운을 모은다
         local p = ease(state.timer / WALL.windup)

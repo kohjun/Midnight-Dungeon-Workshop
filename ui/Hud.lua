@@ -13,6 +13,7 @@ local HudStatus = require("ui.HudStatus")
 local CalendarText = require("ui.CalendarText")
 local SpriteBank = require("ui.SpriteBank")
 local Slots = require("ui.Slots")
+local PortalNotice = require("ui.PortalNotice")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -120,6 +121,9 @@ function Hud:_draw_tribute_warning(workshop, time)
         return
     end
     local strip = LAYOUT.tribute_warning
+    if PortalNotice.active(workshop) then        -- 포탈 원정 낮: 오른쪽 절반은 원정 예고 띠 (ui/PortalNotice)
+        strip = { x = strip.x, y = strip.y, w = PortalNotice.RECT.x - strip.x, h = strip.h }
+    end
     local short = warning.shortfall > 0
     local pulse = 0.7 + 0.3 * math.sin(time * 6)
     Draw.set_color(short and C.danger or C.button_accent, (short and 0.55 or 0.45) * pulse)
@@ -190,6 +194,7 @@ function Hud:draw(workshop, time)
     HudStatus.tribute(workshop, time)
     HudStatus.purse(workshop, self._anim, self:shown(workshop))
     self:_draw_tribute_warning(workshop, time)
+    PortalNotice.draw(workshop, time)
 end
 
 -- 토스트는 흔들림 밖, 가장 위에 그린다

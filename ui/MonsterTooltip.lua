@@ -1,7 +1,7 @@
 -- ui/MonsterTooltip.lua
 -- 밤 전투 레인의 몬스터에 마우스를 올리면 커서 근처에 뜨는 양피지·잉크 툴팁 (화면 밖으로 잘리지 않게 클램핑). 규칙 계산 없음.
---   이름 · 일반/정예/중간 보스/월말 대보스/최종 보스 등급 · 현재/최대 체력 막대
---   · 적용 중인 상태이상(감전 +n% · 둔화/빙결 · 화상 · 붉은 보호막 · 면역 · 균열 아이기스(피해 감소 · 파훼 진행) · 그로기)
+--   이름 · 일반/정예/중간 보스/월말 대보스 등급 · 현재/최대 체력 막대
+--   · 적용 중인 상태이상(감전 +n% · 둔화/빙결 · 화상 · 붉은 보호막 · 면역)
 --   · 고유 특성(중장갑 연사 경감 · 감전 취약 · 넉백 저항 · 보스 기믹 한 줄 요약)
 -- 숫자는 data/combat.lua 에서 읽어 문구(로케일 monster_tip.*)에 넣는다. NightLayoutView 가 공격 연출 위에 그린다.
 
@@ -26,11 +26,8 @@ local LINE = 18
 local HP_BLOCK = 40        -- 체력 막대 + 숫자 줄
 local PAPER = { 0.86, 0.77, 0.58 }
 local INK, RED = Parchment.INK, Parchment.RED_INK
-local TIER_COLORS = { normal = Parchment.EDGE, elite = { 0.55, 0.30, 0.05 }, midboss = { 0.52, 0.10, 0.50 }, boss = RED,
-    final = { 0.30, 0.12, 0.62 } }
-local STATUS_COLORS = { shock = { 0.26, 0.30, 0.78 }, slow = { 0.12, 0.42, 0.55 }, burn = { 0.72, 0.30, 0.05 }, other = RED,
-    aegis = { 0.38, 0.14, 0.66 }, groggy = { 0.58, 0.38, 0.02 } }
-local MASTER = ENEMIES.boss_patterns.master
+local TIER_COLORS = { normal = Parchment.EDGE, elite = { 0.55, 0.30, 0.05 }, midboss = { 0.52, 0.10, 0.50 }, boss = RED }
+local STATUS_COLORS = { shock = { 0.26, 0.30, 0.78 }, slow = { 0.12, 0.42, 0.55 }, burn = { 0.72, 0.30, 0.05 }, other = RED }
 
 local function percent(ratio)
     return math.floor(ratio * 100 + 0.5)
@@ -53,11 +50,9 @@ function MonsterTooltip.hovered(combat, x, y)
     return best
 end
 
--- "final"('스승의 흔적' 최종 보스) | "boss"(월말 대보스) | "midboss"(월 중순 중간 보스) | "elite" | "normal"
+-- "boss"(월말 대보스) | "midboss"(월 중순 중간 보스) | "elite" | "normal"
 function MonsterTooltip.tier(monster)
-    if monster.spec.final then
-        return "final"
-    elseif monster:is_boss() then
+    if monster:is_boss() then
         return "boss"
     elseif monster:is_midboss() then
         return "midboss"
@@ -71,13 +66,13 @@ local function number(value)
 end
 
 -- 고유 기믹 한 줄 (그 달의 기믹 강도를 반영한 실제 간격·세기). 간격은 패턴의 주기 수치(interval · summon_interval ·
--- shield_interval · 최종 보스의 lock_interval)를, pct 는 비율 수치(reflect · threshold · heal · 최종 보스의 reduction)를 쓴다
+-- shield_interval)를, pct 는 비율 수치(reflect · threshold · heal)를 쓴다
 local function gimmick(monster)
     local spec = monster.spec
     local data = ENEMIES.boss_patterns[spec.pattern]
     local k = monster.intensity or 1
-    local interval = data.interval or data.summon_interval or data.shield_interval or data.lock_interval
-    local ratio = data.reflect or data.threshold or (data.heal and data.heal * k) or data.reduction or 0
+    local interval = data.interval or data.summon_interval or data.shield_interval
+    local ratio = data.reflect or data.threshold or (data.heal and data.heal * k) or 0
     return I18n.t("monster_tip.gimmick_" .. spec.pattern, {
         interval = interval and number(interval / k), clicks = data.clicks, steal = data.steal and math.floor(data.steal * k + 0.5),
         mult = number(data.refund_mult or data.charge_mult or (data.dash_mult and data.dash_mult * (1 + 0.3 * (k - 1))) or 1),
@@ -105,14 +100,6 @@ function MonsterTooltip.statuses(monster)
     end
     if monster.immunity ~= nil then
         list[#list + 1] = { I18n.t("monster_tip.immune_" .. monster.immunity), "other" }
-    end
-    local aegis = monster.aegis                   -- 최종 보스: 균열 아이기스 (파훼 진행 = 과부하로 준 피해 / 필요량) · 그로기
-    if aegis ~= nil then
-        list[#list + 1] = { I18n.t("monster_tip.aegis", { pct = percent(MASTER.reduction),
-            progress = math.floor(math.min(1, aegis.dealt / math.max(1, aegis.need)) * 100) }), "aegis" }
-    end
-    if (monster.groggy_time or 0) > 0 then
-        list[#list + 1] = { I18n.t("monster_tip.groggy", { pct = percent(MASTER.groggy_mult - 1) }), "groggy" }
     end
     return list
 end

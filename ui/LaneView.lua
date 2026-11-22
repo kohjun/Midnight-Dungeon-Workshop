@@ -5,7 +5,6 @@
 -- 감전 스파크와 보스 상태(보호막·면역·강탈 골드·이름·체력)를 겹쳐 그린다. 투사체·광선은 ui/AttackEffects.
 -- 움직임은 ui/EntityMotion 의 포즈(보행·방벽 공격 예비 동작/돌진·피격 점멸·넉백, 메시 변형 프리셋)를 받아 그리고,
 -- 방벽에 부딪힌 몬스터의 잔상(타격 스쿼시 → 물러나며 사라짐)도 여기서 그린다. 포탈에는 마나 소용돌이(ui/AmbientEffects).
--- '스승의 흔적' 최종 보스는 ui/MasterBossView (균열 오라 · 아이기스 돔 · 그로기 · 레인 아래 전용 체력 띠 · 경고/결말 배너).
 -- 공방 문 앞 결계선에는 주인공(motion.hero — ui/LaneHero)이 선다: 몸은 몬스터보다 먼저, 마력 파동·망치 궤적·룬 방패는 몬스터 위에.
 
 local Viewport = require("core.Viewport")
@@ -18,7 +17,6 @@ local MonsterShapes = require("ui.MonsterShapes")
 local AmbientEffects = require("ui.AmbientEffects")
 local LaneScenery = require("ui.LaneScenery")
 local MidBossView = require("ui.MidBossView")
-local MasterBossView = require("ui.MasterBossView")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -210,14 +208,12 @@ end
 local function draw_monster(monster, time, motion)
     local r = monster.radius * NIGHT.sprite_scale
     local x, y = monster.x, monster.y
-    local boss, final = monster:is_boss(), monster.spec.final
+    local boss = monster:is_boss()
     local pose = motion and motion:pose(monster, time)
     local px = x + (pose and pose.dx or 0)
     Draw.set_color({ 0, 0, 0 }, 0.3)
     LG.ellipse("fill", px, y + r * 0.95, r * (pose and pose.sx or 1), r * 0.3, 16)
-    if final then                                     -- 최종 보스: 보랏빛 균열 오라 (ui/MasterBossView)
-        MasterBossView.aura(monster, px, y, r, time)
-    elseif boss then
+    if boss then
         Draw.set_color(C.danger, 0.14 + 0.08 * math.sin(time * 4))
         LG.circle("fill", px, y, r * 1.6, 28)
     end
@@ -231,9 +227,7 @@ local function draw_monster(monster, time, motion)
     if monster:is_shocked() then
         draw_shock(monster, time)
     end
-    if final then                                     -- 균열 아이기스 돔 · 그로기 별 (체력은 레인 아래 전용 띠)
-        MasterBossView.status(monster, px, y, r, time, SPRITE_SCALE)
-    elseif boss then
+    if boss then
         draw_boss_status(monster, time)
     elseif monster.hp < monster.max_hp then
         Draw.bar(x - r, y - r * 1.6, r * 2, 4, monster.hp / monster.max_hp, C.danger)
@@ -274,7 +268,6 @@ function LaneView.draw(workshop, time, motion)
         hero:draw_effects(time)
     end
     MidBossView.draw_overlay(combat, lane, time)        -- 중간 보스 전용 이름·체력 바 + 출현 경고 배너
-    MasterBossView.draw_overlay(combat, lane, time, motion)   -- 최종 보스 전용 체력 띠 · 출현 경고 · 결말 배너
     if building then
         LaneScenery.draw_ward(time, hit, motion and motion.wall_hit_y)
     else

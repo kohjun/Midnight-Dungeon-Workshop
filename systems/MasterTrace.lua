@@ -7,9 +7,10 @@
 --   봉인 공명 슬롯   : 진열장 4칸에 계열이 하나씩. 그 계열 +min_level 이상 · 내구도 > 0% 유물이 놓이면 점화 (지금 진열장으로 계산).
 --                      슬롯에 놓인 유물은 밤 마모 x wear_mult (systems/Wear 가 wear_mult(index) 로 묻는다, +10 불멸은 면역).
 --                      플레이어가 옮기거나 밤에 완전 마모되면 점화 변화를 master:seal_lit / seal_dimmed (+ 4칸 완성 master:array_complete)
---   최종 보스        : 계약 마지막 날 밤 월말 대보스 대신 boss_master (final_rules → systems/Combat → WaveSpawner).
---                      쓰러뜨린 순간의 점화 수를 final 에 기록 — 승리 엔딩은 4/4 면 true_dawn, 아니면 new_gatekeeper (ending)
--- 저장(systems/RunSave): journals · dry_days · offered_today · final · lit (평범한 값). 그리기 금지.
+--   최종 결전        : 60일차 포탈 원정(systems/PortalExpedition)이 돌입 순간의 점화 수를 final_lit 에 스냅숏하고, 결과를
+--                      resolve_final 로 final 에 기록 — 승리 엔딩은 4/4 면 true_dawn, 아니면 new_gatekeeper (ending)
+--   정찰 보상        : 30일차 포탈 정찰 승리 = 아직 안 열린 수기 다음 편 (grant_journal)
+-- 저장(systems/RunSave): journals · dry_days · offered_today · final · lit · final_lit · expeditions (평범한 값). 그리기 금지.
 
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
@@ -46,6 +47,8 @@ function MasterTrace:new(workshop)
     self.dry_days = 0           -- 인장이 숨을 수 있었는데 한 번도 숨지 않은 날 수 (Pity)
     self.offered_today = false  -- 오늘 손님 유물에 인장을 숨겼는지
     self.final = nil            -- 최종 보스 결과 { slain = bool, lit = 점화 수 }
+    self.final_lit = nil        -- 최종 결전(포탈 원정)에 돌입하는 순간의 점화 수 스냅숏 (systems/PortalExpedition)
+    self.expeditions = {}       -- 포탈 원정 결과 (일차 → "won" | "lost")
     self.lit = {}               -- 지난번에 본 점화 칸 (칸 번호 → true) — 변화 연출 이벤트용
     local function on(event, handler, priority)
         EventBus.subscribe(event, handler, { owner = self, priority = priority or -50 })
@@ -57,8 +60,6 @@ function MasterTrace:new(workshop)
     on("phase:night_started", function() self:_sync(true) end)
     on("inventory:item_moved", function() self:_sync(false) end)
     on("combat:item_worn_out", function() self:_sync(false) end)
-    on("combat:monster_killed", function(p) self:_boss_done(p.monster, true) end)
-    on("combat:wall_hit", function(p) self:_boss_done(p.monster, false) end)
 end
 
 function MasterTrace:destroy()
@@ -167,18 +168,24 @@ function MasterTrace:_sync(quiet)
     end
 end
 
--- ── 최종 보스 · 엔딩 ──────────────────────────────────────────
--- 마지막 날 밤의 우두머리 (systems/Combat 이 WaveSpawner 일정으로 넘긴다)
-function MasterTrace:final_rules()
-    local final = TRACE.final
-    return { day = self._workshop.max_days, type = final.type, at = final.at, hp_mult = final.hp_mult }
+-- ── 최종 결전 · 엔딩 ──────────────────────────────────────────
+-- 최종 결전 결과 확정 (한 번만, systems/PortalExpedition). lit = 결말을 가르는 점화 수 — 돌입 순간의 스냅숏
+function MasterTrace:resolve_final(slain, lit)
+    if self.final == nil then
+        self.final = { slain = slain, lit = lit }
+        EventBus.emit("master:final_resolved", { slain = slain, lit = lit, total = #MasterTrace.SLOTS })
+    end
 end
 
-function MasterTrace:_boss_done(monster, slain)
-    if monster ~= nil and monster.spec.final and self.final == nil then
-        self.final = { slain = slain, lit = self:lit_count() }
-        EventBus.emit("master:final_resolved", { slain = slain, lit = self.final.lit, total = #MasterTrace.SLOTS })
+-- 포탈 정찰 원정 보상: 아직 안 열린 수기 다음 편 (남았으면 그 번호, 없으면 nil)
+function MasterTrace:grant_journal()
+    if self.journals >= MasterTrace.JOURNALS then
+        return nil
     end
+    self.journals = self.journals + 1
+    EventBus.emit("master:journal_unlocked", { index = self.journals, total = MasterTrace.JOURNALS, portal = true,
+        x = BENCH.x + BENCH.w / 2, y = BENCH.y + BENCH.h / 2 })
+    return self.journals
 end
 
 -- 승리 엔딩 id (systems/Endings.decide)

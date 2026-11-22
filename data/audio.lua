@@ -67,12 +67,12 @@ return {
         day_bgm = { file = "assets/bgm/day_bgm.wav", volume = 0.5, bus = "bgm", fade = 0.8, stream = true, scene = true },
         day_ambience = { file = "assets/bgm/day_ambience.wav", volume = 0.42, fade = 0.8, stream = true, scene = true },
         -- 밤 전투: 긴박한 저음 타악 + 포탈 저주파 앰비언스. 보스 긴장감(Audio.set_intensity — ui/RunAudio)에 따라
-        --   1 = 대보스가 살아 있음 → boss_pitch · boss_gain, 2 = '스승의 흔적' 최종 보스 → final_pitch · final_gain
+        --   1 = 대보스가 살아 있음 → boss_pitch · boss_gain, 2 = '스승의 흔적' 포탈 최종 결전(states/PortalBattleState) → final_pitch · final_gain
         --   (음높이 = 템포도 함께 빨라진다, 없는 값은 한 단계 아래 값 그대로 · 사이 값은 보간)
         night_bgm = { file = "assets/bgm/night_bgm.wav", volume = 0.55, bus = "bgm", fade = 0.8, stream = true, scene = true,
             boss_pitch = 1.06, boss_gain = 1.2, final_pitch = 1.12, final_gain = 1.4 },
         night_ambience = { file = "assets/bgm/night_ambience.wav", volume = 0.45, fade = 0.8, stream = true, scene = true,
-            final_gain = 1.35 },                -- 최종 보스 앞에서는 포탈 저주파도 부풀어 오른다
+            final_gain = 1.35 },                -- 최종 결전에서는 포탈 저주파도 부풀어 오른다
     },
 
     -- 장면 → 함께 트는 루프 (Audio.set_scene)
@@ -105,16 +105,22 @@ return {
         ["quest:delivered"] = "seal_stamp",           -- 의뢰 납품: 길드 인수 도장
         ["supplies:low"] = "supply_low",              -- UV 배터리·정화수 25% 아래로
         ["equip:rejected"] = "forge_dud",             -- 3분류 배치 거절 (방어구 → 진열장 · 유물 → 주인공): 둔탁한 쇳소리
+        -- 포탈 원정 결투 (systems/Portal*): 타격 · 피격 · 저스트 가드 · 구르기 · 스킬 · 아이기스 · 장비 마모
+        ["portal:hit"] = "monster_hit",
+        ["portal:hero_hit"] = "forge_dud",
+        ["portal:just_guard"] = "forge_overclock_ok",
+        ["portal:roll"] = "cursor_tap",
+        ["portal:skill"] = "overclock_on",
+        ["portal:aegis_raised"] = "uv_defect_reveal",
+        ["portal:aegis_broken"] = "aegis_break",
+        ["portal:gear_wear_warning"] = "supply_low",
+        ["portal:gear_worn_out"] = "forge_fail",
         ["combat:midboss_arrived"] = "midboss_horn",  -- 중간 보스 출현 경고
-        -- '스승의 흔적' 캠페인 (systems/MasterTrace · systems/MasterBossPattern · systems/DayCycle)
+        -- '스승의 흔적' 캠페인 (systems/MasterTrace · systems/DayCycle — 포탈 결투는 위 portal:*, 조종 master_toll 은 PortalBattleState)
         ["appraisal:seal_revealed"] = "seal_clue_found",      -- UV 렌즈 아래 스승의 은빛 인장: 맑은 은빛 종 + 유리 반짝임
         ["master:journal_unlocked"] = "seal_stamp",           -- 스승의 수기 한 편이 열림: 밀랍·양피지 도장
         ["master:seal_lit"] = "flaw_found",                   -- 봉인 공명 슬롯 점화: 딸깍 + 맑은 울림 (꺼짐은 화면 연출만)
         ["master:array_complete"] = "forge_overclock_ok",     -- 봉인진 4칸 완성: 웅장한 모루 타격 + 장조 종소리
         ["calendar:interference_rose"] = "intro_thunder",     -- 새 달 아침 포탈 간섭 상승: 인트로의 마나 폭풍 천둥
-        ["boss:master_arrived"] = "master_toll",              -- 최종 보스 '균열의 잔영' 등장: 깊은 조종 + 균열 드론
-        ["boss:lockdown"] = "bolt_unlock",                    -- 공방 봉쇄: 룬 사슬이 빗장처럼 미끄러져 철컥 잠긴다
-        ["boss:aegis_raised"] = "forge_heat",                 -- 균열 아이기스가 선다: 치솟는 금속 공명 (과부하로 깨라)
-        ["boss:aegis_broken"] = "aegis_break",                -- 아이기스 파훼: 결정 파쇄 + 묵직한 저음
     },
 }

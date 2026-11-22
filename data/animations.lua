@@ -26,7 +26,6 @@ return {
         goblin = "breathe", ogre = "breathe", shield_bearer = "breathe", greed_raider = "breathe", skeleton = "breathe",
         slime = "jelly",
         abyss_necromancer = "float_cape", rift_lord = "float_cape", shadow_assassin = "float_cape",
-        boss_master = "breathe",          -- 스승의 잔영: 묵직하게 숨 쉬며 걷는다 (보행 heavy)
         gatekeeper_golem = "heavy_mech",
     },
     shopkeeper = "breathe",
@@ -42,7 +41,7 @@ return {
     monster_gaits = {
         goblin = "light", shadow_assassin = "float", slime = "light", skeleton = "light",
         ogre = "heavy", shield_bearer = "heavy", gatekeeper_golem = "heavy", greed_raider = "heavy",
-        abyss_necromancer = "float", rift_lord = "float", boss_master = "heavy",
+        abyss_necromancer = "float", rift_lord = "float",
     },
 
     -- 밤 전투 레인의 주인공 (ui/LaneHero) — 전투 규칙과 무관한 연출. 시간은 초, 거리는 px

@@ -1,0 +1,107 @@
+-- ui/FeedbackPortal.lua
+-- 포탈 결투 이벤트 → 연출 (states/PortalBattleState 가 소유 — 이벤트는 systems/Portal*, 효과음은 data/audio.lua 의 events).
+--   portal:hit (보스)   : 타격 스파크 · 피해 숫자(치명타 크게) · 보스 흰 번쩍임 · 짧은 히트스톱(on_hitstop)
+--   portal:hero_hit    : 맞음 = 붉은 번쩍임 · 흔들림 · 피해 숫자 / 막음 = 강철 불티 / 피함 = 먹칠 고리
+--   portal:just_guard  : 황금 충격파 고리 · "저스트 가드!" · 금빛 플래시 · 히트스톱
+--   portal:roll · skill: 발밑 먹칠 · 스킬 키 색 고리와 불티
+--   portal:aegis_*     : 보랏빛 섬광 / 결정 파편 · 흔들림 · "아이기스 파훼! 그로기"
+--   portal:gear_*      : 장비 마모 경고 · 완전 마모 토스트 (ui/PortalHudView)
+--   portal:boss_down · hero_down : 큰 폭발 · 섬광
+
+local Class = require("lib.classic")
+local EventBus = require("core.EventBus")
+local I18n = require("systems.I18n")
+local UI = require("data.ui")
+
+local FeedbackPortal = Class:extend()
+
+local C = UI.color
+local SIZE = UI.font_size
+local GOLD, VIOLET, STEEL, INK = { 1, 0.84, 0.36 }, { 0.72, 0.46, 1 }, { 0.82, 0.84, 0.9 }, { 0.06, 0.03, 0.08 }
+local KEY_COLOR = { q = { 1.0, 0.62, 0.28 }, e = { 0.62, 0.86, 1.0 }, r = { 1.0, 0.36, 0.24 } }
+
+-- fx: ui/Effects, hud: ui/PortalHudView, arena: ui/PortalArenaView, on_hitstop(seconds)
+function FeedbackPortal:new(fx, hud, arena, on_hitstop)
+    local function on(event, handler)
+        EventBus.subscribe(event, handler, { owner = self, priority = -100 })
+    end
+    on("portal:hit", function(p)
+        if p.target ~= "boss" then return end
+        arena:flash_boss()
+        fx:burst(p.x, p.y, { count = p.crit and 18 or 9, colors = { GOLD, C.text, p.aegis and VIOLET or GOLD }, speed_min = 80,
+            speed_max = 280, life_max = 0.4, size_max = 4, shape = "spark" })
+        fx:float_text(p.x + 20, p.y - 20, tostring(math.floor(p.amount + 0.5)), p.crit and GOLD or (p.aegis and VIOLET or C.text),
+            { size = p.crit and SIZE.large or SIZE.body })
+        if p.source ~= "reflect" then
+            on_hitstop(p.crit and 0.05 or 0.03)
+        end
+    end)
+    on("portal:hero_hit", function(p)
+        local y = p.y - 80
+        if p.result == "hit" then
+            arena:flash_hero()
+            fx:flash(C.danger, 0.22, 0.18)
+            fx:shake(0.35)
+            fx:float_text(p.x, y, "-" .. math.floor(p.damage + 0.5), C.danger, { size = SIZE.body })
+        elseif p.result == "blocked" then
+            fx:burst(p.x, y, { count = 10, colors = { STEEL, C.text }, speed_min = 60, speed_max = 200, life_max = 0.3, shape = "spark" })
+            fx:float_text(p.x, y, "-" .. math.floor(p.damage + 0.5), STEEL, { size = SIZE.small })
+        elseif p.result == "dodged" then
+            fx:ring(p.x, p.y - 40, INK, { from = 10, to = 46, life = 0.3, width = 4 })
+        end
+    end)
+    on("portal:just_guard", function(p)
+        fx:ring(p.x, p.y - 70, GOLD, { from = 16, to = 160, life = 0.45, width = 7 })
+        fx:ring(p.x, p.y - 70, C.text, { from = 8, to = 90, life = 0.3, width = 3 })
+        fx:flash(GOLD, 0.25, 0.2)
+        fx:float_text(p.x, p.y - 150, I18n.t("portal.just"), GOLD, { size = SIZE.large })
+        on_hitstop(0.07)
+    end)
+    on("portal:roll", function(p)
+        fx:burst(p.x, p.y, { count = 8, colors = { INK, { 0.3, 0.24, 0.26 } }, speed_min = 30, speed_max = 120, gravity = 120,
+            life_max = 0.4, size_max = 5 })
+    end)
+    on("portal:skill", function(p)
+        local color = KEY_COLOR[p.key] or GOLD
+        fx:ring(p.x, p.y - 60, color, { from = 10, to = p.key == "r" and 140 or 90, life = 0.4, width = 5 })
+        fx:burst(p.x, p.y - 60, { count = 16, colors = { color, C.text }, speed_min = 80, speed_max = 260, life_max = 0.45, shape = "spark" })
+        if p.key == "r" then
+            fx:flash(C.overclock, 0.3, 0.3)
+            fx:shake(0.3)
+        end
+    end)
+    on("portal:aegis_raised", function(p)
+        fx:flash(VIOLET, 0.35, 0.45)
+        fx:ring(p.x, p.y - 100, VIOLET, { from = 20, to = 180, life = 0.6, width = 6 })       -- 안내 문구는 ui/PortalHudView 가운데
+    end)
+    on("portal:aegis_broken", function(p)
+        fx:burst(p.x, p.y - 100, { count = 40, colors = { VIOLET, C.text, { 0.9, 0.7, 1 } }, speed_min = 120, speed_max = 420,
+            gravity = 260, life_max = 0.9, size_max = 6, shape = "square" })
+        fx:shake(0.6)
+        fx:flash(C.text, 0.4, 0.25)
+        fx:float_text(p.x, p.y - 220, I18n.t("portal.aegis_broken"), GOLD, { size = SIZE.large })
+        on_hitstop(0.12)
+    end)
+    on("portal:gear_wear_warning", function(p)
+        hud:toast(I18n.t("portal.fx.gear_warning", { name = I18n.item_name(p.item), slot = I18n.t("hero.slots." .. p.slot) }), "warn")
+    end)
+    on("portal:gear_worn_out", function(p)
+        hud:toast(I18n.t("portal.fx.gear_worn_out", { name = I18n.item_name(p.item), slot = I18n.t("hero.slots." .. p.slot) }), "bad")
+    end)
+    on("portal:boss_down", function(p)
+        fx:burst(p.x, p.y - 90, { count = 60, colors = { GOLD, VIOLET, C.text }, speed_min = 120, speed_max = 480, gravity = 200,
+            life_max = 1.2, size_max = 6 })
+        fx:flash(C.text, 0.5, 0.5)
+        fx:shake(0.8)
+    end)
+    on("portal:hero_down", function()
+        fx:flash({ 0, 0, 0 }, 0.6, 0.8)
+        fx:shake(0.7)
+    end)
+end
+
+function FeedbackPortal:destroy()
+    EventBus.unsubscribe_owner(self)
+end
+
+return FeedbackPortal

@@ -121,7 +121,6 @@ return {
         hint_greed = "The raider steals gold every second - kill it before it reaches the wall to get double back!",
         hint_necro = "The necromancer raises skeletons, and its red shield reflects 25% of damage onto your wall!",
         hint_rift = "The Rift Lord swaps physical and elemental immunity every 10s - mix fire/lightning and physical weapons!",
-        hint_master = "Your master's shade chains a showcase line and raises a Rift Aegis when hurt — shatter it with the overclock!",
         web_spun = "Webbed!",
         web_cleared = "Web torn!",
         gold_stolen = "-{amount} G",

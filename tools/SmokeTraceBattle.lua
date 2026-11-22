@@ -3,13 +3,15 @@
 --   ① 봉인 공명 슬롯 (ui/ResonanceView · ResonanceSigil): 일반 계약에는 아무것도 없음 · 낮 진열장 2칸 점화 + 2칸 소등
 --      (+3 저주 유물 · 빈 황금 슬롯) — 점화 칸 둘레 계열 색 결계선 · 빈 슬롯 금화 문양 픽셀, 툴팁 줄(슬롯 · 점화 상태 · 조건 ·
 --      +10 불멸)과 빈 슬롯 안내 상자(채워지지 않은 '{' 없음), 막 점화된 칸의 점화 연출 경로
---   ② · ③ 밤 진열장 공명선 · 룬 사슬 · 최종 보스 화면은 tools/SmokeTraceBattleBoss (이 파일의 kit 를 쓴다)
---   --shots 면 smoke_trace_grid_day.png (밤 · 보스 화면은 SmokeTraceBattleBoss 가 저장)
+--   ② 밤 진열장 (보통 캠페인 밤 — 30 · 60일차는 포탈 결투, tools/SmokePortalCombat): 4칸 점화 → 은청색 공명선(가운데 칸 모서리
+--      틈 픽셀) · 번개 슬롯 결계선(푸른 빛) · 슬롯의 +10 유물 툴팁에 마모 면역 줄
+--   --shots 면 smoke_trace_grid_day.png · smoke_trace_grid_night.png
 -- 공방·연출 계층은 끝나면 모두 정리하고 화면 모드 제공자를 되돌린다.
 
 local SmokeTraceBattle = {}
 
 local DT = 1 / 30
+local T_NIGHT = 21
 local SLOT = { fire = 7, lightning = 9, curse = 17, gold = 19, center = 13 }
 
 local function check(condition, message)
@@ -76,7 +78,7 @@ local function brightness(data, x, y, w, h)
     return sum / math.max(1, count)
 end
 
--- 실제 런과 같은 연출 계층 (Feedback → FeedbackBoss → FeedbackMaster 구독 · 모션 · 공격 연출)
+-- 실제 런과 같은 연출 계층 (Feedback → FeedbackBoss 구독 · 모션 · 공격 연출)
 local function attach_ui(w)
     local ui = { fx = require("ui.Effects")(), hud = require("ui.Hud")(), input = require("ui.WorkshopInput")(w) }
     ui.feedback = require("ui.Feedback")(ui.fx, ui.hud, w)
@@ -173,19 +175,50 @@ local function check_day(w, ui, shots)
     Slots.set_mode_provider(nil)
 end
 
+-- ② 밤 진열장: 4칸 점화 → 공명선 · 결계선 (낮 검사 뒤의 같은 공방, 진열장 5x5 개방)
+local function check_night(w, ui, shots)
+    local Slots = require("ui.Slots")
+    w.gold = w.gold + 10000
+    while w.upgrades:next_level("grid") ~= nil do
+        check(w.upgrades:buy("grid"), "grid expansion purchase")
+    end
+    ready(w, "midas_gauntlet", 10, SLOT.gold)
+    ready(w, "frost_crossbow", 3, 12)
+    ready(w, "inferno_musket", 4, 14)
+    check(w.master_trace:is_complete(), "precondition: all four sockets lit")
+    local gold = w.inventory:get("grid", SLOT.gold)
+    local lines = require("ui.Tooltip").lines(gold, w:grid_stats().stats[gold], w)
+    check(lines[#lines].text == t("trace.resonance.immortal"), "a +10 relic in a socket notes its wear immunity")
+    no_holes(lines, "gold socket tooltip")
+    w.day, w.max_hp, w.hp = 21, 100000, 100000
+    check(w:start_night() and w.phase == "night" and w.portal == nil, "a plain campaign night starts")
+    ui.step(1.0)
+    Slots.set_mode_provider(function() return "night" end)
+    render("smoke_trace_grid_night.png", shots, function()
+        require("ui.NightLayoutView").draw(w, ui.input, T_NIGHT, { attacks = ui.attacks, motion = ui.motion })
+        ui.hud:draw(w, T_NIGHT)
+    end)
+    local data = grid_only(w, ui, T_NIGHT)                  -- 픽셀 검사는 진열장만 (투사체·공격 연출 없이)
+    local x, y, cw, ch = Slots.rect("grid", SLOT.fire)
+    check(any_pixel(data, x + cw + 1.5, y + ch + 1.5, 2, function(r, g, b) return b > 0.5 and b >= r and b >= g end),
+        "4/4 lit sockets send silver-blue resonance lines to the centre")
+    local bx, by, bw = Slots.rect("grid", SLOT.lightning)
+    check(any_pixel(data, bx + bw / 2, by - 6, 2, function(r, _, b) return b > 0.55 and b > r + 0.15 end),
+        "a lit lightning socket glows blue around its cell")
+end
+
 function SmokeTraceBattle.run(log, shots)
     require("core.RNG").set_seed(6060)
     check_plain()
     local w = require("systems.Workshop")({ difficulty = "master_trace" })
     local ui = attach_ui(w)
     check_day(w, ui, shots)
-    local boss = require("tools.SmokeTraceBattleBoss").run(w, ui, shots, SmokeTraceBattle.kit)
+    check_night(w, ui, shots)
     require("ui.Slots").set_mode_provider(nil)
     ui.destroy()
     w:destroy()
     log("trace battle ok (seal sockets: rune frames/glyphs/lit barriers/ignition, tooltip + empty-socket box; "
-        .. "4/4 resonance lines, rune chains slam/fade; %s: banner, lockdown FX, aegis dome/bar/gauge/hint, shatter, groggy, "
-        .. "verdict, final-tier tooltip)", boss)
+        .. "night: 4/4 resonance lines, lit lightning barrier, +10 socket tooltip)")
 end
 
 return SmokeTraceBattle

@@ -4,7 +4,7 @@
 -- 패널 테두리는 ui/DayLayoutView · ui/NightLayoutView 가 그린다. draw_slot 은 보관함 칸에도 쓴다.
 -- 칸마다: 강화 등급 테두리(+5 황금 · +7 자홍 룬 · +9 심연, ui/ForgeTier) → 유물 → 아래쪽 내구도 게이지·완전 마모 덮개(ui/ItemStatus).
 -- 진열장은 두 겹으로 그린다: 칸 타일 → 마력 도선 · 중앙 코어 표식(ui/ConduitView — 25칸을 상하좌우로 잇는 공명 회로) → 유물.
--- '스승의 흔적' 캠페인: 봉인 공명 슬롯 틀·점화 결계·공명선(ui/ResonanceView), 최종 보스의 룬 사슬 봉쇄(ui/RuneChainView).
+-- '스승의 흔적' 캠페인: 봉인 공명 슬롯 틀·점화 결계·공명선(ui/ResonanceView).
 
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
@@ -16,7 +16,6 @@ local ItemStatus = require("ui.ItemStatus")
 local ForgeTier = require("ui.ForgeTier")
 local AmbientEffects = require("ui.AmbientEffects")
 local ResonanceView = require("ui.ResonanceView")
-local RuneChainView = require("ui.RuneChainView")
 local SpriteBank = require("ui.SpriteBank")
 local ConduitView = require("ui.ConduitView")
 local ART = require("data.art")
@@ -193,7 +192,6 @@ function GridView.draw_grid(workshop, input, time)
     end
     ResonanceView.draw(workshop, time)                   -- 봉인 공명 슬롯 (캠페인 런에서만)
     draw_links(workshop, time)
-    RuneChainView.draw(workshop.combat.chains, time)     -- 룬 사슬 봉쇄 (최종 보스)
     for index, left in pairs(workshop.combat.webs) do
         draw_web(index, left, time)
     end

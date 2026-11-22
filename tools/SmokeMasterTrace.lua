@@ -4,9 +4,8 @@
 --   ② 은빛 인장: 확률 · Pity(인장 없는 날이 pity_days 면 다음 손님에 반드시) · 다음 수기가 열리기 전엔 안 숨음 · UV 렌즈로만 발견
 --      (주문서 X) · 값 영향 없음 · 매입하면 수기 1~6편이 순서대로 · 6편 뒤엔 더 없음
 --   ③ 봉인 공명 슬롯: 계열 +5 · 내구도 > 0% 에만 점화 (+4 · 다른 계열 · 0% = 소등) · 점화/소등/완성 이벤트 · 슬롯 마모 x1.5 · +10 면역
---   ④ 60일차 밤: 월말 보스 대신 boss_master · 행/열 룬 사슬(그 줄 무기 사격 정지 → 시간이 지나면 풀림) ·
---      65% 균열 아이기스(피해 x0.25, 과부하 없이는 안 깨짐 → 과부하로 파훼 → 그로기 멈춤 · 피해 x1.5) · 30% 두 번째 아이기스
---   ⑤ 엔딩: 4/4 점화 상태로 보스 처치 = true_dawn(진엔딩 훈장 1회) · 그 밖 = new_gatekeeper · 저장/이어하기로 캠페인 상태 보존
+--   ④ 엔딩 · 저장: 진엔딩 훈장은 한 번만 기록 · 저장/이어하기로 캠페인 상태(수기 · Pity · 결과 · 점화 · 포탈 스냅숏 · 원정 결과 ·
+--      유물 인장) 보존 (30 · 60일차 포탈 결투와 결말 판정은 tools/SmokePortalCombat · SmokePortalFlow)
 
 local SmokeMasterTrace = {}
 
@@ -64,7 +63,7 @@ local function check_unlock()
         "a Nightmare clear unveils The Master's Trace")
     Progress.use_memory_only()
     local w = campaign()
-    check(w.max_days == 60 and w.master_trace ~= nil and w.final_rules.day == 60 and w:interference() == 1 and w:season() == nil,
+    check(w.max_days == 60 and w.master_trace ~= nil and w:interference() == 1 and w:season() == nil,
         "a 60-day campaign with the master_trace system and month-1 interference")
     w.day = 51
     local mods = w:season_mods()
@@ -72,7 +71,7 @@ local function check_unlock()
         "month 6 interference toughens monsters and forgers")
     w:destroy()
     local broker = require("systems.Workshop")({ difficulty = "broker" })
-    check(broker.master_trace == nil and broker.final_rules == nil and broker:interference() == nil, "other contracts have no campaign")
+    check(broker.master_trace == nil and broker:interference() == nil, "other contracts have no campaign")
     broker:destroy()
 end
 
@@ -213,10 +212,35 @@ local function check_resonance()
     rec.stop()
 end
 
--- tools/SmokeMasterTraceBoss 가 함께 쓰는 도구
-SmokeMasterTrace.kit = { check = check, near = near, recorder = recorder, campaign = campaign, ready = ready, DT = DT }
-function SmokeMasterTrace.kit.fill_slots(w, level)
-    return fill_slots(w, level)
+-- 진엔딩 훈장 · 저장/이어하기 (결말 판정 자체는 포탈 최종 결전 — tools/SmokePortalFlow)
+local function check_endings()
+    local Progress = require("systems.Progress")
+    local RunSave = require("systems.RunSave")
+    local Workshop = require("systems.Workshop")
+    Progress.use_memory_only()
+    check(Progress.record_ending("true_dawn") and Progress.has_medal("true_dawn") and not Progress.record_ending("true_dawn")
+        and not Progress.record_ending("new_gatekeeper"), "the true ending records its medal once")
+    Progress.use_memory_only()
+    local w = campaign()
+    local trace = w.master_trace
+    fill_slots(w, 5)
+    trace.journals, trace.dry_days, trace.offered_today = 3, 2, true
+    trace.final, trace.final_lit, trace.expeditions = { slain = true, lit = 4 }, 4, { [30] = "won", [60] = "won" }
+    trace:_sync(true)
+    local sealed = ready("rune_tablet", 0, w, 13)
+    sealed.silver_seal, sealed.revealed.seal = { x = 0.1, y = -0.2, claimed = true }, true
+    local data = RunSave.deserialize(RunSave.serialize(RunSave.snapshot(w)))
+    w:destroy()
+    check(data ~= nil and data.version == RunSave.VERSION, "campaign snapshot serializes")
+    local back = RunSave.resume(data, Workshop)
+    local t = back.master_trace
+    local relic = back.inventory:get("grid", 13)
+    check(t ~= nil and t.journals == 3 and t.dry_days == 2 and t.offered_today and t.final.slain and t.final.lit == 4
+        and t.final_lit == 4 and t.expeditions[30] == "won" and t.expeditions[60] == "won"
+        and t:lit_count() == 4 and t.lit[7] and relic.silver_seal.claimed and relic.revealed.seal and near(relic.silver_seal.y, -0.2),
+        "save/continue keeps the campaign state")
+    check(require("systems.Endings").decide(back) == "true_dawn", "the restored campaign keeps its ending")
+    back:destroy()
 end
 
 function SmokeMasterTrace.run(log)
@@ -225,11 +249,10 @@ function SmokeMasterTrace.run(log)
     check_unlock()
     check_seals()
     check_resonance()
-    require("tools.SmokeMasterTraceBoss").run()
+    check_endings()
     require("systems.Progress").use_memory_only()
     log("master trace ok (Nightmare unveils the 5th contract, seals: chance/pity/UV-only/no price/journals 1-6 in order, resonance "
-        .. "lit at +5 only/dim at 0%%/x1.5 wear/+10 immune, day-60 boss_master: line chains stop fire, aegis -75%% breaks only "
-        .. "with overclock → stagger, endings true_dawn/new_gatekeeper + medal, save/continue)")
+        .. "lit at +5 only/dim at 0%%/x1.5 wear/+10 immune, true-ending medal once, save/continue incl. portal snapshot)")
 end
 
 return SmokeMasterTrace

@@ -18,6 +18,7 @@ local HoverTooltip = Class:extend()
 
 local C = UI.color
 local HeroText = require("ui.HeroText")
+local PortalNotice = require("ui.PortalNotice")
 local LaneHero = require("ui.LaneHero")
 
 local LG = love.graphics
@@ -54,6 +55,7 @@ local REGIONS = {
     { id = "furnace", rect = DAY.furnace_info, phase = "day" },
     { id = "hero", rect = DAY.hero_title, phase = "day" }, { id = "hero", rect = DAY.hero_stats, phase = "day" },
     { id = "hero", rect = HERO_NIGHT, phase = "night" },
+    { id = "portal", rect = PortalNotice.RECT, phase = "day", when = PortalNotice.active },
     { id = "storage", rect = DAY.rack_title, phase = "day" },
     { id = "grid", rect = header(DAY.grid_section), phase = "day" },
     { id = "grid", rect = { x = NIGHT.grid_panel.x + 80, y = NIGHT.grid_panel.y - 16, w = NIGHT.grid_panel.w - 160, h = 30 }, phase = "night" },
@@ -147,6 +149,11 @@ for _, id in ipairs({ "guild", "quests", "compendium", "upgrades", "storage" }) 
     CONTENT[id] = static(id)
 end
 
+-- 포탈 원정 낮의 예고 띠: 상대 · 적용 규칙 · 주인공 스탯 · 봉인진 · 보상 (ui/PortalNotice)
+CONTENT.portal = function(w)
+    return PortalNotice.tooltip(w)
+end
+
 -- 주인공 전용 툴팁: 스탯 · 장착 4부위(+N · 내구도) · 스킬 Q / E / R (ui/HeroText)
 CONTENT.hero = function(w)
     return HeroText.tooltip(w)
@@ -170,7 +177,8 @@ function HoverTooltip:update(dt, pointer, blocked)
         local trace = self._workshop.master_trace ~= nil
         for _, region in ipairs(REGIONS) do
             local r = region.rect
-            if (region.phase == nil or region.phase == phase) and (trace or not region.trace) and pointer.x >= r.x
+            if (region.phase == nil or region.phase == phase) and (trace or not region.trace)
+                and (region.when == nil or region.when(self._workshop)) and pointer.x >= r.x
                 and pointer.x <= r.x + r.w and pointer.y >= r.y and pointer.y <= r.y + r.h then
                 found = region
                 break

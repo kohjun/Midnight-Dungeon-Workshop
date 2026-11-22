@@ -10,7 +10,7 @@
 --        (남은 밤 × NIGHT_WEAR + FINAL_MARGIN)가 없으면 한 단계 더 (성공 = 100%, 위험). PLACE_FROM 전에는 +5 후보를 보관함에 (닳지 않게)
 --     ③ PLACE_FROM 부터: +5 후보를 자기 슬롯에 넣는다 (그 자리 유물과 맞바꾼다)
 --   진열       : 일반 유물은 슬롯이 아닌 빈 칸을 먼저 쓴다 (tools/BalanceGrid.open_empty_cell)
---   밤         : 최종 보스의 균열 아이기스가 서 있거나 그로기 동안은 과부하를 켠다. 점화된 슬롯이 있으면 그 밖에는 끈다 (마모 가속)
+--   밤         : 점화된 슬롯이 있으면 과부하를 끈다 (마모 가속). 30 · 60일차 포탈 결투는 tools/BalancePortal
 
 local BalanceGrid = require("tools.BalanceGrid")
 
@@ -20,7 +20,7 @@ local HOLD_LEVEL = 4
 local LIGHT_FROM = 45
 local PLACE_FROM = 54
 local NIGHT_WEAR = 11           -- 슬롯에 놓인 점화 유물이 하룻밤에 닳는 정도 (%, 과부하 거의 없이)
-local FINAL_MARGIN = 6          -- 마지막 밤 아이기스 과부하 몫
+local FINAL_MARGIN = 6          -- 남은 밤을 버틸 내구도의 여유 몫 (%)
 local GROW_PER_DAY = 1
 local LIGHT_PER_DAY = 2
 local STONE_RESERVE = { grow = 3, light = 8 }
@@ -184,8 +184,10 @@ function BalanceTrace.plan_day(w, record)
             BalanceForge.forge_item(w, entry.item, record, "forge_trace")
         end
     end
-    for _, item in pairs(BalanceTrace.candidates(w)) do
-        if BalanceTrace.parks(w, item) then
+    local candidates = BalanceTrace.candidates(w)
+    for _, slot in ipairs(slots()) do                   -- 슬롯 순서로 (문자열 키 pairs 순서는 실행마다 다르다 — LuaJIT 해시 시드)
+        local item = candidates[slot.archetype]
+        if item ~= nil and BalanceTrace.parks(w, item) then
             park(w, item)
         end
     end
@@ -194,16 +196,11 @@ function BalanceTrace.plan_day(w, record)
     end
 end
 
--- 밤: want = 일반 과부하 판단. 아이기스 · 그로기 → 켠다, 점화된 슬롯이 있으면 → 끈다
+-- 밤: want = 일반 과부하 판단. 점화된 슬롯이 있으면 끈다 (과부하 마모 가속으로 +5 봉인 후보가 꺼지지 않게)
 function BalanceTrace.overclock(w, want)
     local trace = w.master_trace
     if trace == nil then
         return want
-    end
-    for _, monster in ipairs(w.combat.monsters) do
-        if not monster.dead and monster.spec.final and (monster.aegis ~= nil or monster.groggy_time > 0) then
-            return true
-        end
     end
     return want and trace:lit_count() == 0
 end

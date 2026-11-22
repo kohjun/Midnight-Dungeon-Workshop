@@ -3,7 +3,6 @@
 --   일반 스폰: 실효 일차(wave_day = 1 + (일차-1) × 난이도 pace)에 따라 간격·체력·구성·동시 출현 수가 변한다
 --   돌격 무리(Pack Burst): 밤 6 · 13 · 20초에 정해진 종류 중에서 여러 마리를 포탈에서 한꺼번에
 --   월말(10·20·30…일) 대보스 · 월 중순(5·15·25…일) 중간 보스: 각각 4종을 차례로 돈다. 달이 지날수록 체력·기믹 강도 상승.
---   '스승의 흔적' 마지막 날(schedule.final.day)에는 월말 대보스 대신 최종 보스(schedule.final.type)
 --     (monster.intensity — systems/BossPatterns · MidBossPatterns 가 간격·세기를 조절)
 -- 중후반: 실효 일차 late.from 이후 그 밤의 체력 배율(우두머리 포함)이 late.hp 씩, 일반 몬스터(무리·소환 포함)의 방벽 피해가
 --   late.damage 씩 오른다. 우두머리는 그 위에 달마다 escalation 체력 배율, 방벽 피해는 달별 배율만 받는다.
@@ -46,11 +45,8 @@ function WaveSpawner.midboss_for(day)
     return cycle_pick(WAVES.midboss_cycle, day, WAVES.midboss)
 end
 
--- 그 밤의 우두머리: 종류, "final" | "boss" | "midboss" (없으면 nil). final: { day, type } 캠페인 최종 보스 (없으면 nil)
-function WaveSpawner.headliner(day, final)
-    if final ~= nil and final.day == day then
-        return final.type, "final"
-    end
+-- 그 밤의 우두머리: 종류, "boss" | "midboss" (없으면 nil)
+function WaveSpawner.headliner(day)
     local boss = WaveSpawner.boss_for(day)
     if boss ~= nil then
         return boss, "boss"
@@ -65,14 +61,14 @@ function WaveSpawner.intensity(day)
     return math.min(esc.max, 1 + esc.per_month * (Calendar.month(day) - 1))
 end
 
--- schedule: { boss = { at, hp_mult }, midboss = { at, hp_mult }, final = { day, type, at, hp_mult } } (없으면 우두머리 없음)
+-- schedule: { boss = { at, hp_mult }, midboss = { at, hp_mult } } (없으면 우두머리 없음)
 -- modifiers: { hp_mult, speed_mult, defense } (없으면 nil), wave_day: 웨이브 강도의 실효 일차 (생략하면 day)
 function WaveSpawner:new(day, rng, schedule, modifiers, wave_day)
     modifiers = modifiers or {}
     wave_day = wave_day or day
     self._rng = rng
     self._headliner = nil
-    local kind_type, kind = WaveSpawner.headliner(day, schedule and schedule.final)
+    local kind_type, kind = WaveSpawner.headliner(day)
     local rules = schedule and kind and schedule[kind]
     if rules ~= nil then
         local esc = WAVES.escalation

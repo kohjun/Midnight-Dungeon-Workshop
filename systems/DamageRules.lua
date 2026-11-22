@@ -4,7 +4,6 @@
 --   ① 면역: 균열 군주가 "physical" 면역이면 원소가 아닌 피해, "elemental" 면역이면 원소 피해를 막는다
 --   ② 감전: 감전된 적은 피해 + shock_bonus × (몬스터 shock_vulnerability, 기본 1)
 --   ③ 연사 경감: rapid_resist 몬스터(방패병)는 실제 연사가 rapid_rate 이상인 무기의 직접 타격 피해를 깎는다
---   ④ 받는 피해 배율: monster.damage_taken_mult (최종 보스 균열 아이기스 x0.25 · 그로기 x1.5 — systems/MasterBossPattern)
 
 local RNG = require("core.RNG")
 local COMBAT = require("data.combat")
@@ -48,7 +47,6 @@ function DamageRules.apply(monster, amount, source)
     if (monster.defense or 0) > 0 then              -- 겨울 방어력 (systems/WaveSpawner)
         amount = amount * (1 - monster.defense)
     end
-    amount = amount * (monster.damage_taken_mult or 1)
     if spec.rapid_resist ~= nil and source.direct and (source.rate or 0) >= spec.rapid_rate then
         amount = amount * (1 - spec.rapid_resist)
         mark = "armored"

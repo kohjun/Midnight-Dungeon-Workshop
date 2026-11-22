@@ -11,8 +11,8 @@
 --                  표식 위치는 유물 정규화 좌표 ±mark_range, 결함 표식과 mark_gap 이상 떨어지게
 --   resonance    : 진열장 봉인 공명 슬롯 4칸 (row, col) — 그 계열(archetype) +min_level 이상 · 내구도 > 0% 유물이 놓이면 점화.
 --                  슬롯에 놓인 유물은 무엇이든 밤 마모 x wear_mult (+10 불멸은 면역). 4칸이 모두 점화되면 center 칸으로 공명선
---   final        : 계약 마지막 날 밤의 최종 보스 (data/enemies.lua 의 boss_master) — 월말 대보스 대신 at 초에 등장
---   endings      : 마지막 밤을 넘겨 승리했을 때 — 보스를 봉인진 4/4 점화 상태로 쓰러뜨리면 sealed, 아니면 failed (data/endings.lua)
+--   endings      : 60일차 포탈 최종 결전(data/portal_combat.lua)에서 이겼을 때 — 돌입 순간의 봉인진이 4/4 점화면 sealed,
+--                  아니면 failed (data/endings.lua)
 
 return {
     interference = {
@@ -40,6 +40,5 @@ return {
             { row = 4, col = 4, archetype = "gold" },
         },
     },
-    final = { type = "boss_master", at = 6, hp_mult = 1 },
     endings = { sealed = "true_dawn", failed = "new_gatekeeper" },
 }

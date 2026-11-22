@@ -56,6 +56,11 @@ function SpriteCatalog.expected_names()
             names[#names + 1] = ART.monsters[id] and id or "monster_" .. id
         end
     end
+    for _, boss in pairs(require("data.portal_combat").bosses) do      -- 포탈 결투 보스 원화 (레인 몬스터에 없는 것만)
+        if ART.monsters[boss.sprite] and ENEMIES.monsters[boss.sprite] == nil then
+            names[#names + 1] = boss.sprite
+        end
+    end
     for id in pairs(ART.adventurers) do
         names[#names + 1] = "adventurer_" .. id
     end

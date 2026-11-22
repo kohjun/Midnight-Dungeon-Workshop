@@ -72,7 +72,7 @@ return {
         },
         true_dawn = {
             name = "Dawn of the Perfect Seal",
-            condition = "Master's Trace · slay the Rift Shade on the last night with all 4 seals lit",
+            condition = "Master's Trace · enter the portal with all 4 seals lit and slay the Rift Shade",
             title = "Dawn of the Perfect Seal — The Master's Last Appraisal",
             lines = {
                 "As the four seals blazed silver-blue, the shade's hammer froze in midair.",

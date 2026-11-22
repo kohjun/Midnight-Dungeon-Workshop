@@ -20,11 +20,25 @@ return {
         difficulty_3 = { "f3" },
         difficulty_4 = { "f4" },
         difficulty_5 = { "f5" },
+        -- 포탈 원정 결투 (states/PortalBattleState): WASD(방향키 보조) 8방향 이동 · Space 구르기 · J/좌클릭 공격 ·
+        -- Shift/우클릭 방어 · Q / E / R 스킬
+        portal_up = { "w", "up" },
+        portal_down = { "s", "down" },
+        portal_left = { "a", "left" },
+        portal_right = { "d", "right" },
+        portal_roll = { "space" },
+        portal_attack = { "j" },
+        portal_block = { "lshift", "rshift" },
+        portal_q = { "q" },
+        portal_e = { "e" },
+        portal_r = { "r" },
     },
     mouse = {
         confirm = { 1 },   -- 1 = 좌클릭
         primary = { 1 },
         cancel = { 2 },    -- 2 = 우클릭 (도구 해제)
+        portal_attack = { 1 },
+        portal_block = { 2 },
     },
     -- 버튼 모서리에 표시하는 키 힌트 (버튼 id → 표기)
     hints = {

@@ -238,6 +238,7 @@ function BalanceReport.summarize(difficulty, records)
     Text.forge(emit, records, BalanceReport.forge_tempo(records), BalanceReport.wear(records))
     Text.crowd(emit, records)
     require("tools.BalanceHero").report(emit, records)
+    require("tools.BalancePortal").report(emit, records)
     Text.wall(emit, records, BalanceReport.wall_share(records))
     Text.economy(emit, mode, records)
 end

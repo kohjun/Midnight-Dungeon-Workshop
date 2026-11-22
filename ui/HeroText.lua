@@ -11,6 +11,7 @@ local I18n = require("systems.I18n")
 local HeroStats = require("systems.HeroStats")
 local HERO = require("data.hero")
 local ARMORS = require("data.armors")
+local PORTAL = require("data.portal_combat")
 local UI = require("data.ui")
 
 local HeroText = {}
@@ -40,9 +41,11 @@ end
 
 -- "[Q] 이름 — 요약 (쿨 N초)"
 function HeroText.skill(key, skill)
+    local effect = PORTAL.skills[skill.id] or {}          -- 포탈 실전 효과 (회복 · 흡혈 · 장막 경감)
     local vars = {
-        power = number(skill.power or 0), duration = number(skill.duration or 0), reduction = percent(skill.reduction or 0),
-        shield = percent(skill.shield or 0), reflect = percent(skill.reflect or 0),
+        power = number(skill.power or 0), duration = number(skill.duration or 0),
+        reduction = percent(skill.reduction or effect.reduction or 0), shield = percent(skill.shield or 0),
+        reflect = percent(skill.reflect or 0), heal = percent(effect.heal or 0), lifesteal = percent(effect.lifesteal or 0),
     }
     return I18n.t("hero.tooltip.skill", {
         key = key, name = I18n.t("hero.skills." .. skill.id .. ".name"),

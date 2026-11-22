@@ -1,9 +1,7 @@
 -- entities/Monster.lua
 -- 전투 레인의 몬스터: 왼쪽(공방 방벽)으로 이동, 화상·둔화·감전 상태이상. 스펙은 data/enemies.lua (공통 규칙 data/combat.lua).
 -- 보스·중간 보스 패턴(systems/BossPatterns · MidBossPatterns)이 쓰는 상태: pattern(타이머 등 패턴별 표), shield_time(붉은 보호막),
--- immunity(면역 종류), intensity(달별 기믹 강도), boost_time · boost_mult(돌파·돌진·주술 오라의 일시 가속 — 0 이면 멈춤),
--- damage_taken_mult(받는 피해 배율 — 최종 보스 균열 아이기스 · 그로기, systems/DamageRules), aegis · groggy_time(최종 보스),
--- hp_floor(체력이 이 아래로는 내려가지 않는다 — 최종 보스의 다음 아이기스 문턱, 그 아이기스가 서면 다음 문턱으로).
+-- immunity(면역 종류), intensity(달별 기믹 강도), boost_time · boost_mult(돌파·돌진·주술 오라의 일시 가속 — 0 이면 멈춤).
 -- art_id: 그림을 고를 원화 id (중간 보스는 다른 몬스터 원화를 확대·색조로 다시 쓴다 — spec.sprite).
 
 local Class = require("lib.classic")
@@ -42,10 +40,6 @@ function Monster:new(type_id, x, y, hp_scale, phase, speed_mult, field_scale)
     self.intensity = 1        -- 보스·중간 보스 기믹 강도 (WaveSpawner 가 달에 맞춰 채운다)
     self.boost_time = 0       -- 일시 가속 (선봉장 돌파 · 약탈 대장 돌진 · 주술사 오라)
     self.boost_mult = 1
-    self.damage_taken_mult = 1  -- 받는 피해 배율 (균열 아이기스 x0.25 · 그로기 x1.5)
-    self.aegis = nil          -- 최종 보스 균열 아이기스 { need, dealt, threshold } (systems/MasterBossPattern)
-    self.groggy_time = 0      -- 아이기스가 깨진 뒤 그로기 남은 시간
-    self.hp_floor = nil       -- 체력 하한 (최종 보스 단계 문턱)
     self.age = 0              -- 등장 뒤 지난 시간(초) — 중간 보스 출현 배너 (ui/MidBossView)
     self.dead = false
 end
@@ -86,7 +80,7 @@ end
 
 -- 피해 적용. 죽었으면 true
 function Monster:take_damage(amount)
-    self.hp = math.max(self.hp_floor or -math.huge, self.hp - amount)
+    self.hp = self.hp - amount
     self.flash = COMBAT.hit_flash
     return self.hp <= 0
 end

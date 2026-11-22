@@ -1,12 +1,11 @@
 -- ui/FeedbackBoss.lua
 -- 보스 패턴·피해 규칙 이벤트 → 연출: 거미줄 봉인·해제, 골드 강탈·반환, 해골 소환, 붉은 보호막·반사, 면역 교대, 면역·방패 막힘 표시.
 -- 중간 보스: 출현(섬광·흔들림·기믹 안내 토스트 — 경고 배너는 ui/MidBossView, 효과음 midboss_horn) · 돌파 · 돌진 · 역병 오라 ·
--- 처치 보상(연마석·보너스 골드). '스승의 흔적' 최종 보스(출현 · 룬 사슬 봉쇄 · 균열 아이기스 · 그로기 · 결말)는 ui/FeedbackMaster.
+-- 처치 보상(연마석·보너스 골드). ('스승의 흔적' 최종 보스는 포탈 결투 — ui/FeedbackPortal)
 -- Feedback 이 생성 시 subscribe(feedback) 로 붙인다 (feedback:_on / _coins / _fx / _hud 사용).
 
 local I18n = require("systems.I18n")
 local MidBossView = require("ui.MidBossView")
-local FeedbackMaster = require("ui.FeedbackMaster")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -103,7 +102,6 @@ function FeedbackBoss.subscribe(feedback)
             fx:float_text(p.x, p.y - p.monster.radius, I18n.t("boss.immune"), IMMUNE_COLOR, { size = SIZE.small, life = 0.5, rise = 20 })
         end
     end)
-    FeedbackMaster.subscribe(feedback)
 end
 
 return FeedbackBoss

@@ -18,7 +18,6 @@ return {
         skeleton = "Skeleton", gatekeeper_golem = "Gatekeeper Golem", greed_raider = "Greedy Goblin Raider",
         abyss_necromancer = "Abyssal Necromancer", rift_lord = "Rift Lord",
         mid_vanguard = "Ironclad Vanguard", mid_raider = "Raid Captain", mid_hexer = "Plague Hexer", mid_stalker = "Rift Stalker",
-        boss_master = "Rift Shade",
     },
 
     items = {

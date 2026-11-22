@@ -66,10 +66,11 @@ function QuestRules.candidate(workshop, quest)
     return best
 end
 
--- day 부터 within 일 안의 보스 밤 (월 중순 중간 보스 · 월말 대보스, 계약 기간 안). 없으면 nil
+-- day 부터 within 일 안의 보스 밤 (월 중순 중간 보스 · 월말 대보스, 계약 기간 안 — '스승의 흔적' 포탈 원정 밤은 레인 보스가
+-- 없으므로 뺀다). 없으면 nil
 function QuestRules.boss_day(workshop, day, within)
     for d = day, math.min(workshop.max_days, day + within) do
-        if WaveSpawner.headliner(d) ~= nil then
+        if WaveSpawner.headliner(d) ~= nil and require("systems.PortalExpedition").for_day(workshop, d) == nil then
             return d
         end
     end
@@ -113,7 +114,7 @@ function QuestRules.build(id, workshop, day, rng, options)
         quest.element = (options and options.element) or pick_element(spec, rng)
     elseif spec.kind == "boss" then
         quest.deadline = QuestRules.boss_day(workshop, day, spec.within)
-        quest.boss, quest.boss_kind = WaveSpawner.headliner(quest.deadline, workshop.final_rules)    -- 캠페인 마지막 밤 = 최종 보스
+        quest.boss, quest.boss_kind = WaveSpawner.headliner(quest.deadline)
     end
     return quest
 end

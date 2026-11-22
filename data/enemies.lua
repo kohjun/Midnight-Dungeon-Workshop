@@ -6,7 +6,7 @@
 --   elite = 정예 (연마석 드랍·넉백 저항) · boss = 월말 대보스 · midboss = 월 중순 중간 보스 · pattern = systems/BossPatterns 패턴
 --   knockback_resist = 넉백 저항 (없으면 data/combat.lua 의 knockback 규칙) · slow_immune = 둔화·빙결 면역
 --   중간 보스 그림: sprite 의 원화를 scale(1.35)배 · tint 색조 · aura("red" | "purple") 잉크 오라로 그린다 (ui/MidBossView)
---   final = '스승의 흔적' 캠페인 마지막 밤의 최종 보스 (월말 대보스 대신, data/master_trace.lua 의 final — systems/MasterBossPattern)
+--   ('스승의 흔적'의 최종 보스는 레인이 아니라 포탈 결투장에서 싸운다 — data/portal_combat.lua 의 bosses)
 
 return {
     monster_order = { "slime", "goblin", "ogre", "shield_bearer", "shadow_assassin" },
@@ -81,12 +81,6 @@ return {
             shape = "rift", hp = 620, speed = 13, damage = 60, gold = 220, radius = 34,
             weight = 0, weight_growth = 0, min_day = 1, color = { 0.36, 0.22, 0.58 }, boss = true, pattern = "rift",
         },
-        -- 균열에 삼켜진 스승의 잔영 ('스승의 흔적' 마지막 밤): 공방 봉쇄 + 균열 아이기스 (boss_patterns.master)
-        boss_master = {
-            shape = "master", hp = 5200, speed = 11, damage = 60, gold = 400, radius = 36,
-            weight = 0, weight_growth = 0, min_day = 1, color = { 0.46, 0.34, 0.66 }, boss = true, final = true, pattern = "master",
-            knockback_resist = 0.95, slow_immune = true,
-        },
     },
 
     -- 고유 패턴 (systems/BossPatterns · systems/MidBossPatterns). 간격은 그 달의 기믹 강도(data/waves.lua 의 escalation)로 나눈다
@@ -109,11 +103,5 @@ return {
         hex = { interval = 5, first = 3, radius = 170, speed_mult = 1.25, speed_time = 3, heal = 0.12 },
         -- 균열 추적자: interval 초마다 summon_type 졸개 count 마리(강도 per_count 마다 +1)를 ahead px 앞쪽에 소환
         stalker = { interval = 6, first = 3, summon_type = "goblin", count = 2, per_count = 0.5, ahead = 70 },
-        -- 균열의 잔영 (systems/MasterBossPattern):
-        --   공방 봉쇄 — lock_first 초 뒤부터 lock_interval 초마다(강도로 나눔) 무기가 있는 진열장 행 또는 열 하나를 lock_time 초 봉인
-        --   균열 아이기스 — 체력이 thresholds 비율 아래로 내려갈 때마다 보호막: 받는 피해 x (1 - reduction).
-        --     과부하를 켠 동안 준 피해(감쇄 전)가 최대 체력 x break_ratio 에 닿으면 깨지고 groggy_time 초 그로기(멈춤 · 받는 피해 x groggy_mult)
-        master = { lock_first = 4, lock_interval = 9, lock_time = 3.5,
-            thresholds = { 0.65, 0.30 }, reduction = 0.75, break_ratio = 0.1, groggy_time = 4, groggy_mult = 1.5 },
     },
 }

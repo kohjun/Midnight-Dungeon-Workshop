@@ -16,5 +16,6 @@ return {
         require("data.locales.ko.tooltips"),
         require("data.locales.ko.trace"),
         require("data.locales.ko.hero"),
+        require("data.locales.ko.portal"),
     },
 }

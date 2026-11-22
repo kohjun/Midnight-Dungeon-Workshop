@@ -3,7 +3,7 @@
 -- 유물별 효과는 "combat:hit" / "combat:monster_killed" / "combat:wall_hit" 구독자(ItemEffects)가 처리한다.
 -- 피해 보정(면역·감전·연사 경감)은 systems/DamageRules, 보스 고유 패턴은 systems/BossPatterns.
 -- 밤의 끝(새벽 시각 + 웨이브 소탕 · 소탕 시간 · 새벽 게이트)은 systems/NightClock 믹스인,
--- 진열장 칸 봉인(골렘 거미줄 · 최종 보스 룬 사슬 — is_locked · lock_cells · hit_web)은 systems/CombatLocks 믹스인.
+-- 진열장 칸 봉인(골렘 거미줄 — is_locked · hit_web)은 systems/CombatLocks 믹스인.
 -- 효과용 공개 API: damage_monster, damage_area(폭발) · strike_all(낙뢰) · chain_from(연쇄) (systems/CombatArea),
 --                  nearest_monster, summon(소환), hit_web(거미줄 클릭), weapon_rate.
 
@@ -45,7 +45,7 @@ function Combat:new(workshop)
     self.monsters = {}
     self.projectiles = {}
     self.beams = {}
-    self.webs, self.chains = {}, {}     -- 봉인된 진열장 칸: 거미줄(→ 남은 클릭 수) · 룬 사슬(→ 남은 초) (systems/CombatLocks)
+    self.webs = {}                      -- 거미줄로 봉인된 진열장 칸 → 남은 클릭 수 (systems/CombatLocks)
     self._cooldowns = setmetatable({}, { __mode = "k" })
     self._wear = Wear(workshop)     -- 진열장 유물의 점진 마모 (과열 판정 대체)
     self.hero = HeroCombat(workshop, self)      -- 공방 문 앞 주인공: 근접 타격 · 방어 · 반격 · 장착 장비 마모
@@ -58,12 +58,12 @@ function Combat:start(day, modifiers)
     self.overclock = false
     self.overclock_time = 0
     self:_reset_clock()
-    self.monsters, self.projectiles, self.beams, self.webs, self.chains = {}, {}, {}, {}, {}
+    self.monsters, self.projectiles, self.beams, self.webs = {}, {}, {}, {}
     self.night_spawns = 0             -- 이번 밤 레인에 나온 몬스터 수 (웨이브 · 우두머리 · 소환 — 밸런스 보고)
     self._cooldowns = setmetatable({}, { __mode = "k" })
     self._rng = RNG.stream("combat")
     local wave_day = self._workshop.wave_day and self._workshop:wave_day(day) or day     -- 긴 계약은 완만하게 강해진다
-    local schedule = { boss = self._workshop.boss_rules, midboss = self._workshop.midboss_rules, final = self._workshop.final_rules }
+    local schedule = { boss = self._workshop.boss_rules, midboss = self._workshop.midboss_rules }
     self._spawner = WaveSpawner(day, RNG.stream("waves"), schedule, modifiers, wave_day)
     self._wear:reset()
     self.hero:reset()
@@ -82,8 +82,15 @@ function Combat:end_night()
         EventBus.emit("combat:monsters_fled", { count = fled })
     end
     self:set_overclock(false)
-    self.monsters, self.projectiles, self.webs, self.chains = {}, {}, {}, {}
+    self.monsters, self.projectiles, self.webs = {}, {}, {}
     self.active = false
+end
+
+-- 포탈 원정 밤 (systems/PortalExpedition): 레인 전투 없이 밤 집계만 비운다 — 과부하 시험 · 하룻밤 몬스터 수 · 주인공 타격
+function Combat:quiet_night()
+    self.active, self.overclock, self.overclock_time, self.night_spawns = false, false, 0, 0
+    self.monsters, self.projectiles, self.beams, self.webs = {}, {}, {}, {}
+    self.hero:reset()
 end
 
 function Combat:set_overclock(enabled)
@@ -121,7 +128,6 @@ function Combat:update(dt)
         self:_add_monster(monster)
     end
     self._bosses:update(dt)
-    self:update_locks(dt)
     self:_update_monsters(dt)
     self:_update_weapons(dt)
     self.hero:update(dt)

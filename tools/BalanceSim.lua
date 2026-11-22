@@ -52,6 +52,7 @@ function BalanceSim.run_one(difficulty, seed)
     local Workshop = require("systems.Workshop")
     local BalanceAI = require("tools.BalanceAI")
     local BalanceReport = require("tools.BalanceReport")
+    local BalancePortal = require("tools.BalancePortal")
     require("systems.MetaProgression").use_memory_only()
     RNG.set_seed(seed)
     local w = Workshop({ difficulty = difficulty, starter = true })
@@ -67,11 +68,15 @@ function BalanceSim.run_one(difficulty, seed)
             if w.gold < SOFTLOCK_GOLD and owned_count(w) == 0 then
                 record.softlock = true
             end
+            BalancePortal.restore(w)                -- 지난 원정에 들고 간 진열 무기를 되돌린다
             BalanceAI.play_day(w, record)
             if TRACE then
                 trace_day(w, seed)
             end
+            BalancePortal.prepare(w)                -- '스승의 흔적' 원정 밤: 진열 무기를 주인공이 들고 간다
             assert(w:start_night(), "BalanceSim: AI could not start the night on day " .. w.day)
+        elseif w.phase == "portal" then
+            BalancePortal.fight(w, record)          -- 포탈 내부 1:1 결투 (실제 PortalCombat 규칙 · AI 조종)
         elseif w.phase == "night" then
             for _ = 1, MAX_NIGHT_STEPS do
                 BalanceAI.night_tick(w)

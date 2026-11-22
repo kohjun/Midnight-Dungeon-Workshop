@@ -12,14 +12,15 @@
 --   wear    : 장착 장비 마모 — data/durability.lua 의 wear.per_second 대비 배율(per_second) · 타격 1회(per_strike = per_shot 배율)
 --             · 방어 1회당 방어구 %p(per_block). 과부하 가속은 받지 않는다 (과부하는 진열장 회로를 몰아붙인다)
 --   skills  : 액티브 스킬 3종 — Q = 장착 무기(피해 속성별) · E = 장착 갑옷(data/armors.lua 의 skill) · R = 공방주 과부하 각성.
---             cooldown 은 기본 쿨타임(초, 투구의 쿨타임 감소가 줄인다) · power 는 공격력 배율. 2단계 포탈 결투장에서 쓴다
+--             cooldown 은 기본 쿨타임(초, 투구의 쿨타임 감소가 줄인다) · power 는 공격력 배율. 포탈 원정 결투에서 발동한다
+--             (실전 효과 data/portal_combat.lua 의 skills, systems/PortalSkills)
 
 return {
     slots = { "weapon", "helmet", "chest", "boots" },
 
     base = {
         max_hp = 100, attack = 4, defense = 0, crit = 0.05, crit_mult = 1.8,
-        move_speed = 1.0, roll_cooldown = 1.2, roll_invuln = 0.25, resist = 0, cooldown = 0,
+        move_speed = 1.0, roll_cooldown = 1.3, roll_invuln = 0.30, resist = 0, cooldown = 0,
     },
     caps = { crit = 0.6, defense = 60, resist = 0.8, cooldown = 0.5, move_speed = 2.0, roll_cooldown_min = 0.4 },
 
@@ -39,6 +40,6 @@ return {
         },
         unarmed = { id = "bare_swing", cooldown = 6, power = 1.5 },       -- Q: 무기 없음
         bare_chest = { id = "steady_breath", cooldown = 20 },             -- E: 갑옷 없음
-        overdrive = { id = "overdrive_awakening", cooldown = 45, duration = 8, power = 1.5 },     -- R: 공방주 과부하 각성
+        overdrive = { id = "overdrive_awakening", cooldown = 45, duration = 6, power = 1.5 },     -- R: 공방주 과부하 각성
     },
 }

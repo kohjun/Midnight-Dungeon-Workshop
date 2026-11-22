@@ -98,7 +98,7 @@ return {
         overclock = { x = 42, y = 548, w = 130, h = 136 },
         -- '스승의 흔적' 캠페인의 [수기 N/6 · 봉인진 N/4] (ui/MasterJournalModal 을 연다, ui/TraceButtons):
         -- 낮 = 오른쪽 진열장 머리줄 오른쪽 (진열장 제목 글자 뒤) · 밤 = 전투 레인 왼쪽 위 — 새벽 진행 막대 글자와
-        -- 가운데 위쪽 중간 보스 체력 바 상자(ui/MidBossView)보다 아래, 중간 보스 출현 배너 · 최종 보스 먹 띠(ui/MasterBossHud)보다 위
+        -- 가운데 위쪽 중간 보스 체력 바 상자(ui/MidBossView)보다 아래, 중간 보스 출현 배너보다 위
         journal = { x = 1046, y = 261, w = 198, h = 25 },
         journal_night = { x = 482, y = 152, w = 198, h = 22 },
     },
@@ -145,9 +145,17 @@ return {
 
     tooltip = { width = 300, padding = 12, offset = 18 },
 
-    -- '스승의 흔적' 최종 보스 (ui/MasterBossHud): 전투 레인 아래쪽 가운데 전용 체력 띠 (레인 바닥에서 plate_bottom 위) ·
-    -- 출현 경고/결말 배너 띠 (중심 = 레인 위에서 banner_y, 반 높이 banner_half_h — 밤 토스트 아래)
-    master_boss = { plate_w = 600, plate_h = 86, plate_bottom = 12, banner_y = 172, banner_half_h = 56 },
+    -- 포탈 원정 결투장 (states/PortalBattleState · ui/PortalHudView — 이동 바닥은 data/portal_combat.lua 의 arena.bounds)
+    --   hero_panel : 왼쪽 위 주인공 HP · 4부위 내구도 · 과부하 각성 / boss_bar : 가운데 위 보스 이름 · HP · 보호막 · 원정 날짜
+    --   skill_bar  : 바닥 아래 12% 여백의 조작 · 스킬 바 (LMB · RMB · Space · Q · E · R) / message_y : 화면 가운데 안내
+    portal = {
+        hero_panel = { x = 14, y = 12, w = 360, h = 104 },
+        boss_bar = { x = 400, y = 12, w = 480, h = 78 },
+        skill_bar = { y = 644, slot_w = 74, slot_h = 64, gap = 8 },
+        message_y = 238,
+        result = { x = 380, y = 180, w = 520, h = 300 },
+        notice = { x = 640, y = 61, w = 640, h = 18 },
+    },
 
     -- 타이틀: 왼쪽 위 로고 · 그 아래 세로 메뉴 한 줄 (오른쪽은 배경 그림)
     title = {

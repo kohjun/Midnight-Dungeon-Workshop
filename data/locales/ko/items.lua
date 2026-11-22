@@ -18,7 +18,6 @@ return {
         skeleton = "해골 병사", gatekeeper_golem = "던전 문지기 골렘", greed_raider = "탐욕의 고블린 약탈자",
         abyss_necromancer = "심연의 사령술사", rift_lord = "차원의 균열 군주",
         mid_vanguard = "철갑 선봉장", mid_raider = "약탈 대장", mid_hexer = "역병 주술사", mid_stalker = "균열 추적자",
-        boss_master = "균열의 잔영",
     },
 
     items = {

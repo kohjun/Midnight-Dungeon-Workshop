@@ -77,9 +77,8 @@ local function check_layout()
     check(not overlaps(B.journal_night, { x = bar.x - 10, y = bar.y - 22, w = bar.w + 20, h = bar.h + 30 }),
         "the night journal button clears the mid-boss bar box")
     check(B.journal_night.y >= lane.y + 20 + Draw.font(UI.font_size.tiny):getHeight(), "the night button is below the dawn label")
-    check(not overlaps(B.journal_night, { x = lane.x + lane.w / 2 - 260, y = lane.y + 88, w = 520, h = 60 })
-        and not overlaps(B.journal_night, { x = lane.x, y = lane.y + 172 - 67, w = lane.w, h = 134 }),
-        "the night journal button clears the mid-boss banner (ui/MidBossView) and the final boss ink band (ui/MasterBossHud)")
+    check(not overlaps(B.journal_night, { x = lane.x + lane.w / 2 - 260, y = lane.y + 88, w = 520, h = 60 }),
+        "the night journal button clears the mid-boss banner (ui/MidBossView)")
     check(B.journal_night.x >= lane.x and B.journal_night.x + B.journal_night.w <= lane.x + lane.w
         and not overlaps(B.journal_night, B.speed), "the night journal button stays inside the lane, away from the speed toggle")
 end

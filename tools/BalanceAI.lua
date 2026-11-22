@@ -8,7 +8,7 @@
 --   [의뢰]·[길드]: tools/BalanceGuild — 의뢰 수락·납품, 연마석(하루 제한)·UV·정화수 보급. 세척이 끝난 보관품은 진열장으로 바로
 --   길드 상점(상납 직후): 방벽 수리 · 정화수/UV 보충. 밤: 앞 15초(과부하 시험 의뢰가 있으면 그 목표까지) 과부하
 --   (거의 닳은 진열품이 있으면 쓰지 않는다). 방벽이 위험하면 저주 대가 유물부터 내린다.
---   '스승의 흔적' 캠페인: 은빛 인장 매입 · 계열별 봉인 후보 키우기·점화 · 아이기스 과부하는 tools/BalanceTrace.
+--   '스승의 흔적' 캠페인: 은빛 인장 매입 · 계열별 봉인 후보 키우기·점화는 tools/BalanceTrace, 포탈 결투는 tools/BalancePortal.
 
 local LAYOUT = require("data.layout")
 local ITEMS = require("data.items")

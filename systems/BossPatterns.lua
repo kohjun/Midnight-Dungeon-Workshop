@@ -8,14 +8,12 @@
 --   necro (심연의 사령술사)     : 해골 소환 + shield_time 초 동안 받는 피해의 reflect 비율을 방벽 내구도로 반사하는 붉은 보호막
 --                                  (보호막 하나당 반사 상한 reflect_cap)
 --   rift  (차원의 균열 군주)    : interval 초마다 물리 면역 ↔ 원소 면역 교대 (DamageRules 가 면역을 적용)
--- '스승의 흔적' 최종 보스(균열의 잔영)의 공방 봉쇄 · 균열 아이기스는 systems/MasterBossPattern 이 정의해 여기 합친다.
 -- Combat 이 생성·갱신·피해·처치·도주 시점을 알려 준다. 결과는 "boss:*" 이벤트로 발행한다 (연출은 ui/FeedbackBoss).
 
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
 local Grid = require("systems.Grid")
 local MidBossPatterns = require("systems.MidBossPatterns")
-local MasterBossPattern = require("systems.MasterBossPattern")
 local ENEMIES = require("data.enemies")
 
 local BossPatterns = Class:extend()
@@ -140,7 +138,7 @@ PATTERNS.rift = {
     end,
 }
 
-for _, extra in ipairs({ MidBossPatterns.PATTERNS, MasterBossPattern.PATTERNS }) do       -- 중간 보스 4종 · 최종 보스
+for _, extra in ipairs({ MidBossPatterns.PATTERNS }) do       -- 중간 보스 4종
     for name, pattern in pairs(extra) do
         assert(PATTERNS[name] == nil, "BossPatterns: duplicate pattern '" .. name .. "'")
         PATTERNS[name] = pattern

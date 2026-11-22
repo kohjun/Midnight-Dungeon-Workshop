@@ -30,6 +30,7 @@ local Drops = require("systems.Drops")
 local DayCycle = require("systems.DayCycle")
 local MasterTrace = require("systems.MasterTrace")
 local HeroEquip = require("systems.HeroEquip")
+local PortalExpedition = require("systems.PortalExpedition")
 local HERO = require("data.hero")
 local BALANCE = require("data.balance")
 local COMBAT = require("data.combat")
@@ -107,7 +108,6 @@ function Workshop:new(options)
     self.tutorial = options.tutorial and Tutorial(self) or nil
     self.achievements = Achievements(self)
     self.master_trace = self.rules.campaign == "master_trace" and MasterTrace(self) or nil     -- 진엔딩 캠페인 (스승의 흔적)
-    self.final_rules = self.master_trace and self.master_trace:final_rules() or nil           -- 마지막 밤 최종 보스
     self._grid_stats = nil
 
     for _, event in ipairs(INVALIDATING_EVENTS) do
@@ -227,6 +227,9 @@ function Workshop:start_night()
     self.phase = "night"
     self.quests:night_started()           -- 수락하지 않은 길드 의뢰·암시장 제안은 내려간다
     self.black_market:night_started()
+    if PortalExpedition.tonight(self) ~= nil then
+        return PortalExpedition.begin(self)     -- '스승의 흔적' 원정 밤: 공방 수성 대신 포탈 내부 결투 (phase = "portal")
+    end
     self.combat:start(self.day, self:night_modifiers(self.black_market:night_modifiers()))     -- 핏빛 달 + 계절
     EventBus.emit("phase:night_started", { workshop = self, day = self.day })
     return true

@@ -26,7 +26,6 @@ local SmokeDayNightScenario = require("tools.SmokeDayNightScenario")
 local SmokeTutorialScenario = require("tools.SmokeTutorialScenario")
 local GuildModal = require("ui.GuildModal")
 local QuestModal = require("ui.QuestModal")
-
 local SmokeScenario = {}
 
 local SEED = 777
@@ -272,8 +271,9 @@ function SmokeScenario.build(ctx)
     end), S.expect_state("GameOverState", 10), S.wait(30), S.shot("gameover_named"))
     add(S.press("space"), S.expect_state("TitleState"), S.wait(20), S.shot("title_returning"))
 
-    -- J. 유물 도감(타이틀·인게임) · 업적 해금 · 승리 → 엔딩 연출 → 결과 (tools/SmokeEndScenario.lua)
+    -- J. 유물 도감 · 업적 해금 · 승리 → 엔딩 → 결과 (SmokeEndScenario) / K. '스승의 흔적' 포탈 원정 결투 (SmokePortalScenario)
     add(SmokeEndScenario.build(S, ctx))
+    add(require("tools.SmokePortalScenario").build(S, ctx))
 
     -- 마무리: 소리가 실제로 재생되었고, 화면에 번역 키가 그대로 노출된 적이 없어야 한다
     add(S.check("every sound group was played during the scenario", function()

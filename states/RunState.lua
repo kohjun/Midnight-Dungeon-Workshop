@@ -74,19 +74,21 @@ function RunState:enter(params)
     self._input = WorkshopInput(workshop, function(kind)
         self._overlays:open(kind)
     end)
-    self._overlays = RunOverlays(workshop, self._input, {
+    self._actions = {           -- 시스템 메뉴 (공방 · 포탈 원정 결투 화면이 함께 쓴다)
         restart = function()    -- 같은 난이도·이름으로 새 런 (튜토리얼이 아직 진행 중이었다면 다시 켠다)
             self:_end_run("abandoned", "RunState", {
                 difficulty = workshop.difficulty_id, name = workshop.owner_name,
                 tutorial = workshop.tutorial ~= nil and workshop.tutorial:is_active(),
             })
         end,
-        to_title = function()                   -- 런을 저장하고 타이틀로 ([이어하기]로 돌아온다, RP 정산 없음)
-            RunSave.write(workshop.phase == "night" and self._night_snapshot or RunSave.snapshot(workshop))
+        to_title = function()   -- 런을 저장하고 타이틀로 ([이어하기]로 돌아온다, RP 정산 없음 — 밤 · 원정 도중이면 영업 마감 직전)
+            local mid_night = workshop.phase == "night" or workshop.phase == "portal"
+            RunSave.write(mid_night and self._night_snapshot or RunSave.snapshot(workshop))
             self._ended = true
             StateManager.switch("TitleState", { menu = true })
         end,
-    })
+    }
+    self._overlays = RunOverlays(workshop, self._input, self._actions)
     self._feedback = Feedback(self._fx, self._hud, workshop)
     self._attacks = AttackEffects(self._fx)
     self._motion = EntityMotion(self._fx, workshop)        -- 몬스터 보행·방벽 공격·피격 모션
@@ -118,10 +120,6 @@ function RunState:enter(params)
 end
 
 -- 개발 도구(스모크 테스트)용 읽기 접근자
-function RunState:get_workshop()
-    return self._workshop
-end
-
 function RunState:get_modal()
     return self._overlays.modal
 end
@@ -130,13 +128,9 @@ function RunState:get_menu()
     return self._overlays.menu
 end
 
-function RunState:get_input()
-    return self._input
-end
-
 -- 개발 도구(스모크 테스트)용 연출 계층 접근자
 for name, field in pairs({ get_tutorial_view = "_tutorial_view", get_hud = "_hud", get_dawn = "_dawn", get_hover = "_hover",
-    get_hitstop = "_hitstop" }) do
+    get_hitstop = "_hitstop", get_workshop = "_workshop", get_input = "_input" }) do
     RunState[name] = function(self) return self[field] end
 end
 
@@ -184,7 +178,15 @@ function RunState:update(dt)
     self._hover:update(dt, self._input.pointer, self._overlays:any_open() or self._input.drag ~= nil or self._dawn:is_blocking())
     self._overlays:update_modal(dt)
     RunAudio.update(dt, workshop, self._input)       -- 입력 루프음 · 낮/밤 배경음 크로스페이드 · 보스 긴장감
+    if workshop.phase == "portal" and workshop.portal ~= nil and not self._in_portal then
+        self._in_portal = true          -- '스승의 흔적' 원정 밤: 포탈 결투 화면을 위에 올린다 (끝나면 resume)
+        StateManager.push("PortalBattleState", { workshop = workshop, snapshot = self._night_snapshot, actions = self._actions })
+    end
     self:_check_result(dt)
+end
+
+function RunState:resume()
+    self._in_portal = false
 end
 
 function RunState:_check_result(dt)
