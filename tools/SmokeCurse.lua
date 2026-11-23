@@ -6,7 +6,7 @@
 --     계약서 2장: 두 번째 계약서는 남은 상한만큼만 바치고 골드도 그만큼 비례 (floor(gold × 바친 HP / hp_cost + 0.5))
 --   대가만 있는 밤은 새벽 무피해 보너스 그대로(night_damage 0) · 다음 밤 상한 초기화 · 상한을 넘긴 대가는 0
 --     · 밤의 몬스터 피해는 여전히 보너스를 없앤다 (대조군)
---   낮의 저주 피해(암시장 저주 폭탄 등)는 상한 없음
+--   낮의 저주 피해는 상한 없음
 --   최종일(max_days) 월말 대보스 처치만 진열장 저주 유물 수 · 비율을 기록 (한 달 전 처치는 기록 없음) → 악몽 계약의 심연 장악 판정
 --   엔딩 조건(ending.monopoly.condition) · 도감 기준 줄(compendium.ending_target_master) 문구(ko · en)에 채워지지 않은 자리표시자 없음
 -- 끝나면 메타 진행도(보스 처치로 열린 업적)를 첫 실행 상태로 되돌린다.
@@ -112,7 +112,7 @@ local function check_prorated_and_day()
     local amount = CAP + 2
     local before = w.hp
     check(w.phase == "day" and w:damage_hp(amount, "curse") == amount and w.hp == before - amount and (w.curse_paid or 0) == 0,
-        "day-phase curse damage (black market curse bomb) is not capped")
+        "day-phase curse damage is not capped")
     w:destroy()
 end
 

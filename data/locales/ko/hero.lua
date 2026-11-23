@@ -47,7 +47,7 @@ return {
             crack = "균열 — 가치 -40%, 1.6배 빨리 닳는다",
         },
         tooltip = {
-            title = "{address} · 공명 건틀릿과 망치",
+            title = "당신 · 공명 건틀릿과 망치",
             vital = "HP {hp} · 공격력 {attack} · 방어력 {defense}",
             offense = "치명타 {crit}% (x{mult}) · 이동속도 {speed}% · 구르기 {roll}초",
             utility = "저주·상태이상 저항 {resist}% · 스킬 쿨타임 -{cooldown}%",

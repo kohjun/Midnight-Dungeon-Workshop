@@ -1,15 +1,15 @@
 -- ui/MonsterTooltip.lua
 -- 밤 전투 레인의 몬스터에 마우스를 올리면 커서 근처에 뜨는 양피지·잉크 툴팁 (화면 밖으로 잘리지 않게 클램핑). 규칙 계산 없음.
---   이름 · 일반/정예/중간급/중간 보스/월말 대보스 등급 · 현재/최대 체력 막대
---   · 적용 중인 상태이상(감전 +n% · 둔화/빙결 · 화상 · 붉은 보호막 · 면역 · 경직 · 포격 충전)
---   · 중간급 3역할의 특성 줄(고속 돌격 · 경직 저항 · 원거리 포격)
---   · 고유 특성(중장갑 연사 경감 · 감전 취약 · 넉백 저항 · 보스 기믹 한 줄 요약)
+--   [이름 · 등급] — [체력 막대 + 심볼 칩: 하트 체력 · 검 방벽 피해 · 장화 이동속도 · 방패 방어력] —
+--   [상태이상 심볼 칩: 번개 감전 +n% · 눈송이 둔화 -n% · 불꽃 화상 n/s · 방패 보호막/면역 · 모래시계 포격 충전 · 별 경직] (있을 때만) —
+--   [특성 · 내성 짧은 줄: 중장갑 · 감전 취약 · 넉백 저항 · 중간급 역할 · 보스 기믹] (있을 때만). 심볼은 ui/StatSymbols.
 -- 숫자는 data/combat.lua 에서 읽어 문구(로케일 monster_tip.*)에 넣는다. NightLayoutView 가 공격 연출 위에 그린다.
 
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
 local Parchment = require("ui.Parchment")
 local TooltipBox = require("ui.TooltipBox")
+local StatSymbols = require("ui.StatSymbols")
 local COMBAT = require("data.combat")
 local ENEMIES = require("data.enemies")
 local LAYOUT = require("data.layout")
@@ -24,8 +24,9 @@ local WIDTH = 284
 local PAD = 12
 local OFFSET = 20
 local MARGIN = 8
-local LINE = 20            -- 영역 제목(상태이상 · 특성) 줄
-local HP_BLOCK = 34        -- 체력 막대 + 숫자 줄
+local CHIP_SIZE, CHIP_ICON, CHIP_GAP = { role = "ui", size = 15 }, 20, 12
+local CHIP_ROW = 26        -- 심볼 칩 한 행
+local HP_BAR = 15          -- 체력 막대 + 아래 여백
 local NAME_H = 24          -- 이름 · 등급 줄
 local BOX = UI.tooltip_box
 local PAPER = { 0.86, 0.77, 0.58 }
@@ -154,37 +155,85 @@ function MonsterTooltip.traits(monster, modifiers)
     return list
 end
 
-local function wrapped_height(text, size, w)
-    local rows, step = TooltipBox.rows(text, size, w)
-    return math.max(1, #rows) * step
+-- 심볼 칩: 기본 수치 (체력 · 방벽 피해 · 이동속도 · 방어력)
+function MonsterTooltip.stat_chips(monster)
+    local chips = {
+        { symbol = "heart", text = math.max(0, math.ceil(monster.hp)) .. "/" .. math.ceil(monster.max_hp), color = RED },
+        { symbol = "sword", text = number(monster.damage or 0) },
+        { symbol = "boot", text = tostring(math.floor((monster.speed or 0) / NIGHT.field_scale + 0.5)) },
+    }
+    if (monster.defense or 0) > 0 then
+        chips[#chips + 1] = { symbol = "shield", text = percent(monster.defense) .. "%" }
+    end
+    return chips
 end
 
--- 영역 높이: 제목 줄 + 줄들 (줄 사이 BOX.line_gap)
-local function block_height(title, lines, inner)
-    local h = title and LINE or 0
+-- 심볼 칩: 지금 걸린 상태이상
+function MonsterTooltip.status_chips(monster)
+    local chips = {}
+    if monster:is_shocked() then
+        local bonus = COMBAT.damage.shock_bonus * (monster.spec.shock_vulnerability or 1)
+        chips[#chips + 1] = { symbol = "bolt", text = "+" .. percent(bonus) .. "%", color = STATUS_COLORS.shock }
+    end
+    if monster:is_slowed() then
+        chips[#chips + 1] = { symbol = "snow", text = "-" .. percent(1 - monster.slow_factor) .. "%", color = STATUS_COLORS.slow }
+    end
+    if monster:is_burning() then
+        chips[#chips + 1] = { symbol = "flame", text = math.floor(monster.burn_dps + 0.5) .. "/s", color = STATUS_COLORS.burn }
+    end
+    if monster.shield_time > 0 then
+        chips[#chips + 1] = { symbol = "shield", text = string.format("%.1fs", monster.shield_time), color = STATUS_COLORS.other }
+    end
+    if monster.immunity ~= nil then
+        chips[#chips + 1] = { symbol = "shield", text = I18n.t("monster_tip.immune_" .. monster.immunity), color = STATUS_COLORS.other }
+    end
+    local state = monster.role_state
+    if state ~= nil and state.phase == "charge" then
+        chips[#chips + 1] = { symbol = "hourglass", text = math.floor((state.charge or 0) * 100) .. "%", color = STATUS_COLORS.other }
+    end
+    if (monster.stagger_time or 0) > 0 then
+        chips[#chips + 1] = { symbol = "stun", text = string.format("%.1fs", monster.stagger_time), color = STATUS_COLORS.slow }
+    end
+    return chips
+end
+
+-- 칩을 inner 폭 안의 행들로 나눈다
+local function chip_rows(chips, inner)
+    local rows, row, used = {}, {}, 0
+    for _, chip in ipairs(chips) do
+        local w = StatSymbols.width({ chip }, CHIP_SIZE, CHIP_ICON)
+        if #row > 0 and used + CHIP_GAP + w > inner then
+            rows[#rows + 1], row, used = row, {}, 0
+        end
+        used = used + (#row > 0 and CHIP_GAP or 0) + w
+        row[#row + 1] = chip
+    end
+    rows[#rows + 1] = #row > 0 and row or nil
+    return rows
+end
+
+local function lines_height(lines, inner)
+    local h = 0
     for i, line in ipairs(lines) do
-        h = h + wrapped_height(line, SIZE.small, inner) + ((i > 1 or title) and BOX.line_gap or 0)
+        local rows, step = TooltipBox.rows(line, SIZE.small, inner)
+        h = h + math.max(1, #rows) * step + (i > 1 and BOX.line_gap or 0)
     end
     return h
 end
 
-local function texts(list)
-    local out = {}
-    for i, line in ipairs(list) do
-        out[i] = type(line) == "table" and line[1] or line
-    end
-    return out
-end
-
 -- 툴팁 상자 그리기 (x, y = 커서 위치, modifiers = 그 밤 몬스터 수정자 또는 nil)
---   [이름 · 등급] — [체력 막대 · 숫자] — [상태이상] — [특성 · 내성] 네 영역 사이에 얇은 잉크 구분선과 문단 여백 (ui/TooltipBox 행간)
+--   [이름 · 등급] — [체력 막대 + 스탯 칩] — [상태이상 칩] — [특성] 사이에 얇은 잉크 구분선과 문단 여백
 function MonsterTooltip.draw(monster, x, y, modifiers)
     local inner = WIDTH - PAD * 2
-    local statuses, traits = MonsterTooltip.statuses(monster), MonsterTooltip.traits(monster, modifiers)
-    local status_lines = #statuses > 0 and texts(statuses) or { I18n.t("monster_tip.no_status") }
+    local stat_rows = chip_rows(MonsterTooltip.stat_chips(monster), inner)
+    local status_rows = chip_rows(MonsterTooltip.status_chips(monster), inner)
+    local traits = MonsterTooltip.traits(monster, modifiers)
+    if traits[1] == I18n.t("monster_tip.no_traits") then
+        traits = {}
+    end
     local divider = BOX.section_gap * 2 + 1
-    local h = PAD * 2 + NAME_H + divider + HP_BLOCK + divider + block_height(true, status_lines, inner) + divider
-        + block_height(true, traits, inner)
+    local h = PAD * 2 + NAME_H + divider + HP_BAR + #stat_rows * CHIP_ROW
+        + (#status_rows > 0 and divider + #status_rows * CHIP_ROW or 0) + (#traits > 0 and divider + lines_height(traits, inner) or 0)
     local bx = x + OFFSET + WIDTH > LAYOUT.screen.w - MARGIN and x - OFFSET - WIDTH or x + OFFSET
     -- 몬스터는 레인 아래쪽 돌길을 걸으므로 커서 위(하늘 쪽)에 띄운다 — 아래 안내 띠·레버에 가리지 않게. 위에 자리가 없을 때만 아래로
     local above = y - OFFSET - h
@@ -211,21 +260,23 @@ function MonsterTooltip.draw(monster, x, y, modifiers)
     ty = ty + NAME_H
     rule()
     Draw.bar(tx, ty + 2, inner, 9, math.max(0, monster.hp) / monster.max_hp, RED)
-    Draw.text(I18n.t("monster_tip.hp", { hp = math.max(0, math.ceil(monster.hp)), max = math.ceil(monster.max_hp) }), tx, ty + 15,
-        inner, "left", SIZE.small, INK)
-    ty = ty + HP_BLOCK
-    rule()
-    Draw.text(I18n.t("monster_tip.status_title"), tx, ty, inner, "left", "label", RED)
-    ty = ty + LINE
-    for i, line in ipairs(status_lines) do
-        local color = statuses[i] and STATUS_COLORS[statuses[i][2]] or INK
-        ty = TooltipBox.print_line({ text = line, color = color }, tx, ty + BOX.line_gap, inner)
+    ty = ty + HP_BAR
+    for _, row in ipairs(stat_rows) do
+        StatSymbols.row(row, tx, ty + 2, CHIP_SIZE, CHIP_ICON, INK, 1, CHIP_GAP)
+        ty = ty + CHIP_ROW
     end
-    rule()
-    Draw.text(I18n.t("monster_tip.traits_title"), tx, ty, inner, "left", "label", RED)
-    ty = ty + LINE
-    for _, line in ipairs(traits) do
-        ty = TooltipBox.print_line({ text = line, color = INK }, tx, ty + BOX.line_gap, inner)
+    if #status_rows > 0 then
+        rule()
+        for _, row in ipairs(status_rows) do
+            StatSymbols.row(row, tx, ty + 2, CHIP_SIZE, CHIP_ICON, INK, 1, CHIP_GAP)
+            ty = ty + CHIP_ROW
+        end
+    end
+    if #traits > 0 then
+        rule()
+        for i, line in ipairs(traits) do
+            ty = TooltipBox.print_line({ text = line, color = INK }, tx, ty + (i > 1 and BOX.line_gap or 0), inner)
+        end
     end
     return bx, by, WIDTH, h
 end

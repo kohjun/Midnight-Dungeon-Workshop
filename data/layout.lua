@@ -2,7 +2,7 @@
 -- 화면 배치 (1280x720). 시스템(히트 판정·투사체 원점)과 UI 가 함께 참조하는 단일 출처. 로직 없음.
 -- 공방 화면은 낮과 밤의 배치가 완전히 다르다:
 --   day   : 왼쪽 55% 작업대(손님 카운터·감정·세척·용광로) / 오른쪽 45% = 위 보관함 4칸 + 아래 5x5 진열장·시너지 미리보기
---           (탭 없음 — 보관함에서 진열장으로 바로 끌어 놓는다. 길드 상점·결계 유지비는 [길드] 창, 암시장·길드 의뢰는 [의뢰] 창)
+--           (탭 없음 — 보관함에서 진열장으로 바로 끌어 놓는다. 길드 상점·길드 의뢰는 [길드] 창, 맡은 의뢰는 [의뢰] 핀 게시판)
 --   night : 왼쪽 36% 확대 진열장 + 과부하 레버 / 오른쪽 64% 와이드 전투 레인(방벽·포탈)
 -- 야간 전투(systems/Combat)는 night 좌표에서 돈다. field_scale = 이전 620px 레인 대비 넓어진 배율로,
 -- 몬스터 크기·속도·범위 효과 거리·탄속에 곱해 밸런스를 그대로 유지한다.
@@ -14,20 +14,25 @@ return {
     grid_rows = 5,
     grid_core = { row = 3, col = 3 },   -- 정중앙 '직접 동조 슬롯' (systems/Grid.CORE — 밤에 문 앞 주인공이 동조하는 주력 무기 자리, 연출만)
 
-    -- 상단 HUD (ui/Hud · ui/HudStatus): 철제·황동 이중 테두리 바. 왼쪽 = 상태 카드 4장 / 오른쪽 = 메뉴 버튼 5개 + 최우측 핵심 진행 버튼
+    -- 상단 HUD (ui/Hud · ui/HudStatus): 철제·황동 이중 테두리 바. 왼쪽 = 상태 칩 3장 / 정중앙 = 큰 시계 (그 아래 [영업 마감]) / 오른쪽 = 메뉴 버튼 5개
     --   badge: 날짜·페이즈 배지 · ward: 방벽 내구도 · tribute: 결계 유지비 카드 · purse: 골드(gold) · 연마석(stones)
     --   gold / stones 의 cx, cy 는 골드·연마석 연출(동전 파티클)의 목표 지점이기도 하다
+    -- 상태 칩: 전용 심볼(ui/HudSymbols) + 숫자 (ui/HudStatus), 정식 이름 · 뜻은 호버 툴팁(ui/HoverTooltip).
+    -- gold · stones · uv · water 는 칩 안 한 쌍의 자리(호버 영역)와 가운데(cx, cy — 획득 연출이 날아드는 곳)
     hud = {
-        badge = { x = 10, y = 7, w = 170, h = 46 },
-        ward = { x = 188, y = 7, w = 150, h = 46 },
-        tribute = { x = 346, y = 7, w = 112, h = 46 },
-        purse = { x = 466, y = 7, w = 164, h = 46 },
-        gold = { cx = 520, cy = 30 },
-        stones = { cx = 600, cy = 30 },
-        divider = 636,
+        -- 상단 정중앙 시계: [달력] 27 / 60 · [해/달] 낮 · 밤 한 줄 (큰 글자 — ui/HudStatus.badge)
+        badge = { x = 506, y = 5, w = 268, h = 50 },
+        -- 왼쪽부터 상태 칩 (UV 배터리 · 정화수는 HUD 에 없다 — 작업대 도구 타일 게이지)
+        -- 한 줄 칩: [방패] 98% [게이지] · [인장] D-8 1120 · [금화] 골드 | [숫돌] 연마석 — 가운데 시계 왼쪽까지 빈틈없이 채운다
+        ward = { x = 10, y = 7, w = 164, h = 46 },
+        tribute = { x = 180, y = 7, w = 150, h = 46 },
+        purse = { x = 336, y = 7, w = 162, h = 46 },
+        gold = { x = 336, y = 7, w = 100, h = 46, cx = 386, cy = 30 },
+        stones = { x = 436, y = 7, w = 62, h = 46, cx = 467, cy = 30 },
+        dividers = { 782 },            -- 시계 | 메뉴 칸막이
     },
     -- 상납 경고 띠 (상단 바 바로 아래, D-1 / D-Day 낮)
-    tribute_warning = { x = 0, y = 61, w = 1280, h = 18 },
+    tribute_warning = { x = 0, y = 61, w = 548, h = 18 },        -- [영업 마감] 버튼 왼쪽
 
     -- ── 낮 (영업) ──────────────────────────────────────────
     day = {
@@ -39,7 +44,7 @@ return {
         appraisal_tag = { x = 420, y = 238, w = 270, h = 262 },
         hint_strip = { x = 30, y = 508, w = 660, h = 28 },
         furnace_section = { x = 30, y = 544, w = 660, h = 152 },
-        furnace_slot = { x = 44, y = 556, w = 128, h = 128, item_size = 100 },
+        furnace_slot = { x = 44, y = 556, w = 128, h = 128, item_size = 70 },   -- item_size: 모루 작업면에 얹힌 유물 (art.anvil)
         furnace_info = { x = 188, y = 554, w = 300, h = 132 },
 
         panel = { x = 718, y = 86, w = 548, h = 620 },
@@ -54,8 +59,6 @@ return {
         -- 아래: 5x5 진열장 + 시너지 미리보기 띠
         grid_section = { x = 732, y = 256, w = 520, h = 440 },
         grid = { x = 811, y = 288, cell = 70, gap = 3, item_size = 54 },
-        synergy = { x = 744, y = 652, w = 496, h = 38 },
-        toast = { x = 718, w = 548, y = 648 },
     },
 
     -- ── 밤 (방어) ──────────────────────────────────────────
@@ -70,28 +73,27 @@ return {
         field_scale = 1.27,
         sprite_scale = 1.35,            -- 그림만 더 크게 (충돌 반경·밸런스와 무관)
         portal = { x = 1170, size = 270 },  -- 포탈 아치 중심 x · 그림 높이 (몬스터는 이 x, 보행 띠 안에서 나온다)
-        toast = { x = 470, w = 796, y = 134 },
     },
 
     buttons = {
         -- 손님 카운터: 같은 자리에 상황별 버튼 하나만 보인다 (빈 작업대 / 손님 유물 / 내 유물)
-        new_customer = { x = 550, y = 114, w = 132, h = 48 },
         buy = { x = 550, y = 114, w = 132, h = 48 },
         sell = { x = 550, y = 114, w = 132, h = 48 },
-        summon = { x = 550, y = 170, w = 132, h = 48 },
+        summon = { x = 550, y = 140, w = 132, h = 54 },        -- 빈 작업대: [손님 호출 N G] 하나만 (가운데)
         dismiss = { x = 550, y = 170, w = 132, h = 48 },
         stash = { x = 550, y = 170, w = 132, h = 48 },
         uv = { x = 30, y = 238, w = 108, h = 128 },
         brush = { x = 30, y = 372, w = 108, h = 128 },
         scroll = { x = 432, y = 456, w = 246, h = 36 },
         forge = { x = 504, y = 578, w = 172, h = 54 },
-        -- 상단 바 (오른쪽 구역): 메뉴 버튼 5개 → 최우측 핵심 진행 버튼(낮: 황동 강조 [영업 마감])
-        guild = { x = 644, y = 10, w = 86, h = 40 },
-        quests = { x = 734, y = 10, w = 86, h = 40 },
-        compendium = { x = 824, y = 10, w = 86, h = 40 },
-        upgrades = { x = 914, y = 10, w = 100, h = 40 },
-        settings = { x = 1018, y = 10, w = 92, h = 40 },
-        start_night = { x = 1120, y = 8, w = 150, h = 44 },
+        -- 상단 바 (오른쪽 구역): 메뉴 버튼 5개 · [영업 마감]은 정중앙 시계 바로 아래
+        guild = { x = 790, y = 10, w = 84, h = 40 },
+        quests = { x = 880, y = 10, w = 84, h = 40 },
+        compendium = { x = 970, y = 10, w = 84, h = 40 },
+        upgrades = { x = 1060, y = 10, w = 104, h = 40 },
+        settings = { x = 1170, y = 10, w = 96, h = 40 },
+        -- [영업 마감]: 상단 정중앙 시계 바로 아래 (밤에는 새벽까지 · 소탕 중 표시) — 유지비 경고 띠 · 포탈 예고 띠는 양옆
+        start_night = { x = 555, y = 62, w = 170, h = 34 },
         -- 밤 전투 배속 토글 (전투 레인 오른쪽 위)
         speed = { x = 1150, y = 93, w = 108, h = 30 },          -- 배속 세그먼트 틀 전체 (Tab 순환 숨은 버튼 · ui/SpeedToggle)
         speed_1 = { x = 1150, y = 93, w = 36, h = 30 },         -- [x1 | x2 | x3] 각 칸
@@ -112,10 +114,13 @@ return {
         card_h = 50, card_gap = 7, detail_x = 384, detail_w = 596, page_top = 96, text_top = 150, close_w = 200, close_h = 44 },
 
     -- 튜토리얼 안내 띠 후보 자리 (ui/TutorialView): 앞에서부터 스포트라이트 영역과 겹치지 않는 첫 자리 (모두 겹치면 첫 자리)
+    -- 튜토리얼 안내 카드 (ui/TutorialView): 화면 가운데 — 강조 영역과 겹치면 다음 후보 (가운데 위 · 아래 · 오른쪽 · 왼쪽).
+    -- 머리줄(진행도 · 제목) header_h · 본문 · 아랫줄([다음] [건너뛰기] 또는 직접 해 보라는 안내) footer_h, 안쪽 여백 pad
     tutorial_banners = {
-        skip_w = 92, button_h = 34, line_height = 1.2,     -- 버튼 크기 · 안내 글 행간 (ui/TutorialView · ui/RichText)
-        day = { { x = 180, y = 618, w = 920, h = 96 }, { x = 180, y = 64, w = 920, h = 96 }, { x = 180, y = 312, w = 920, h = 96 } },
-        night = { { x = 478, y = 606, w = 780, h = 96 }, { x = 478, y = 146, w = 780, h = 96 }, { x = 18, y = 280, w = 440, h = 160 } },
+        skip_w = 108, button_h = 36, line_height = 1.32, pad = 18, header_h = 58, footer_h = 54,
+        day = { { x = 340, y = 236, w = 600, h = 240 }, { x = 340, y = 92, w = 600, h = 240 }, { x = 340, y = 462, w = 600, h = 240 },
+            { x = 706, y = 236, w = 560, h = 240 }, { x = 30, y = 236, w = 600, h = 240 } },
+        night = { { x = 560, y = 136, w = 600, h = 230 }, { x = 24, y = 170, w = 430, h = 320 } },
     },
 
     -- 인트로 오른쪽 위 [건너뛰기] (states/IntroState)
@@ -124,7 +129,7 @@ return {
     -- 새벽 방어 정산 결과창 (ui/DawnSummary): 밤 화면 가운데, 위 상단 바는 밝게 둔다
     dawn_summary = { x = 410, y = 150, w = 460, h = 360, button_w = 260, button_h = 48 },
 
-    -- 공용 모달 (길드 상점 · 공방 개조 · 암시장 · 영구 강화)
+    -- 공용 모달 (상납 직후 길드 상점 · 영구 강화 · 시스템 메뉴)
     modal = { x = 240, y = 84, w = 800, h = 572, row_top = 92, row_h = 64, row_gap = 6,
         button_w = 150, button_h = 40, footer_h = 44, footer_w = 220 },
 
@@ -135,13 +140,28 @@ return {
     guild = { x = 86, y = 50, w = 1108, h = 634, title_y = 60,
         counter = { x = 104, y = 106, w = 362, h = 562 },
         tabs = { x = 484, y = 106, w = 692, h = 46, gap = 8 },
-        header = { x = 484, y = 158, w = 692, h = 30 },
+        header = { x = 484, y = 158, w = 692, h = 30 },          -- [길드 상점] 탭만: 골드 · 연마석 · 날짜 · 유지비 줄
+        refresh = { x = 484, y = 162, w = 692, h = 84 },         -- [길드 의뢰] 탭: DAY 갱신 패널 (ui/GuildRefreshPanel)
         body = { x = 484, y = 194, w = 692, h = 474 },
         close = { x = 1082, y = 60, w = 98, h = 36 },
         strip_h = 40, strip_gap = 6, card_gap = 12, button_h = 38,
-        shop_cols = 2, shop_card_h = 150, shop_gap = 12,
-        tree = { x = 500, y = 214, col = 116, row = 72, radius = 22 },
-        detail = { x = 950, y = 194, w = 226, h = 474 } },
+        -- [길드 상점] 진열 선반: 품목 칸 shelf(한 줄 4칸) · 그 아래 고른 품목 안내판 counter (ui/GuildShopTab)
+        shelf = { x = 484, y = 222, w = 692, h = 214, slot_gap = 12, plank_h = 22 },
+        shop_counter = { x = 484, y = 448, w = 692, h = 220 } },
+
+    -- 공방 개조 설계도 창 (ui/UpgradeTreeModal — [공방 개조] 버튼이 길드를 거치지 않고 바로 연다): 왼쪽 가지뻗기 트리 · 오른쪽 상세
+    upgrade_tree = { x = 50, y = 50, w = 1180, h = 634, title_y = 60,
+        header = { x = 80, y = 108, w = 1120, h = 26 },
+        close = { x = 1118, y = 60, w = 98, h = 36 },
+        tree = { x = 96, y = 150, col = 120, row = 54, radius = 19, tick = 7 },     -- 열 0~6 · 행 0~8 (25노드)
+        detail = { x = 906, y = 146, w = 300, h = 508 }, hint_y = 646, button_h = 40 },
+
+    -- 수락한 의뢰 핀 게시판 (ui/AcceptedQuestBoardView — [의뢰] 버튼): 어두운 목재 틀 · 코르크/판자 바탕 · 핀으로 꽂힌 의뢰서
+    quest_board = { x = 150, y = 56, w = 980, h = 620, title_y = 66,
+        cork = { x = 182, y = 116, w = 916, h = 488 },
+        card = { w = 380, h = 440, gap = 56, top = 136, tilt = 0.022 },
+        close = { x = 1018, y = 66, w = 98, h = 36 },
+        guild = { x = 182, y = 618, w = 240, h = 40 }, button_h = 40 },
 
     -- 유물 도감 (ui/CompendiumModal): 아키타입별 한 줄(기본 유물 → 특수 유물) · 오른쪽 상세 · 아래 엔딩 수집 두 줄
     --   (ui/CompendiumEndings — 첫 줄 일반 엔딩 3종 / 둘째 줄 '스승의 흔적' 엔딩 2종 + 진엔딩 훈장).
@@ -165,13 +185,12 @@ return {
         skill_bar = { y = 644, slot_w = 74, slot_h = 64, gap = 8 },
         message_y = 238,
         result = { x = 380, y = 180, w = 520, h = 300 },
-        notice = { x = 640, y = 61, w = 640, h = 18 },
+        notice = { x = 732, y = 61, w = 548, h = 18 },            -- [영업 마감] 버튼 오른쪽
     },
 
     -- 타이틀: 왼쪽 위 로고 · 그 아래 세로 메뉴 한 줄 (오른쪽은 배경 그림)
     title = {
         logo = { cx = 330, y = 58, w = 560 },
-        greeting_y = 262,
         menu = { x = 96, y = 312, w = 420, h = 48, gap = 6 },
         press_y = 540,
         hint_y = 684,
@@ -184,7 +203,6 @@ return {
         title_y = 38,
         -- 계약 카드: 줄마다 가운데 정렬 (줄별 카드 수는 data/difficulties.lua 의 rows — 위 3장 · 아래 2장)
         cards = { w = 340, gap = 30, rows = { { y = 118, h = 188 }, { y = 316, h = 188 } } },
-        name_field = { x = 506, y = 518, w = 260, h = 40 },
         notice_y = 566,
         hint_y = 594,
         back = { x = 92, y = 622, w = 184, h = 44 },

@@ -168,25 +168,24 @@ local function check_journal(w, input, shots)
     trace.journals = 2
 end
 
--- HUD 간섭 배지(둘째 줄 한 줄) · 날짜 카드 / [수기] 버튼 호버 문구
+-- HUD 날짜 칩은 일수 · 낮/밤만 (간섭 표식 · 효과는 HUD 에 없다 — 새벽 정산창 · 토스트) / [수기] 버튼 호버 문구
 local function check_hud_and_hover(w)
     local I18n, Draw = require("systems.I18n"), require("ui.Draw")
     local LAYOUT = require("data.layout")
     w.day = 25
-    local chip = require("ui.SeasonBadge").interference_width(6) + 4
-    local detail, font, room = I18n.t("hud.badge_customers", { count = 3 }), Draw.font({ role = "ui", size = 12 }), LAYOUT.hud.badge.w - 38 - chip
-    check(w:interference() == 3 and (font:getWidth(I18n.t("hud.badge_phase_day") .. " · " .. detail) <= room or font:getWidth(detail) <= room),
-        "the date card keeps its second line on one line next to the interference badge")   -- 안 들면 HudStatus 가 내용만 쓴다
+    local date = string.format("%d / %d", w.day, w.max_days)
+    check(w:interference() == 3 and Draw.font({ role = "ui", size = 13 }):getWidth(date) <= LAYOUT.hud.badge.w - 40,
+        "the day count fits next to the calendar symbol")
     local hover = require("ui.HoverTooltip")(w)
     local function hover_at(x, y)
         hover:update(0.5, { x = x, y = y }, false)
         hover:update(0.5, { x = x, y = y }, false)
         return hover:content()
     end
-    local _, lines = hover_at(LAYOUT.hud.badge.x + 20, LAYOUT.hud.badge.y + 20)
-    local level, body = lines[#lines - 1][1], lines[#lines][1]
-    check(level == I18n.t("trace.interference.level", { level = 3 }) and body:find("+6", 1, true) and not body:find("{", 1, true),
-        "the date card hover lists the interference level and its current effects: " .. body)
+    local title, lines = hover_at(LAYOUT.hud.badge.x + 20, LAYOUT.hud.badge.y + 20)
+    local joined = title .. "\n" .. lines[1][1] .. "\n" .. lines[#lines][1]
+    check(title == I18n.t("hover.badge.title", { day = 25, max = w.max_days }) and #lines == 2
+        and not joined:find(I18n.t("trace.interference.level", { level = 3 }), 1, true), "date hover: day count and day/night only")
     local button = LAYOUT.buttons.journal
     check(hover_at(button.x + 10, button.y + 10) == I18n.t("trace.hover.journal_title") and hover:visible_id() == "journal",
         "the [Journals] button hover")
@@ -293,7 +292,7 @@ function SmokeTraceUI.run(log, shots)
     input:destroy()
     w:destroy()
     log("trace ui ok ([Journals] buttons day/night only in master_trace, journal window open/select/sealed/close + unread badge, "
-        .. "interference badge + hover, silver seal on the bench / lens / storage, trace feedback toasts)")
+        .. "day-count-only date hover, silver seal on the bench / lens / storage, trace feedback toasts)")
 end
 
 return SmokeTraceUI

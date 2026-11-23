@@ -46,7 +46,7 @@ return {
         aegis_broken = "Aegis broken! Groggy",
         just = "Just Guard!",
         tooltip = {
-            title = "{address} · portal duel",
+            title = "You · portal duel",
             vital = "HP {hp} / {max} · portal attack {attack} · damage reduction {reduction}%",
             offense = "Crit {crit}% (x{mult}) · move speed {speed}% · roll invulnerable {invuln}s / cd {roll}s",
             utility = "Curse & erosion resist {resist}% · skill cooldown -{cooldown}%",

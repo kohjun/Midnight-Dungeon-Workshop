@@ -1,12 +1,13 @@
 -- systems/WorkshopUpgrades.lua
--- 런 내부 공방 개조 — 가지뻗기 분기 트리 (정의 data/upgrades.lua, 화면 ui/GuildUpgradeTab). 그리기 금지.
+-- 런 내부 공방 개조 — 가지뻗기 분기 트리 (정의 data/upgrades.lua, 화면 ui/UpgradeTreeModal · UpgradeTreeView). 그리기 금지.
 --   rank(id) / max_rank(id) / next_level(id) : 노드 단계 (예전 목록형 id — grid · lens · brush · furnace · wall — 도 legacy 로 받는다)
 --   is_revealed(id) : 선행 노드(parents)가 모두 1단계 이상 — 아니면 화면에서 이름 · 효과 · 가격을 숨긴다(???)
 --   stat(key, default) : 모든 노드의 지금 단계 효과를 data 의 effects 방식(sum · min · max · any)으로 합친 값 (캐시, 구매 때 갱신)
 --   value(id, key, default) : 예전 호출 호환 — stat(key, default) 와 같다
 --   can_buy(id) → ok, 사유 / buy(id) → "upgrades:purchased" { id, level, name, cost } (방벽 최대 내구도는 오른 만큼 바로 올린다)
 --   grid_stage() : 진열장 개방 단계 = conduit 단계 + 1
---   after_restore() : 예전 저장(목록형 _levels)을 새 트리 단계로 옮긴다 (systems/RunSave 가 부른다)
+--   after_restore(version) : 예전 저장을 지금 트리 단계로 옮긴다 (systems/RunSave 가 부른다) — 버전 5 이하 목록형 _levels →
+--     13노드 트리 단계 → (버전 7 이하) 19노드 · 57단계 트리에서 같은 효과가 나는 단계 (V7_RANKS)
 -- 진열장 시너지 · 과부하 마모 · 방벽 피격 같은 전투 수정자는 systems/UpgradeEffects 가 EventBus 로 건다.
 
 local Class = require("lib.classic")
@@ -18,6 +19,10 @@ local UPGRADES = require("data.upgrades")
 local WorkshopUpgrades = Class:extend()
 
 local NODES, MODES = UPGRADES.nodes, UPGRADES.effects
+-- 버전 7 이하(13노드 · 20단계 트리)의 노드 단계 → 지금 트리에서 효과가 같은(가까운) 단계. 없는 노드는 단계 그대로
+local V7_RANKS = { lens_tune = { 3 }, precision = { 3 }, haggle = { 3 }, rare_finds = { 2 }, synergy = { 3 }, cooling = { 3 },
+    durability = { 3 }, wall = { 2, 3, 5 }, furnace = { 2, 3, 5 }, hero_drill = { 3 }, vanguard = { 3 } }
+local V7_WALL_HP = { 20, 45, 75 }        -- 예전 방벽 노드 단계별 최대 내구도 (+ 기초 정비 10)
 
 local function resolve(id)
     local key = UPGRADES.legacy[id] or id
@@ -160,9 +165,10 @@ function WorkshopUpgrades:buy(id)
     return true
 end
 
--- 예전 저장: 목록형 _levels { grid, lens, brush, furnace, wall } → 트리 단계. 효과가 겹치는 노드는 하나로 묶였고,
--- 가진 노드의 선행 노드는 1단계로 채워 트리가 끊기지 않게 한다 (방벽 최대 내구도는 저장된 값에 채운 선행 노드의 몫만 더한다)
-function WorkshopUpgrades:after_restore()
+-- 예전 저장: 목록형 _levels { grid, lens, brush, furnace, wall } → 13노드 트리 단계 → (버전 7 이하) 지금 트리의 같은 효과 단계.
+-- 가진 노드의 선행 노드는 1단계로 채워 트리가 끊기지 않게 한다. 방벽 최대 내구도는 저장된 값(예전 효과 포함)에 새 트리에서 늘어난
+-- 몫만 더한다 (줄어든 몫은 깎지 않는다)
+function WorkshopUpgrades:after_restore(version)
     local old = self._levels
     self._ranks = self._ranks or {}
     if old ~= nil then
@@ -172,11 +178,19 @@ function WorkshopUpgrades:after_restore()
         self._ranks.furnace, self._ranks.wall = old.furnace or 0, old.wall or 0
         self._levels = nil
     end
+    local hp_before = nil
+    if old ~= nil or (version or 8) < 8 then                -- 13노드 트리 단계 → 지금 트리 단계
+        hp_before = ((self._ranks.foundation or 0) > 0 and 10 or 0) + (V7_WALL_HP[self._ranks.wall or 0] or 0)
+        for id, map in pairs(V7_RANKS) do
+            local rank = self._ranks[id] or 0
+            self._ranks[id] = rank > 0 and (map[math.min(rank, #map)]) or 0
+        end
+    end
     for _, id in ipairs(UPGRADES.order) do
         self._ranks[id] = math.min(#NODES[id].levels, self._ranks[id] or 0)
     end
     self._cache = {}
-    local hp_before = self:stat("max_hp_bonus", 0)
+    hp_before = hp_before or self:stat("max_hp_bonus", 0)
     local changed = true
     while changed do                                        -- 가진 노드의 선행 노드를 1단계로
         changed = false

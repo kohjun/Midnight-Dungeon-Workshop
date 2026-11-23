@@ -33,7 +33,8 @@ end
 -- 툴팁 줄 목록에 채워지지 않은 자리표시자가 없는지 ({ text } 표 또는 { 문구, 색 } 또는 문자열)
 local function no_holes(lines, what)
     for _, line in ipairs(lines) do
-        local text = type(line) == "table" and (line.text or line[1]) or line
+        local chips = type(line) == "table" and line.chips or nil     -- 심볼 칩 줄: 칩마다 숫자 문구
+        local text = chips ~= nil and (chips[1] and chips[1].text or "") or (type(line) == "table" and (line.text or line[1]) or line)
         check(type(text) == "string" and text ~= "" and not text:find("{", 1, true), what .. " has an unfilled line: " .. tostring(text))
     end
 end

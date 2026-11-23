@@ -1,32 +1,16 @@
 -- ui/QuestText.lua
 -- 길드 창 [길드 의뢰] 탭(ui/GuildQuestTab)·토스트(ui/FeedbackEconomy)에 보일 의뢰 문구를 만든다 (현재 언어로, 그릴 때마다). 규칙 계산 없음.
---   QuestText.entries(workshop) → { { source = "market"|"guild", id, state, quest?, index? }, ... }
---     암시장 제안(systems/BlackMarket) 먼저, 그다음 길드 의뢰 게시판(systems/GuildQuests.board) 순서
 --   QuestText.describe(workshop, entry) → { name, source, story, goal, reward, penalty, deadline?, risk, risk_level, progress? }
 --   QuestText.name(quest) · QuestText.payout_text(payload) (의뢰 달성 토스트의 실제 보상)
--- 문구 키: 길드 의뢰 quests.<id>.{name, story, goal} · 암시장 events.<id>.name + market_quests.<id>.{story, goal, reward}
---          · quest_ui.* · risk.<level> (data/locales/<언어>/guild.lua)
+-- 문구 키: 길드 의뢰 quests.<id>.{name, story, goal} · quest_ui.* · risk.<level> (data/locales/<언어>/guild.lua)
 
 local I18n = require("systems.I18n")
 local QuestRules = require("systems.QuestRules")
 local WaveSpawner = require("systems.WaveSpawner")
 local CalendarText = require("ui.CalendarText")
-local EVENTS = require("data.events")
 local QUESTS = require("data.quests")
 
 local QuestText = {}
-
-function QuestText.entries(workshop)
-    local list = {}
-    local market = workshop.black_market
-    if market.event ~= nil then
-        list[#list + 1] = { source = "market", id = market.event, state = market.accepted and "accepted" or "pending" }
-    end
-    for index, quest in ipairs(workshop.quests.board) do
-        list[#list + 1] = { source = "guild", id = quest.id, state = quest.state, quest = quest, index = index }
-    end
-    return list
-end
 
 -- 이름·조건 문구 변수 (속성 이름 · 보스 시기 · 보스 이름 · 등급 …)
 local function vars(quest)
@@ -97,8 +81,11 @@ function QuestText.payout_text(p)
     return join(parts)
 end
 
--- 카드 한 줄 기한: "기한 2개월 3일 밤까지 (D-2)"
+-- 카드 한 줄 기한: "기한 27일 밤까지 (D-2)" — 아직 수락하지 않은 후보(보스 토벌 제외)는 "기한: 수락한 날부터 3일"
 function QuestText.deadline_short(workshop, quest)
+    if (quest.state == "offer" or quest.state == "closed") and quest.kind ~= "boss" then
+        return I18n.t("quest_ui.card_window", { days = quest.days or 1 })
+    end
     local days = quest.deadline - workshop.day
     if days <= 0 then
         return I18n.t("quest_ui.card_deadline_today")
@@ -110,7 +97,7 @@ local function guild_progress(workshop, quest)
     if quest.state == "done" then
         return I18n.t("quest_ui.progress_done"), "good"
     elseif quest.state == "failed" then
-        return I18n.t("quest_ui.progress_failed", { fine = quest.penalty, surcharge = quest.surcharge or 0 }), "bad"
+        return I18n.t("quest_ui.progress_failed"), "bad"
     elseif quest.state ~= "accepted" then
         return nil
     elseif quest.kind == "overclock" then
@@ -128,6 +115,9 @@ local function describe_guild(workshop, entry)
     local days = quest.deadline - workshop.day + 1
     local deadline = days <= 1 and I18n.t("quest_ui.deadline_today")
         or I18n.t("quest_ui.deadline", { date = CalendarText.date(quest.deadline), days = days })
+    if quest.state ~= "accepted" and quest.state ~= "done" and quest.kind ~= "boss" then
+        deadline = QuestText.deadline_short(workshop, quest)
+    end
     local progress, tone = guild_progress(workshop, quest)
     return {
         name = QuestText.name(quest),
@@ -135,30 +125,14 @@ local function describe_guild(workshop, entry)
         story = workshop:personalize(I18n.t(prefix .. ".story", vars(quest))),
         goal = I18n.t(prefix .. ".goal", vars(quest)) .. "\n" .. deadline,
         reward = QuestText.reward_text(quest.reward),
-        penalty = (quest.state == "offer" or quest.state == "closed") and I18n.t("quest_ui.penalty_none")
-            or I18n.t("quest_ui.penalty_text", { fine = quest.penalty }),
+        penalty = (quest.penalty or 0) > 0 and I18n.t("quest_ui.penalty_line", { fine = quest.penalty }) or nil,
         card_line = (quest.state == "offer" or quest.state == "accepted") and QuestText.deadline_short(workshop, quest) or nil,
         risk_level = quest.risk, progress = progress, tone = tone, category = quest.category,
     }
 end
 
-local function describe_market(workshop, entry)
-    local data, prefix = EVENTS.events[entry.id], "market_quests." .. entry.id
-    local v = {
-        mult = string.format("%.1f", data.flaw_sale_mult or 1), hp = string.format("%.1f", data.hp_mult or 1),
-        speed = string.format("%.1f", data.speed_mult or 1), discount = data.tribute_discount or 0,
-        success = math.floor((data.success_chance or 0) * 100 + 0.5), fail = math.floor((1 - (data.success_chance or 0)) * 100 + 0.5),
-    }
-    return {
-        name = I18n.t("events." .. entry.id .. ".name"), source = I18n.t("quest_ui.source_market"),
-        story = workshop:personalize(I18n.t(prefix .. ".story", v)), goal = I18n.t(prefix .. ".goal", v),
-        reward = I18n.t(prefix .. ".reward", v), risk_level = data.risk,
-        progress = entry.state == "accepted" and I18n.t(prefix .. ".accepted", v) or nil, tone = "info",
-    }
-end
-
 function QuestText.describe(workshop, entry)
-    local text = entry.source == "market" and describe_market(workshop, entry) or describe_guild(workshop, entry)
+    local text = describe_guild(workshop, entry)
     text.risk = I18n.t("risk." .. (text.risk_level or "none"))
     return text
 end

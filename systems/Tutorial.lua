@@ -39,7 +39,7 @@ function Tutorial:destroy()
     EventBus.unsubscribe_owner(self)
 end
 
--- 첫 손님(균열 숨긴 화염 검)을 작업대에 올리고 1단계 시작
+-- 1단계 시작 (첫 손님 — 균열 숨긴 화염 검 — 은 first_customer_step 단계가 시작될 때 작업대에 온다)
 function Tutorial:start()
     self.active = true
     local watched = {}
@@ -55,12 +55,20 @@ function Tutorial:start()
         EventBus.emit("ui:message", { text = I18n.t("tutorial.exploded"), kind = "warn" })
     end, { owner = self, priority = -50 })
 
+    self:_go_to(1)
+end
+
+-- 튜토리얼 첫 손님을 작업대에 올린다 (한 번만)
+function Tutorial:_send_first_customer()
+    if self._guest_sent then
+        return
+    end
+    self._guest_sent = true
     local spec = TUTORIAL.first_customer
     local item = Item(spec.proto, {
         grade = spec.grade, claimed_grade = spec.claimed_grade, flaw = spec.flaw,
         flaw_mark = spec.flaw_mark, contamination = spec.contamination, grime = spec.grime, adventurer = spec.adventurer,
     })
-    self:_go_to(1)
     self._workshop.appraisal:present_customer(item)
 end
 
@@ -101,11 +109,6 @@ end
 function Tutorial:allows(action)
     local step = self:current_step()
     return step == nil or not contains(TUTORIAL.locks[action], step.id)
-end
-
-function Tutorial:keeps_purchase_on_bench()
-    local step = self:current_step()
-    return step ~= nil and contains(TUTORIAL.keep_purchase_on_bench, step.id)
 end
 
 -- 안내 단계(info)의 [다음]: 지금 단계만 끝낸다 (다른 안내 단계까지 건너뛰지 않는다)
@@ -161,6 +164,9 @@ end
 function Tutorial:_go_to(index)
     self.index = index
     local step = TUTORIAL.steps[index]
+    if step.id == TUTORIAL.first_customer_step then        -- 안내가 손님 감정에 이르렀을 때 손님이 온다
+        self:_send_first_customer()
+    end
     EventBus.emit("tutorial:step_changed", { step = step.id, index = index, total = #TUTORIAL.steps, hint = self:hint_text(step) })
 end
 

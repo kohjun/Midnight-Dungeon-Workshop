@@ -1,15 +1,23 @@
 -- data/upgrades.lua
--- 런 내부 공방 개조 — 가지뻗기 분기 트리 (systems/WorkshopUpgrades · ui/GuildUpgradeTab, 길드 창 [공방 개조] 탭). 로직 없음.
+-- 런 내부 공방 개조 — 가지뻗기 분기 트리 (systems/WorkshopUpgrades · ui/UpgradeTreeView, [공방 개조] 버튼의 설계도 창 ui/UpgradeTreeModal). 로직 없음.
 --   nodes[id] = { branch, parents, pos = { 열, 행 }, icon, levels = { { cost, 효과… }, … } } — levels[k] = k 단계가 되는 비용과
 --   그 단계의 효과(노드 안에서 누적값). 노드는 parents 가 모두 1단계 이상이어야 공개된다 — 그 전에는 이름 · 효과 · 가격이 비공개(???).
 --   효과 키는 effects 의 방식으로 모든 노드를 합친다: sum(더함) · min(가장 낮은 배율) · max(가장 높은 값) · any(하나라도 참).
---   가지: root 공방 기초 정비 / trade 감정 · 상거래(위) / circuit 진열장 · 공명 회로(가운데) / forge 방벽 · 제련 · 공방주(아래)
+--   가지: root 공방 기초 정비 / trade 감정 · 상거래(위) / circuit 진열장 · 공명 회로(가운데) / forge 방벽 · 제련 · 공방주(아래) —
+--   26노드 · 77단계. 가지마다 선행 노드 둘을 모두 개조해야 열리는 끝 노드(희귀 유물 · 공명 코어 · 전위 결전 · 전설의 장인)가 있다.
+--   아래 가지는 열 5~6 까지 뻗는다: 제련(명장의 모루 → 숙련 제련 비용 절감 → 보호 부적 파괴 방지) · 공방주(야간 경계 → 갑주 방어 →
+--   가벼운 걸음 이동속도 / 전위 결전 → 망치 단련 공격력) ⇒ 전설의 장인(보호 부적 + 망치 단련).
+--   pos = { 열 0~6, 행 0~8 } (ui/UpgradeTreeView 가 LAYOUT.upgrade_tree.tree 의 col · row 간격으로 놓는다).
+--   예전 13노드 트리에 있던 노드는 단계를 나눠도 총비용이 예전과 같다 (방벽 3단계 720 G → 5단계 합계 720 G 처럼).
 --   conduit 의 단계 = 진열장 개방 단계 (1 = 3x4 … 4 = 5x5, grid_stages). 영구 스탯 시작 단계만큼 처음부터 올라가 있다.
 --   legacy: 예전 목록형 개조 id → 노드 id (예전 저장 이어하기 · 예전 id 로 부르는 코드). 이름 · 설명 문구는 로케일 upgrades.<id>.
 
 return {
-    order = { "foundation", "lens_tune", "precision", "haggle", "rare_finds", "conduit", "synergy", "cooling", "durability",
-        "wall", "furnace", "hero_drill", "vanguard" },
+    order = { "foundation",
+        "lens_tune", "precision", "supply_cache", "salvage", "haggle", "guild_ledger", "rare_finds",
+        "conduit", "synergy", "display_income", "cooling", "durability", "resonance_core",
+        "wall", "furnace", "master_forge", "forge_thrift", "forge_ward", "hero_drill", "night_watch", "vanguard", "hero_armor",
+        "hero_stride", "hero_might", "legend_smith" },
     branches = { "root", "trade", "circuit", "forge" },
     branch_colors = {
         root = { 0.95, 0.82, 0.52 }, trade = { 0.62, 0.48, 1.00 }, circuit = { 1.00, 0.76, 0.32 }, forge = { 1.00, 0.50, 0.30 },
@@ -24,45 +32,93 @@ return {
         { label = "5x5", rows = { 1, 5 }, cols = { 1, 5 } },
     },
 
+    -- 효과 합산 방식. refill_bonus = 아침 UV · 정화수 보충 +%p (systems/Supplies — 기본 0) · supply_drop = 몬스터 처치 시 UV 또는
+    -- 정화수 드랍 확률 · boss_supply = 보스 처치 시 둘 다 +% (systems/Drops — 기본 0) · quest_reward_mult = 새로 게시되는 의뢰 보상 골드
+    -- 배율 (systems/QuestRules) · income_mult = 진열 유물 일일 수익 배율 (systems/DayCycle) · detect_bonus = 밤 레인 주인공 감지 범위
+    -- +px (systems/LaneHeroAI, field_scale 전) · forge_cost_mult = 용광로 골드 비용 배율 · destroy_cut = 파괴 확률 배율(줄어든 몫은
+    -- 하락으로, systems/Forge) · hero_defense = 주인공 방어력 + · hero_speed = 주인공 이동속도 보너스 + (systems/HeroStats)
     effects = {
         max_hp_bonus = "sum", drain_mult = "min", radius_bonus = "max", water_mult = "min", auto_flaw = "any", clean_mult = "max",
         ask_mult = "min", summon_discount = "sum", rare_mult = "max", synergy_mult = "max", overclock_wear_cut = "min",
         wear_mult = "min", forge_bonus = "max", scrap_mult = "max", repair_mult = "max", hero_hp = "sum", hero_attack = "sum",
         strike_mult = "min", hero_attack_mult = "max", wall_guard = "max",
+        refill_bonus = "sum", supply_drop = "max", boss_supply = "max", quest_reward_mult = "max", income_mult = "max", detect_bonus = "sum",
+        forge_cost_mult = "min", destroy_cut = "min", hero_defense = "sum", hero_speed = "sum",
     },
 
     nodes = {
-        foundation = { branch = "root", parents = {}, pos = { 0, 2.5 }, icon = "hammer",
+        foundation = { branch = "root", parents = {}, pos = { 0, 4 }, icon = "hammer",
             levels = { { cost = 60, max_hp_bonus = 10 } } },
-        -- 감정 · 상거래
-        lens_tune = { branch = "trade", parents = { "foundation" }, pos = { 1, 0.5 }, icon = "uv",
-            levels = { { cost = 120, drain_mult = 0.8, radius_bonus = 12, water_mult = 0.75 } } },
+        -- 감정 · 상거래 (위)
+        lens_tune = { branch = "trade", parents = { "foundation" }, pos = { 1, 1 }, icon = "uv",
+            levels = { { cost = 30, drain_mult = 0.9, radius_bonus = 4, water_mult = 0.9 },
+                { cost = 40, drain_mult = 0.85, radius_bonus = 8, water_mult = 0.82 },
+                { cost = 50, drain_mult = 0.8, radius_bonus = 12, water_mult = 0.75 } } },
         precision = { branch = "trade", parents = { "lens_tune" }, pos = { 2, 0 }, icon = "gem",
-            levels = { { cost = 900, drain_mult = 0.6, radius_bonus = 24, water_mult = 0.6, auto_flaw = true, clean_mult = 1.6 } } },
-        haggle = { branch = "trade", parents = { "lens_tune" }, pos = { 2, 1 }, icon = "coin",
-            levels = { { cost = 450, ask_mult = 0.97, summon_discount = 10 } } },
-        rare_finds = { branch = "trade", parents = { "haggle" }, pos = { 3, 1 }, icon = "star",
-            levels = { { cost = 1000, rare_mult = 1.1 } } },
-        -- 진열장 · 공명 회로
-        conduit = { branch = "circuit", parents = { "foundation" }, pos = { 1, 2.5 }, icon = "grid",
+            levels = { { cost = 200, drain_mult = 0.72, radius_bonus = 16, water_mult = 0.7 },
+                { cost = 300, drain_mult = 0.66, radius_bonus = 20, water_mult = 0.65, auto_flaw = true },
+                { cost = 400, drain_mult = 0.6, radius_bonus = 24, water_mult = 0.6, auto_flaw = true, clean_mult = 1.6 } } },
+        -- 보급: 공짜 보충이 없으니(기본은 [길드] 상점뿐) 아침 보충 · 처치 드랍을 여기서 연다
+        supply_cache = { branch = "trade", parents = { "lens_tune" }, pos = { 2, 1 }, icon = "stash",
+            levels = { { cost = 40, refill_bonus = 12 }, { cost = 80, refill_bonus = 20 }, { cost = 140, refill_bonus = 28 } } },
+        salvage = { branch = "trade", parents = { "supply_cache" }, pos = { 3, 1 }, icon = "moon",
+            levels = { { cost = 60, supply_drop = 0.08, boss_supply = 15 }, { cost = 120, supply_drop = 0.14, boss_supply = 25 },
+                { cost = 200, supply_drop = 0.2, boss_supply = 35 } } },
+        haggle = { branch = "trade", parents = { "lens_tune" }, pos = { 2, 2 }, icon = "coin",
+            levels = { { cost = 100, ask_mult = 0.99, summon_discount = 4 }, { cost = 150, ask_mult = 0.98, summon_discount = 7 },
+                { cost = 200, ask_mult = 0.97, summon_discount = 10 } } },
+        guild_ledger = { branch = "trade", parents = { "haggle" }, pos = { 3, 2 }, icon = "quest",
+            levels = { { cost = 200, quest_reward_mult = 1.1 }, { cost = 300, quest_reward_mult = 1.2 },
+                { cost = 400, quest_reward_mult = 1.3 } } },
+        rare_finds = { branch = "trade", parents = { "salvage", "guild_ledger" }, pos = { 4, 1 }, icon = "star",
+            levels = { { cost = 400, rare_mult = 1.05 }, { cost = 600, rare_mult = 1.1 } } },
+        -- 진열장 · 공명 회로 (가운데)
+        conduit = { branch = "circuit", parents = { "foundation" }, pos = { 1, 4 }, icon = "grid",
             levels = { { cost = 150 }, { cost = 350 }, { cost = 700 }, { cost = 1400 } } },
-        synergy = { branch = "circuit", parents = { "conduit" }, pos = { 2, 2 }, icon = "gear",
-            levels = { { cost = 480, synergy_mult = 1.1 } } },
-        cooling = { branch = "circuit", parents = { "conduit" }, pos = { 2, 3 }, icon = "hourglass",
-            levels = { { cost = 260, overclock_wear_cut = 0.8 } } },
-        durability = { branch = "circuit", parents = { "cooling" }, pos = { 3, 3 }, icon = "shield",
-            levels = { { cost = 640, wear_mult = 0.9 } } },
-        -- 방벽 · 제련 · 공방주
-        wall = { branch = "forge", parents = { "foundation" }, pos = { 1, 4.5 }, icon = "door",
-            levels = { { cost = 100, max_hp_bonus = 20 }, { cost = 220, max_hp_bonus = 45 },
-                { cost = 400, max_hp_bonus = 75, repair_mult = 1.25 } } },
-        furnace = { branch = "forge", parents = { "wall" }, pos = { 2, 4 }, icon = "flame",
-            levels = { { cost = 200, forge_bonus = 0.03 }, { cost = 420, forge_bonus = 0.06, scrap_mult = 2 },
-                { cost = 760, forge_bonus = 0.10, scrap_mult = 3 } } },
-        hero_drill = { branch = "forge", parents = { "wall" }, pos = { 2, 5 }, icon = "hooded",
-            levels = { { cost = 500, hero_hp = 20, hero_attack = 2, strike_mult = 0.92 } } },
-        vanguard = { branch = "forge", parents = { "hero_drill" }, pos = { 3, 5 }, icon = "horn",
-            levels = { { cost = 1200, hero_attack_mult = 1.08, wall_guard = 0.03 } } },
+        synergy = { branch = "circuit", parents = { "conduit" }, pos = { 2, 3 }, icon = "gear",
+            levels = { { cost = 120, synergy_mult = 1.04 }, { cost = 160, synergy_mult = 1.07 }, { cost = 200, synergy_mult = 1.1 } } },
+        display_income = { branch = "circuit", parents = { "synergy" }, pos = { 3, 3 }, icon = "bell",
+            levels = { { cost = 300, income_mult = 1.03 }, { cost = 450, income_mult = 1.06 }, { cost = 600, income_mult = 1.1 } } },
+        cooling = { branch = "circuit", parents = { "conduit" }, pos = { 2, 5 }, icon = "hourglass",
+            levels = { { cost = 60, overclock_wear_cut = 0.93 }, { cost = 90, overclock_wear_cut = 0.87 },
+                { cost = 110, overclock_wear_cut = 0.8 } } },
+        durability = { branch = "circuit", parents = { "cooling" }, pos = { 3, 5 }, icon = "shield",
+            levels = { { cost = 160, wear_mult = 0.97 }, { cost = 210, wear_mult = 0.94 }, { cost = 270, wear_mult = 0.9 } } },
+        resonance_core = { branch = "circuit", parents = { "display_income", "durability" }, pos = { 4, 4 }, icon = "sun",
+            levels = { { cost = 900, synergy_mult = 1.14, wear_mult = 0.87 }, { cost = 1300, synergy_mult = 1.18, wear_mult = 0.84 } } },
+        -- 방벽 · 제련 · 공방주 (아래)
+        wall = { branch = "forge", parents = { "foundation" }, pos = { 1, 7 }, icon = "door",
+            levels = { { cost = 60, max_hp_bonus = 12 }, { cost = 100, max_hp_bonus = 24 }, { cost = 140, max_hp_bonus = 40 },
+                { cost = 180, max_hp_bonus = 56, repair_mult = 1.1 }, { cost = 240, max_hp_bonus = 75, repair_mult = 1.25 } } },
+        furnace = { branch = "forge", parents = { "wall" }, pos = { 2, 6 }, icon = "flame",
+            levels = { { cost = 120, forge_bonus = 0.02 }, { cost = 200, forge_bonus = 0.04 }, { cost = 280, forge_bonus = 0.06, scrap_mult = 2 },
+                { cost = 360, forge_bonus = 0.08, scrap_mult = 2 }, { cost = 420, forge_bonus = 0.10, scrap_mult = 3 } } },
+        master_forge = { branch = "forge", parents = { "furnace" }, pos = { 3, 6 }, icon = "stone",
+            levels = { { cost = 700, forge_bonus = 0.12, scrap_mult = 3 }, { cost = 1000, forge_bonus = 0.14, scrap_mult = 4 } } },
+        hero_drill = { branch = "forge", parents = { "wall" }, pos = { 2, 8 }, icon = "hooded",
+            levels = { { cost = 120, hero_hp = 8, hero_attack = 1, strike_mult = 0.97 },
+                { cost = 160, hero_hp = 14, hero_attack = 2, strike_mult = 0.95 },
+                { cost = 220, hero_hp = 20, hero_attack = 2, strike_mult = 0.92 } } },
+        night_watch = { branch = "forge", parents = { "hero_drill" }, pos = { 3, 8 }, icon = "moon",
+            levels = { { cost = 150, detect_bonus = 20 }, { cost = 250, detect_bonus = 40 }, { cost = 350, detect_bonus = 60 } } },
+        vanguard = { branch = "forge", parents = { "master_forge", "night_watch" }, pos = { 4, 7 }, icon = "horn",
+            levels = { { cost = 300, hero_attack_mult = 1.03, wall_guard = 0.01 }, { cost = 400, hero_attack_mult = 1.05, wall_guard = 0.02 },
+                { cost = 500, hero_attack_mult = 1.08, wall_guard = 0.03 } } },
+        -- 제련 연장 (열 5 ~ 6)
+        forge_thrift = { branch = "forge", parents = { "master_forge" }, pos = { 5, 6 }, icon = "coin",
+            levels = { { cost = 300, forge_cost_mult = 0.95 }, { cost = 450, forge_cost_mult = 0.9 }, { cost = 600, forge_cost_mult = 0.85 } } },
+        forge_ward = { branch = "forge", parents = { "forge_thrift" }, pos = { 6, 6 }, icon = "shield",
+            levels = { { cost = 500, destroy_cut = 0.8 }, { cost = 800, destroy_cut = 0.6 }, { cost = 1100, destroy_cut = 0.4 } } },
+        -- 공방주 연장 (열 5 ~ 6)
+        hero_armor = { branch = "forge", parents = { "night_watch" }, pos = { 5, 8 }, icon = "shield",
+            levels = { { cost = 200, hero_defense = 3, hero_hp = 10 }, { cost = 320, hero_defense = 6, hero_hp = 20 },
+                { cost = 480, hero_defense = 10, hero_hp = 30 } } },
+        hero_stride = { branch = "forge", parents = { "hero_armor" }, pos = { 6, 8 }, icon = "door",
+            levels = { { cost = 200, hero_speed = 0.05 }, { cost = 320, hero_speed = 0.1 }, { cost = 480, hero_speed = 0.15 } } },
+        hero_might = { branch = "forge", parents = { "vanguard" }, pos = { 5, 7 }, icon = "hammer",
+            levels = { { cost = 300, hero_attack = 2 }, { cost = 450, hero_attack = 4 }, { cost = 650, hero_attack = 6 } } },
+        legend_smith = { branch = "forge", parents = { "forge_ward", "hero_might" }, pos = { 6, 7 }, icon = "star",
+            levels = { { cost = 1600, hero_attack_mult = 1.1, forge_bonus = 0.15 }, { cost = 2400, hero_attack_mult = 1.14, forge_bonus = 0.17 } } },
     },
 
     legacy = { grid = "conduit", lens = "lens_tune", brush = "lens_tune", furnace = "furnace", wall = "wall" },

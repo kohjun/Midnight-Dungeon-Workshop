@@ -1,6 +1,6 @@
 -- states/RunState.lua
 -- 심야 던전 공방 인게임 상태: Workshop(규칙)·뷰·입력·연출·창(ui/RunOverlays)을 생성하고 LÖVE 콜백을 연결한다.
--- 게임 모달(길드 상점·공방 개조·암시장)과 시스템 메뉴([설정] 버튼 / ESC)는 RunOverlays 가 관리한다.
+-- 게임 모달(길드 창 · 핀 게시판 · 설계도 창 · 길드 상점)과 시스템 메뉴([설정] 버튼 / ESC)는 RunOverlays 가 관리한다.
 -- 시스템 메뉴가 열려 있는 동안 게임은 일시 정지된다. 밤 전투는 환경 설정의 배속(1.0x / 1.5x)으로 진행한다.
 -- 승패(클리어·파산·붕괴)가 정해지면 잠시 연출 후 장인 명성(RP)을 정산하고 GameOverState 로 전환한다.
 -- 시스템 메뉴의 [처음부터 다시하기] / [타이틀로 돌아가기]도 런을 "abandoned" 로 정산한 뒤 전환한다.
@@ -257,7 +257,8 @@ function RunState:draw()
         self._hover:draw()
     end
     self._overlays:draw()
-    self._hud:draw_overlay(overlay_open)
+    local tutorial_card = not overlay_open and self._tutorial_view:is_visible() and self._tutorial_view:banner_rect() or nil
+    self._hud:draw_overlay(tutorial_card)        -- 가운데 알림 카드 (모달 위, 튜토리얼 안내 카드는 피한다)
     if not overlay_open then
         self._tutorial_view:draw(input, time)     -- 스포트라이트 암막 + 안내 띠 (토스트보다 위, 모달이 열리면 숨김)
     end

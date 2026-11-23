@@ -104,9 +104,9 @@ local function check_tooltips(shots)
     local _, hero = require("ui.HeroText").tooltip(w)
     local kinds = {}
     for _, line in ipairs(hero) do
-        kinds[line[3] or "?"] = true
+        kinds[line.section or line[3] or "?"] = true
     end
-    check(kinds.stats and kinds.gear and kinds.skills and kinds.hint and not kinds["?"], "the hero tooltip is split into stats / gear / skills / hint")
+    check(kinds.stats and kinds.gear and not kinds.skills and not kinds["?"], "the hero tooltip is split into stat chips / gear (no skills)")
     K.render("smoke_readability_tooltip.png", shots, function()
         Tooltip.draw(sword, w:grid_stats().stats[sword], 400, 120, w)
     end)
@@ -115,8 +115,9 @@ end
 
 local function check_tutorial()
     local RichText, TUTORIAL, LAYOUT, I18n = require("ui.RichText"), require("data.tutorial"), require("data.layout"), require("systems.I18n")
-    local SIZE, banners = require("data.ui").font_size, LAYOUT.tutorial_banners
-    local width = banners.day[1].w - 92 - banners.skip_w * 2 - 48
+    local banners, TutorialView = LAYOUT.tutorial_banners, require("ui.TutorialView")
+    local width, height = TutorialView.body_box(banners.day[1])
+    local smallest = TutorialView.BODY_SIZES[#TutorialView.BODY_SIZES]
     local shipped = love.filesystem.getInfo("assets/fonts/ui.ttf") ~= nil      -- 시스템 대체 글꼴은 폭이 달라 배포 글꼴에서만 맞춤 검사
     each_language(function(code)
         for _, step in ipairs(TUTORIAL.steps) do
@@ -126,9 +127,11 @@ local function check_tutorial()
             check(text:find("\n", 1, true) ~= nil, code .. ": tutorial step " .. step.id .. " is broken into lines")
             check(keys + goals >= 2 and keys % 2 == 0 and goals % 2 == 0, code .. ": tutorial step " .. step.id .. " marks keys/goals in pairs")
             check(not RichText.plain(text):find("[%^`]"), code .. ": markers are stripped")
-            local fits = RichText.height(text, SIZE.small, width, banners.line_height) <= banners.day[1].h - 12
-                or RichText.height(text, SIZE.tiny, width, banners.line_height) <= banners.day[1].h - 12
-            check(fits or not shipped, code .. ": tutorial step " .. step.id .. " fits the banner (shipped fonts)")
+            local fits = RichText.height(text, 15, width, banners.line_height) <= height          -- 가운데 카드: 15px 이상으로 들어간다
+            check(fits or not shipped, code .. ": tutorial step " .. step.id .. " fits the center card at 15px (shipped fonts)")
+            check(RichText.height(text, smallest, width, banners.line_height) <= height or not shipped,
+                code .. ": tutorial step " .. step.id .. " fits the card at the smallest size")
+            check(I18n.t("tutorial.titles." .. step.id) ~= "tutorial.titles." .. step.id, code .. ": tutorial step " .. step.id .. " has a title")
         end
     end)
 end
@@ -138,16 +141,19 @@ local function check_narrow_lines()
     if love.filesystem.getInfo("assets/fonts/ui.ttf") == nil then        -- 시스템 대체 글꼴은 폭이 달라 배포 글꼴에서만 검사
         return
     end
-    local keys = { "bench.furnace_hint", "bench.furnace_rules_1", "bench.furnace_rules_2", "bench.forge_rule" }
+    local keys = { "bench.furnace_drop", "bench.forge_reset" }            -- 간결해진 용광로 안내판 (그래프 · 범례 · 심볼 칩)
     each_language(function(code)
         for _, key in ipairs(keys) do
             local text = I18n.t(key)
-            check(Draw.font(11):getWidth(text) <= DAY.furnace_info.w, code .. ": " .. key .. " fits the furnace panel")
+            check(Draw.font(12):getWidth(text) <= DAY.furnace_info.w - 18, code .. ": " .. key .. " fits the furnace panel")
         end
-        local chances = I18n.t("bench.furnace_chances", { chances = "100·88·76·64·52·40·30·22·14·8" })
-        check(Draw.font(11):getWidth(chances) <= DAY.furnace_info.w, code .. ": furnace odds line fits")
-        local date = require("ui.CalendarText").span(120, 120)
-        check(Draw.font({ role = "ui", size = 13 }):getWidth(date) <= require("data.layout").hud.badge.w - 20, code .. ": HUD date fits")
+        local legend = 0
+        for _, key in ipairs({ "success", "keep", "down", "destroy" }) do
+            legend = legend + 18 + Draw.font(13):getWidth(I18n.t("bench.furnace_legend_" .. key))
+        end
+        check(legend <= DAY.furnace_info.w + 6, code .. ": furnace legend fits on one line")
+        local date = string.format("%d / %d", 120, 120)          -- 상단 HUD 달력 칩: 숫자만
+        check(Draw.font({ role = "ui", size = 13 }):getWidth(date) <= require("data.layout").hud.badge.w - 40, code .. ": HUD date fits")
     end)
 end
 

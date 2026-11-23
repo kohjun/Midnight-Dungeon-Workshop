@@ -6,16 +6,16 @@
 --      → [보관함으로] → 보관함 → 진열장 끌어 놓기 → [다음](길드·의뢰·연마석) → Space 밤 → Tab 배속 → 몬스터 툴팁 → 과부하 → 완료
 --      → tutorial_done 저장 → ESC 시스템 메뉴 → [타이틀로 돌아가기]
 --   A2. 튜토리얼을 마친 뒤 [시작하기] → 양피지 계약서 펼침([튜토리얼 다시 보기] 꺼짐) → 잠긴 악몽 카드 → ESC 뒤로
---      → 다시 [시작하기] → 빈 서명으로 견습 카드 거부 → 이름 입력 → F4·클릭으로 [튜토리얼 다시 보기] 켜기 → 견습 카드
+--      → 다시 [시작하기] → (서명란 없음) F6·클릭으로 [튜토리얼 다시 보기] 켜기 → 견습 카드
 --      → wax_seal 전환(입력 잠금) → 인트로 건너뛰기 → 튜토리얼이 다시 켜진 런 → [건너뛰기] → 타이틀
 --   C. 브로커 고정 시드 본편: 보관함·진열장이 함께 보이는 낮 화면 → 손님(모험가 프로필) → UV 홀드 → 매입 → 보관함 → 세척
 --      → [길드] 창 정화수 구매 → 진열장 배치 → 시너지 미리보기·툴팁 → 용광로(4, +1 골드 제련) → 밤 화면 → 과부하 → 다음 날
 --   E. [공방 개조] 모달 → 진열장 확장 구매 → 닫기
---   F. 암시장 제안 → [의뢰] 배지 → [의뢰] 창(게임 정지) → [수락] → 봉인 상자 개봉 → 닫기 → [길드] 창 연마석 구매
+--   F. 새 의뢰 후보 → [의뢰] 배지 → 핀 게시판 → 길드 창 의뢰 탭 [수락] → 닫기 → [길드] 창 연마석 구매
 --   G. 5일차 상납 성공 → 길드 보급 상점 → 주문서 구매 → [다음 날 시작]
 --   H. 10일차 상납 미달 → 파산 → 결과 화면 RP 정산 → [영구 능력치 강화] 구매 → 같은 시드 재도전
 --   I. 시스템 메뉴·환경 설정·언어 전환·밤 배속 (tools/SmokeMenuScenario.lua)
---   D. 계약서 서명 경로: 브로커 카드 → [계약 서명] 도장 → 본게임 → 결과 → 타이틀
+--   D. 계약서 → 브로커 카드 → 밀랍 인장 → 본게임(이름 없이 "사장님" · "당신") → 결과 → 타이틀
 --   J. 유물 도감(타이틀·상단 바) · 골드 업적 · 승리 → 엔딩 연출(상권 독점) → 결과 (tools/SmokeEndScenario.lua)
 --   마지막: 오디오 재생 기록 · 번역 키 누락 없음 확인
 
@@ -43,7 +43,7 @@ SmokeScenario.WATCHED_EVENTS = {
     "appraisal:item_bought", "appraisal:cleaned", "inventory:item_moved", "ui:tool_changed",
     "forge:started", "forge:resolved", "phase:night_started", "phase:day_started",
     "combat:overclock_changed", "combat:fired", "tutorial:step_changed", "tutorial:completed",
-    "upgrades:purchased", "blackmarket:box_opened", "phase:shop_opened", "shop:purchased", "meta:upgraded",
+    "upgrades:purchased", "phase:shop_opened", "shop:purchased", "meta:upgraded",
     "run:started", "run:ended", "settings:changed", "i18n:language_changed", "quest:accepted", "economy:stones_changed",
     "dawn:summary_opened", "dawn:tallied",
 }
@@ -149,10 +149,7 @@ function SmokeScenario.build(ctx)
         return title():get_phase() == "menu"
     end))
     add(S.menu_item("start"), S.expect_state("DifficultyState"), S.wait_seconds(1.0), S.hover_card(2), S.cursor("hover"))
-    add(S.difficulty_card(1), S.wait(10), S.check("an empty signature refuses the contract", function()
-        return StateManager.current_name() == "DifficultyState" and title():get_chosen() == nil
-    end), S.shot("contract_unsigned"))
-    add(S.type_text("견습생"), S.wait(5), S.press("f6"), S.wait(3), S.check("F6 turns [Replay tutorial] on", function()
+    add(S.press("f6"), S.wait(3), S.check("F6 turns [Replay tutorial] on (no signature line to fill)", function()
         return title():is_replay_on()
     end), S.click_rect(LAYOUT.difficulty.replay, "click [Replay tutorial] off"), S.wait(3), S.check("click turns it off", function()
         return not title():is_replay_on()
@@ -168,7 +165,7 @@ function SmokeScenario.build(ctx)
     add(S.expect_state("IntroState"), S.wait_seconds(0.5), S.press("escape"), S.expect_state("RunState"))
     add(S.expect_tutorial("hud_status"), S.check("[Replay tutorial] restarts the tutorial on the signed run", function()
         local w = workshop()
-        return w.difficulty_id == "apprentice" and w.tutorial:is_active() and w.owner_name == "견습생"
+        return w.difficulty_id == "apprentice" and w.tutorial:is_active()
     end), S.wait(5), S.click_at("tutorial: [Skip]", function() return StateManager.current():get_tutorial_view():skip_rect() end),
         S.expect_event("tutorial:completed"))
     add(S.check("[Skip] ends the replay and tutorial_done stays saved", function()
@@ -180,7 +177,7 @@ function SmokeScenario.build(ctx)
     add(SmokeDayNightScenario.build(S, ctx, { seed = SEED, night_timeout = NIGHT_TIMEOUT_SECONDS,
         first_shot_timeout = FIRST_SHOT_TIMEOUT_SECONDS }))
 
-    -- E. 공방 개조 트리 · F. 길드 창 의뢰 탭(암시장 · 봉인 상자) · 상점 탭 (tools/SmokeGuildScenario.lua)
+    -- E. 공방 개조 트리 · F. 길드 창 의뢰 탭(후보 수락) · 상점 탭 (tools/SmokeGuildScenario.lua)
     add(require("tools.SmokeGuildScenario").build(S, workshop))
 
     -- 테스트가 날짜를 건너뛰면 아침 자동 오픈(ui/MorningGuild)이 새 아침으로 여기지 않게 한다
@@ -221,23 +218,16 @@ function SmokeScenario.build(ctx)
     -- I. 시스템 메뉴 · 환경 설정 · 언어 전환 · 밤 배속 (끝나면 타이틀, 한국어·기본 설정으로 복귀)
     add(SmokeMenuScenario.build(S, ctx))
 
-    -- D. 계약서 서명 경로: 빈 이름 거부 → 이름 입력(백스페이스 포함) → 도장 → 본게임에서 이름 사용
-    --    (튜토리얼은 이미 끝났으므로 꺼져 있어야 한다)
-    add(S.menu_item("start"), S.expect_state("DifficultyState"), S.wait_seconds(1.0), S.check("signature is prefilled with the saved name",
-        function() return title():get_name_text() == "견습생" end))
-    add(S.press("backspace"), S.press("backspace"), S.press("backspace"), S.press("backspace"), S.wait(5))
-    add(S.difficulty_card(2), S.wait(10), S.check("an erased signature refuses the contract", function()
-        return StateManager.current_name() == "DifficultyState" and title():get_chosen() == nil
-    end))
-    add(S.type_text("모험왕X"), S.press("backspace"), S.wait(10), S.shot("contract_name"))
+    -- D. 계약서 → 브로커 카드 → 밀랍 인장 → 본게임 (이름을 쓰지 않는다 — 문구는 "사장님" · "당신", 튜토리얼은 꺼져 있다)
+    add(S.menu_item("start"), S.expect_state("DifficultyState"), S.wait_seconds(1.0), S.shot("contract_name"))
     add(S.difficulty_card(2), S.wait_seconds(0.25), S.shot("contract_signed"))
     add(S.expect_state("IntroState"), S.press("escape"))
-    add(S.expect_state("RunState"), S.check("signed broker run uses the typed name", function()
+    add(S.expect_state("RunState"), S.check("the broker run calls the player without a name", function()
         local w = workshop()
-        local Progress = require("systems.Progress")
-        return w.difficulty_id == "broker" and w.tutorial == nil and w.owner_name == "모험왕"
-            and Progress.player_name() == "모험왕"
-    end), S.button("new_customer"), S.wait(15), S.shot("broker_hud"))
+        local I18n = require("systems.I18n")
+        return w.difficulty_id == "broker" and w.tutorial == nil and w:address() == I18n.t("story.address")
+            and not w:address():find(w.owner_name, 1, true)
+    end), S.button("summon"), S.wait(15), S.shot("broker_hud"))
     add(S.call("force a defeat (wall destroyed)", function()
         workshop():damage_hp(9999, "smoke")
     end), S.expect_state("GameOverState", 10), S.wait(30), S.shot("gameover_named"))

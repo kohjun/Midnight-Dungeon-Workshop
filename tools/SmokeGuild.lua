@@ -6,8 +6,8 @@
 --           · 길드 상점 하루 daily_limit(1)개 → 아침 초기화
 --   용광로 +10 비용: +1 골드만 / +2 부터 골드 + 연마석 (부족하면 시작 불가 · 사유 키) · 시작할 때 비용 차감
 --   길드 의뢰 게시판은 tools/SmokeQuests
---   암시장 제안: [의뢰] 배지 수(길드 + 암시장) · 거절 시 상인 떠남 · 미수락 밤에 사라짐
---   UI: [길드] 창 연마석 구매 클릭 · [의뢰] 창 수락 클릭 · 손님 카운터 모험가 프로필 · 모험가 초상 6종(원화 또는 두건 폴백)
+--   UI: [길드] 창 연마석 구매 클릭 · 핀 게시판 [납품] → 납품 선택 상자(후보 2개 · ESC 는 상자만 닫음 · 고른 유물이 넘어감)
+--       · 손님 카운터 모험가 프로필 · 모험가 초상 6종(원화 또는 두건 폴백)
 --       · HUD 연마석 · 배지 오프스크린 렌더
 
 local SmokeGuild = {}
@@ -137,7 +137,7 @@ local function check_stones_and_forge()
     w:destroy()
 end
 
-local function check_ui()
+local function check_ui(shots)
     local Viewport = require("core.Viewport")
     local Item = require("entities.Item")
     local GuildModalView = require("ui.GuildModalView")
@@ -156,18 +156,41 @@ local function check_ui()
     for i, id in ipairs(require("data.shop").day_offers) do
         index = id == "tempering_stone" and i or index
     end
-    local r = GuildShopTab.buy_rect(index)
+    local slot = GuildShopTab.slot_rect(index)
+    guild:mousepressed(slot.x + slot.w / 2, slot.y + slot.h / 2)
+    local r = GuildShopTab.buy_rect()
     guild:mousepressed(r.x + r.w / 2, r.y + r.h / 2)
-    check(w.tempering_stones == 1, "the guild shop tab sells tempering stones")
+    check(w.tempering_stones == 1, "the guild shop tab sells tempering stones (pick the shelf slot, then [Buy])")
     guild:draw()
-    w.quests:post("expose_fraud", 3)
-    w.black_market:start_event("mystery_boxes")
-    local quests = GuildModalView.open(w, "quests")
+    local ItemFactory = require("systems.ItemFactory")         -- 단조 납품: [납품] → 선택 상자에서 고른 유물이 넘어간다
+    w.quests:post("forge_delivery", 3)
+    w.day = 3
+    check(w.quests:accept(#w.quests.offers), "accept the forged delivery")
+    local cheap, dear = ItemFactory.make_ready("storm_rod", "legendary", 4), ItemFactory.make_ready("frost_crossbow", "legendary", 5)
+    w.inventory:place(cheap, "storage", 1)
+    w.inventory:place(dear, "storage", 2)
+    local quests = require("ui.AcceptedQuestBoardView").open(w)
     quests:update(1, 0, 0)
-    r = quests:tab_view():box_rect(2)
-    check(quests:tab_view():market_rect() ~= nil, "the black market offer has its own row in the request tab")
+    local tab = quests
+    r = tab:button_rect(1)
     quests:mousepressed(r.x + r.w / 2, r.y + r.h / 2)
-    check(w.black_market.accepted, "[Accept] on the black market row accepts the offer")
+    check(tab.picker ~= nil and #tab.picker.entries == 2, "[Deliver] opens the picker with both matching relics")
+    love.graphics.clear(0.1, 0.08, 0.08, 1)
+    quests:draw()
+    if shots then                                            -- 납품 선택 상자 견본
+        love.graphics.setCanvas()
+        canvas:newImageData():encode("png", "smoke_delivery_picker.png")
+        love.graphics.setCanvas({ canvas, stencil = true })
+    end
+    quests:keypressed("escape")
+    quests:update(0.1, 0, 0)
+    check(tab.picker == nil and not quests.closed, "ESC closes only the picker (the pin board stays)")
+    quests:mousepressed(r.x + r.w / 2, r.y + r.h / 2)
+    local index = tab.picker.entries[1].item == dear and 1 or 2
+    local slot = tab.picker:slot_rect(index)
+    quests:mousepressed(slot.x + slot.w / 2, slot.y + slot.h / 2)
+    check(w.inventory:locate(dear) == nil and w.inventory:locate(cheap) ~= nil and w.quests.board[1].state == "done",
+        "the relic the player clicked is delivered (not the cheapest)")
     quests:update(0.1, 0, 0)
     quests:draw()
     local item = Item("cursed_dagger", { grade = "rare", claimed_grade = "legendary", adventurer = "kain", ask_mult = 0.95 })
@@ -235,9 +258,9 @@ function SmokeGuild.run(log, shots)
     require("core.RNG").set_seed(4242)
     check_adventurers()
     check_stones_and_forge()
-    check_ui()
+    check_ui(shots)
     log("guild ok (6 adventurers & traits, stones: elite/normal drop rates, nightly cap, boss & mid-boss rewards past the cap, "
-        .. "shop daily limit, forge costs, market accept/decline, "
+        .. "shop daily limit, forge costs, delivery picker, "
         .. "[Guild]/[Quests] windows, counter profile, HUD badge)")
 end
 

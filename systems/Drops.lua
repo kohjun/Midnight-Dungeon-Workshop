@@ -1,5 +1,6 @@
 -- systems/Drops.lua
--- 전투 자원 드랍: 일반 몬스터 처치 시 확률적으로 UV 배터리 또는 정화수, 보스는 둘 다 확정.
+-- 전투 자원 드랍: 일반 몬스터 처치 시 확률적으로 UV 배터리 또는 정화수, 보스는 둘 다 확정 — 기본 0, 공방 개조 전리품 수습
+--   (supply_drop · boss_supply)이 연다.
 -- 연마석: 일반 몬스터 낮은 확률 · 엘리트(elite = true) 높은 확률 · 보스 확정 (data/balance.lua 의 stones).
 --   무작위 드랍은 한 밤에 stones.night_cap 개까지 (보스·중간 보스 확정분은 따로).
 -- 중간 보스: 연마석 · 보너스 골드 확정 (data/waves.lua 의 midboss.reward, 골드는 달마다 증가) → "combat:midboss_slain".
@@ -56,6 +57,12 @@ function Drops:_midboss_reward(payload)
     EventBus.emit("combat:midboss_slain", { monster = payload.monster, gold = gold, stones = reward.stones, x = payload.x, y = payload.y })
 end
 
+-- 처치 드랍 확률 · 보스 보충량 (기본값 + 공방 개조 전리품 수습)
+function Drops.supply_odds(workshop)
+    local settings, up = BALANCE.supplies, workshop.upgrades
+    return math.max(settings.drop_chance, up:stat("supply_drop", 0)), math.max(settings.boss_drop, up:stat("boss_supply", 0))
+end
+
 function Drops:_on_kill(payload)
     local settings = BALANCE.supplies
     local supplies = self._workshop.supplies
@@ -64,13 +71,16 @@ function Drops:_on_kill(payload)
         self:_midboss_reward(payload)
     end
     self:_drop_stones(rng, payload)
+    local chance, boss_amount = Drops.supply_odds(self._workshop)
     if payload.monster.spec.boss then
-        supplies:add("uv", settings.boss_drop, "boss")
-        supplies:add("water", settings.boss_drop, "boss")
-        EventBus.emit("supplies:dropped", { kind = "both", amount = settings.boss_drop, x = payload.x, y = payload.y, boss = true })
+        if boss_amount > 0 then
+            supplies:add("uv", boss_amount, "boss")
+            supplies:add("water", boss_amount, "boss")
+            EventBus.emit("supplies:dropped", { kind = "both", amount = boss_amount, x = payload.x, y = payload.y, boss = true })
+        end
         return
     end
-    if rng:chance(settings.drop_chance) then
+    if chance > 0 and rng:chance(chance) then
         local kind = rng:pick(DROP_KINDS)
         supplies:add(kind, settings.drop_amount, "drop")
         EventBus.emit("supplies:dropped", { kind = kind, amount = settings.drop_amount, x = payload.x, y = payload.y })

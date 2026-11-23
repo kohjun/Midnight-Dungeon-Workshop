@@ -105,10 +105,9 @@ function Tooltip.lines(item, stat, workshop)
         add(lines, I18n.t("tooltip.archetype", { name = I18n.t("archetypes." .. item.proto.archetype) }), archetype.color, nil, "head")
     end
     combat_lines(lines, item, stat)
-    local skills = {}
-    for _, line in ipairs(item:is_armor() and HeroText.armor_lines(item) or {}) do
-        if line.section == "effects" then                -- 갑옷의 E 스킬 줄은 설명 뒤 효과 영역으로
-            skills[#skills + 1] = line
+    for _, line in ipairs(item:is_armor() and HeroText.armor_lines(item) or {}) do    -- 방어구: 체력 · 방어 · 이속 심볼 칩
+        if line.chips ~= nil then
+            lines[#lines + 1] = line
         else
             add(lines, line.text, line.color, nil, "stats")
         end
@@ -132,9 +131,6 @@ function Tooltip.lines(item, stat, workshop)
     end
     price_line(lines, item, stat, workshop)
     add(lines, I18n.item_description(item), C.text_dim, nil, "effects")
-    for _, line in ipairs(skills) do
-        add(lines, line.text, line.color, nil, "effects")
-    end
     if stat ~= nil then
         for _, bonus in ipairs(stat.bonuses) do
             add(lines, I18n.t("tooltip.bonus", { text = bonus }), C.link_boost, nil, "effects")

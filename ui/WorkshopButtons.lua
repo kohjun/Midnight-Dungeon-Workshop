@@ -21,7 +21,7 @@ local WorkshopButtons = {}
 
 -- 낮에만 보이는 버튼
 local DAY_ONLY = {
-    new_customer = true, summon = true, buy = true, dismiss = true, sell = true, stash = true, uv = true, brush = true,
+    summon = true, buy = true, dismiss = true, sell = true, stash = true, uv = true, brush = true,
     forge = true, scroll = true,
 }
 
@@ -77,11 +77,6 @@ local function build_blocks(w)
         return appraisal:bench_item()
     end
     local blocks = {}
-    function blocks.new_customer()
-        if not w:is_day() then return "disabled.day_only" end
-        if w.customers_left <= 0 then return "disabled.no_free_customers" end
-        if not w:allows("new_customer") then return "disabled.finish_customer" end
-    end
     function blocks.summon()
         if not w:is_day() then return "disabled.day_only" end
         if not w:allows("new_customer") then return "disabled.finish_customer" end
@@ -154,11 +149,9 @@ function WorkshopButtons.build(input, w)
     end
 
     local specs = {
-        { "new_customer", label("buttons.new_customer", function() return { count = math.max(0, w.customers_left) } end),
-            gated(blocks.new_customer, { icon = "bell", style = "accent", visible = counter("empty"),
-                on_click = function() appraisal:new_customer() end }) },
-        { "summon", label("buttons.summon", function() return { cost = appraisal:summon_cost() } end),
-            gated(blocks.summon, { icon = "horn", visible = counter("empty"), on_click = function() appraisal:summon_customer() end }) },
+        { "summon", label("buttons.summon", function() return { cost = appraisal:summon_cost() } end),     -- 유료 손님 호출 (무료 손님 없음)
+            gated(blocks.summon, { icon = "bell", style = "accent", key_hint = HINTS.summon, visible = counter("empty"),
+                on_click = function() appraisal:summon_customer() end }) },
         { "buy", function()
             local item = appraisal:bench_item()
             if item == nil or item.owned then

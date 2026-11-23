@@ -2,6 +2,7 @@
 -- 계절 배지 (어려움·악몽 — 사계절 계약): 어두운 알약 + 계절 색 테두리 + 코드로 그린 계절 표식(새싹 · 해 · 단풍 · 눈송이) + 이름.
 -- HUD 날짜 카드(ui/HudStatus) · 새벽 정산창(ui/DawnSummary)이 쓴다. 색은 data/calendar.lua.
 --   SeasonBadge.width(season, spec) · SeasonBadge.draw(season, x, y, h, alpha, spec) → 그린 너비 (x = 왼쪽 끝)
+--   SeasonBadge.mark_only(season, cx, cy, r) · rift_only(level, cx, cy, r, time) — 글자 없는 표식만 (상단 HUD 칩)
 -- '스승의 흔적'(계절 대신 포탈 간섭 1~6단계, data/master_trace.lua 의 interference)은 간섭 배지:
 --   균열이 가로지르는 보라 포탈 표식 — 단계가 오를수록 빛번짐·맥동이 세지고 테두리가 밝아진다 + "간섭 N"
 --   SeasonBadge.interference_width(level, spec) · SeasonBadge.draw_interference(level, x, y, h, alpha, spec, time) → 그린 너비
@@ -59,6 +60,15 @@ local function mark(season, cx, cy, r, color, alpha)
     end
 end
 
+-- 글자 없이 계절 표식만 (먹 원판 위)
+function SeasonBadge.mark_only(season, cx, cy, r)
+    Draw.set_color(INK)
+    LG.circle("fill", cx, cy, r + 2, 16)
+    Draw.set_color(FILL)
+    LG.circle("fill", cx, cy, r + 0.5, 16)
+    mark(season, cx, cy, r * 0.72, Calendar.season_color(season), 1)
+end
+
 function SeasonBadge.width(season, spec)
     return Draw.font(spec or "label"):getWidth(CalendarText.season_name(season)) + PAD * 2 + MARK + 3
 end
@@ -97,6 +107,12 @@ local function rift(cx, cy, r, color, alpha, ratio, time)
     Draw.set_color(CRACK, alpha * (0.55 + 0.45 * ratio))
     LG.setLineWidth(1)
     LG.line(cx + r * 0.2, cy - r * 1.05, cx - r * 0.18, cy - r * 0.25, cx + r * 0.22, cy + r * 0.2, cx - r * 0.12, cy + r * 1.05)
+end
+
+-- 글자 없이 포탈 간섭 표식만 (단계가 오를수록 진하게)
+function SeasonBadge.rift_only(level, cx, cy, r, time)
+    local ratio = math.max(0, math.min(1, level / TRACE.interference.months))
+    rift(cx, cy, r * 0.75, TRACE.interference.color, 1, ratio, time or 0)
 end
 
 local function interference_text(level)

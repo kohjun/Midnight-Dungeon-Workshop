@@ -47,7 +47,13 @@ function Forge:cost(item)
     if spec == nil then
         return nil
     end
-    return spec.gold, spec.stones
+    local mult = self._workshop.upgrades:stat("forge_cost_mult", 1)        -- 공방 개조: 숙련 제련 비용 절감
+    return math.floor(spec.gold * mult + 0.5), spec.stones
+end
+
+-- 파괴 확률 배율 (공방 개조: 보호 부적 — 줄어든 몫은 하락으로)
+function Forge:destroy_cut()
+    return self._workshop.upgrades:stat("destroy_cut", 1)
 end
 
 -- 연마석을 쓰는 +2 이상 = 위험 강화 (가열 연출)
@@ -116,7 +122,7 @@ function Forge:odds(item)
     if spec.fail == "keep" then
         odds.keep = fail
     elseif spec.fail == "risk" then
-        odds.destroy = fail * spec.destroy
+        odds.destroy = fail * spec.destroy * self:destroy_cut()
         odds.down = fail - odds.destroy
     else
         odds.down = fail
@@ -188,7 +194,7 @@ function Forge:_outcome(forging)
     local spec = FORGE.levels[forging.from + 1]
     if spec.fail == "keep" then
         return "keep"
-    elseif spec.fail == "risk" and rng:random() < spec.destroy then
+    elseif spec.fail == "risk" and rng:random() < spec.destroy * self:destroy_cut() then
         return "destroyed"
     end
     return "down"

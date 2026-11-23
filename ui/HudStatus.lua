@@ -1,19 +1,19 @@
 -- ui/HudStatus.lua
--- 상단 HUD 왼쪽 상태 카드 4장 (좌표 data/layout.lua 의 hud, ui/Hud 가 부른다). 규칙 계산 없음.
---   badge  : 날짜·페이즈 배지 — "M개월 D일" + (현재/목표일) / 낮 정비(호박색) · 밤 방어(보라) · 소탕 시간(붉은색) + 남은 손님·시간
---            + 오른쪽 아래 계절 배지(사계절 계약, ui/SeasonBadge) · 포탈 간섭 배지('스승의 흔적', 1~6단계) 또는 난이도 단계 글자,
---            밤 과부하 중에는 깜빡이는 "과부하!"
---   ward   : 방벽 내구도 — icon_ward + 석조 체력 게이지(10칸 눈금) + 현재/최대, 피격 시 붉은 테두리
---   tribute: 결계 유지비 카드 — "D-N · 금액 G" 압축 표기, 보유 골드가 모자라면 붉게 맥동하는 테두리
---   purse  : 보유 재화 — icon_gold + 골드, icon_stone + 연마석 (획득 시 튀어 오름)
--- 아이콘 원화(data/art.lua 의 ui_props)가 없으면 ui/Icons 도형으로 그린다.
+-- 상단 HUD 왼쪽 상태 칩 (좌표 data/layout.lua 의 hud, ui/Hud 가 부른다) — 글자 라벨 없이 칠한 원화 아이콘 + 숫자.
+-- 아이콘은 메뉴 버튼(길드 · 의뢰 · 도감 · 공방 개조)과 같은 결의 원화(icon_calendar · icon_ward · icon_tribute · icon_gold ·
+-- icon_stone — data/art.lua 의 ui_props, 달력 · 결계 유지비는 tools/generate_hud_icons.py)이고, 파일이 없으면 코드 심볼(ui/HudSymbols).
+-- 정식 이름 · 뜻 · 안내는 칩에 포인터를 올리면 뜨는 호버 툴팁(ui/HoverTooltip, 로케일 hover.*)이 맡는다. 규칙 계산 없음.
+--   badge   : 상단 정중앙 시계 — [달력] 27 / 60 · [해/달] 낮 · 밤을 한 줄에 크게 (낮 호박색 / 밤 보라 / 소탕 중 붉은 칩). 일수만
+--             쓴다 — 계절 · 포탈 간섭 · 손님 호출 비용 · 새벽 타이머는 HUD 에 없다 (새벽 정산창 · 토스트 · 손님 호출 버튼 · 새벽 막대)
+--   ward    : [방패] 100% + 오른쪽 석조 게이지 한 줄 (피격 시 붉은 테두리)
+--   tribute : [밀랍 인장] D-8 + 오른쪽 금액 한 줄 (보유 골드가 모자라면 붉게 맥동) · 계약 안에 남은 징수가 없으면 초록 체크
+--   purse   : [금화] 골드 · [숫돌] 연마석 (획득 시 튀어 오름, 새벽 정산 카운트업 반짝임)
+-- UV 배터리 · 정화수는 HUD 가 아니라 작업대 도구 선반의 타일 게이지(ui/WorkbenchView)에 보인다.
 
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
-local Icons = require("ui.Icons")
 local Lettering = require("ui.Lettering")
-local CalendarText = require("ui.CalendarText")
-local SeasonBadge = require("ui.SeasonBadge")
+local HudSymbols = require("ui.HudSymbols")
 local SpriteBank = require("ui.SpriteBank")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
@@ -32,10 +32,26 @@ local TONES = {
     night = { fill = { 0.18, 0.08, 0.24 }, edge = { 0.74, 0.44, 0.96 }, text = { 0.88, 0.74, 1.0 } },
     overtime = { fill = { 0.28, 0.06, 0.09 }, edge = C.danger, text = { 1.0, 0.66, 0.60 } },
 }
-local FIT_SMALL = { "label", { role = "ui", size = 12 }, { role = "ui", size = 11 } }
-local FIT_MAIN = { "button", "button_small", { role = "ui", size = 12 } }
+-- 숫자 글꼴: 칸에 맞는 가장 큰 크기
+HudStatus.FIT_NUM = { "value_small", { role = "ui", size = 15 }, { role = "ui", size = 14 }, { role = "ui", size = 13 } }
+local FIT_NUM = HudStatus.FIT_NUM
+local FIT_SUB = { "label", { role = "ui", size = 12 }, { role = "ui", size = 11 } }
+local SYMBOL = 26              -- 칩 왼쪽 심볼 크기
+local ART_SCALE = 1.32         -- 원화 아이콘은 코드 심볼보다 조금 크게 (여백 · 먹선 몫)
+-- 코드 심볼 → 원화 아이콘
+local ART = { calendar = "icon_calendar", ward = "icon_ward", seal = "icon_tribute", coin = "icon_gold", whetstone = "icon_stone" }
 
--- 카드 바탕: 먹 외곽선 + 어두운 바탕 + 황동 안쪽 선 (border = 경고 색 테두리)
+-- 원화가 있으면 원화, 없으면 코드 심볼
+local function symbol(name, cx, cy, size, time)
+    local image = ART[name] and SpriteBank.image(ART[name])
+    if image ~= nil then
+        SpriteBank.draw_fit(image, cx, cy, size * ART_SCALE)
+    else
+        HudSymbols.draw(name, cx, cy, size, time)
+    end
+end
+
+-- 칩 바탕: 먹 외곽선 + 어두운 바탕 + 황동 안쪽 선 (border = 경고 색 테두리)
 local function card(r, fill, border, border_alpha)
     LG.setColor(0, 0, 0, 0.4)
     LG.rectangle("fill", r.x + 1, r.y + 3, r.w, r.h, 7, 7)
@@ -50,88 +66,74 @@ local function card(r, fill, border, border_alpha)
     LG.rectangle("line", r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3, 5, 5)
 end
 
-local function icon(sprite, fallback, cx, cy, size, color)
-    local image = SpriteBank.image(sprite)
-    if image ~= nil then
-        SpriteBank.draw_fit(image, cx, cy, size)
-    else
-        Icons.draw(fallback, cx, cy, size * 0.7, color)
-    end
-end
-
 local function fitted(text, x, y, w, align, sizes, color, alpha)
     Draw.label_text(text, x, y, w, align, Draw.fit_size(text, w, sizes), color, alpha)
 end
 
-function HudStatus.badge(workshop, time)
+-- 상단 정중앙 시계: [달력] 일수 / 총 일수 · [해/달] 낮 · 밤 — 한 줄, 칸에 맞는 가장 큰 글자
+local CLOCK_SIZES = { 28, 26, 24, 22, 20 }
+local CLOCK_ICON = 34
+local LETTER = { day = "gold", night = "silver", overtime = "blood" }
+function HudStatus.badge(workshop)
     local r = Z.badge
     local night = workshop.phase == "night"
-    local combat = workshop.combat
-    local overtime = night and combat:in_overtime()
-    local tone = TONES[overtime and "overtime" or (night and "night" or "day")]
-    card(r, tone.fill, tone.edge, 0.85)
-    local x, w = r.x + 10, r.w - 20
-    fitted(CalendarText.full(workshop), x, r.y + 5, w, "left", FIT_MAIN, tone.text)     -- 1줄: "27일 / 60일" (개월 표기 없음)
-    local chip_w = 0                                   -- 2줄 오른쪽: 과부하 깜빡임 · 계절 배지 · 포탈 간섭 배지 · 난이도 단계
-    if night and combat.overclock then
-        chip_w = Draw.font("label"):getWidth(I18n.t("hud.overclock")) + 4
-        if math.sin(time * 12) > -0.3 then
-            Draw.label_text(I18n.t("hud.overclock"), x, r.y + 27, w, "right", "label", C.overclock)
+    local tone_id = night and (workshop.combat:in_overtime() and "overtime" or "night") or "day"
+    local tone = TONES[tone_id]
+    card(r, tone.fill, tone.edge, 0.95)
+    local day_text = string.format("%d / %d", workshop.day, workshop.max_days)
+    local phase_text = I18n.t(night and "hud.night_word" or "hud.day_word")
+    local spec, day_w, phase_w, total
+    for _, size in ipairs(CLOCK_SIZES) do
+        spec = { role = "ui", size = size }
+        local font = Draw.font(spec)
+        day_w, phase_w = font:getWidth(day_text), font:getWidth(phase_text)
+        total = CLOCK_ICON + 8 + day_w + 22 + CLOCK_ICON - 4 + 6 + phase_w
+        if total <= r.w - 20 then
+            break
         end
-    elseif workshop:season() ~= nil then
-        chip_w = SeasonBadge.width(workshop:season()) + 4
-        SeasonBadge.draw(workshop:season(), x + w - chip_w + 4, r.y + 25, 17)
-    elseif workshop:interference() ~= nil then                     -- '스승의 흔적': 계절 대신 포탈 간섭 단계
-        local level = workshop:interference()
-        chip_w = SeasonBadge.interference_width(level) + 4
-        SeasonBadge.draw_interference(level, x + w - chip_w + 4, r.y + 25, 17, 1, nil, time)
-    else
-        local tier = I18n.t("difficulty." .. workshop.difficulty_id .. ".tier")
-        chip_w = Draw.font("label"):getWidth(tier) + 4
-        Draw.label_text(tier, x, r.y + 27, w, "right", "label", C[workshop.rules.tier_color] or C.text_dim)
     end
-    Icons.draw(night and "moon" or "sun", x + 7, r.y + 33, 14, tone.edge)
-    local detail
-    if overtime then
-        detail = I18n.t("hud.badge_overtime", { count = combat:alive_count() })
-    elseif night then
-        detail = I18n.t("hud.badge_seconds", { seconds = math.ceil(combat:time_left()) })
-    else
-        detail = I18n.t("hud.badge_customers", { count = workshop.customers_left })
-    end
-    local line = I18n.t(night and "hud.badge_phase_night" or "hud.badge_phase_day") .. " · " .. detail
-    if Draw.font(FIT_MAIN[#FIT_MAIN]):getWidth(line) > w - 18 - chip_w then
-        line = detail       -- 가장 작은 글자로도 한 줄에 안 들면 페이즈 이름은 해·달 아이콘에 맡기고 내용만 (줄바꿈 방지)
-    end
-    fitted(line, x + 18, r.y + 25, w - 18 - chip_w, "left", FIT_MAIN, overtime and C.danger or C.text)
+    local font = Draw.font(spec)
+    local x, cy = r.x + (r.w - total) / 2, r.y + r.h / 2
+    symbol("calendar", x + CLOCK_ICON / 2, cy, CLOCK_ICON)
+    x = x + CLOCK_ICON + 8
+    Lettering.draw(day_text, x, cy - font:getHeight() / 2, day_w + 4, "left", spec, LETTER[tone_id])
+    x = x + day_w + 11
+    Draw.set_color(tone.edge, 0.45)                         -- 일수 | 낮·밤 사이 칸막이
+    LG.setLineWidth(1)
+    LG.line(x + 0.5, r.y + 10, x + 0.5, r.y + r.h - 10)
+    x = x + 11
+    HudSymbols.draw(night and "moon" or "sun", x + (CLOCK_ICON - 4) / 2, cy, CLOCK_ICON - 4)
+    x = x + CLOCK_ICON - 4 + 6
+    Draw.label_text(phase_text, x, cy - font:getHeight() / 2, phase_w + 4, "left", spec, tone.text)
 end
 
 -- hit: 피격 직후 0~1 (붉은 테두리)
 function HudStatus.ward(workshop, hit)
     local r = Z.ward
     card(r, nil, hit > 0 and C.danger or nil, hit > 0 and hit or nil)
-    icon("icon_ward", "shield", r.x + 19, r.y + r.h / 2, 32, C.text_dim)
-    local x, w = r.x + 38, r.w - 46
+    symbol("ward", r.x + 17, r.y + r.h / 2, SYMBOL + 2)
     local ratio = math.max(0, math.min(1, workshop.hp / workshop.max_hp))
-    Draw.label_text(I18n.t("hud.wall_hp"), x, r.y + 5, w, "left", "label", C.text_dim)
-    Draw.label_text(string.format("%d / %d", math.ceil(workshop.hp), workshop.max_hp), x, r.y + 4, w, "right", "button",
-        ratio > 0.25 and C.text or C.danger)
-    local by, bh = r.y + 27, 12                                -- 석조 게이지: 먹 홈 + 돌 바탕 + 채움 + 10칸 눈금
+    local text = string.format("%d%%", math.ceil(ratio * 100))
+    local spec = Draw.fit_size("100%", 50, FIT_NUM)
+    local font = Draw.font(spec)
+    Draw.label_text(text, r.x + 34, r.y + (r.h - font:getHeight()) / 2, 52, "left", spec, ratio > 0.25 and C.text or C.danger)
+    local x = r.x + 34 + font:getWidth("100%") + 8                 -- 석조 게이지: 퍼센트 오른쪽 한 줄
+    local w, bh = r.x + r.w - 10 - x, 9
+    local by = r.y + (r.h - bh) / 2
     Draw.set_color(INK)
-    LG.rectangle("fill", x - 2, by - 2, w + 4, bh + 4, 4, 4)
+    LG.rectangle("fill", x - 2, by - 2, w + 4, bh + 4, 3, 3)
     Draw.set_color(STONE)
-    LG.rectangle("fill", x, by, w, bh, 3, 3)
-    local fill = ratio > 0.5 and C.good or (ratio > 0.25 and C.accent or C.danger)
+    LG.rectangle("fill", x, by, w, bh, 2, 2)
     if ratio > 0 then
-        Draw.set_color(fill)
-        LG.rectangle("fill", x, by, w * ratio, bh, 3, 3)
+        Draw.set_color(ratio > 0.5 and C.good or (ratio > 0.25 and C.accent or C.danger))
+        LG.rectangle("fill", x, by, w * ratio, bh, 2, 2)
         Draw.set_color({ 1, 1, 1 }, 0.28)
-        LG.rectangle("fill", x + 1, by + 1, w * ratio - 2, 3, 2, 2)
+        LG.rectangle("fill", x + 1, by + 1, w * ratio - 2, 2, 1, 1)
     end
     Draw.set_color(INK, 0.75)
     LG.setLineWidth(1)
-    for i = 1, 9 do
-        local nx = math.floor(x + w * i / 10) + 0.5
+    for i = 1, 4 do
+        local nx = math.floor(x + w * i / 5) + 0.5
         LG.line(nx, by + 1, nx, by + bh - 1)
     end
 end
@@ -141,28 +143,34 @@ function HudStatus.tribute(workshop, time)
     local due, amount = workshop.tribute:next_due(workshop.day)
     local short = due ~= nil and workshop.gold < amount
     card(r, nil, short and C.danger or nil, short and (0.55 + 0.45 * math.sin(time * 5)) or nil)
-    local x, w = r.x + 8, r.w - 16
-    fitted(I18n.t("hud.tribute_label"), x, r.y + 5, w, "left", FIT_SMALL, C.text_dim)
-    local text, color
+    symbol("seal", r.x + 17, r.y + r.h / 2, SYMBOL)
+    local x, w = r.x + 34, r.w - 40
     if due == nil then
-        text, color = I18n.t("hud.tribute_card_none"), C.good
-    elseif due == workshop.day then
-        text, color = I18n.t("hud.tribute_card_today", { amount = amount }), C.danger
-    else
-        text, color = I18n.t("hud.tribute_card", { days = due - workshop.day, amount = amount }), short and C.danger or C.accent
+        HudSymbols.draw("check", x + w / 2, r.y + r.h / 2, 22)
+        return
     end
-    fitted(text, x, r.y + 24, w, "left", FIT_MAIN, color)
+    local days = due - workshop.day
+    local label = days == 0 and "D-Day" or ("D-" .. days)
+    local spec = Draw.fit_size("D-Day", 56, FIT_NUM)
+    local font = Draw.font(spec)
+    local cy = r.y + (r.h - font:getHeight()) / 2
+    Draw.label_text(label, x, cy, font:getWidth(label) + 4, "left", spec, days <= 1 and C.danger or C.accent)
+    local ax = x + font:getWidth(label) + 8                         -- 금액: D-n 오른쪽 한 줄
+    local text = tostring(amount)
+    local amount_spec = Draw.fit_size(text, r.x + r.w - 8 - ax, FIT_NUM)
+    Draw.label_text(text, ax, r.y + (r.h - Draw.font(amount_spec):getHeight()) / 2, r.x + r.w - 6 - ax, "left", amount_spec,
+        short and C.danger or C.gold)
 end
 
--- 재화 하나: 아이콘 + 장식 숫자 (scale = 획득 튀어 오름)
-local function amount(sprite, fallback, color, text, style, cx, cy, scale)
+-- 심볼 + 장식 숫자 한 쌍을 cx 가운데에 (scale = 획득 튀어 오름)
+local function pair(name, text, style, cx, cy, scale, time)
     local font = Draw.font("value_small")
-    local width = 30 + font:getWidth(text)
+    local width = SYMBOL + 4 + font:getWidth(text)
     LG.push()
     LG.translate(cx, cy)
     LG.scale(scale)
-    icon(sprite, fallback, -width / 2 + 13, 0, 28, color)
-    Lettering.draw(text, -width / 2 + 30, -font:getHeight() / 2, width, "left", "value_small", style)
+    symbol(name, -width / 2 + SYMBOL / 2, 0, SYMBOL, time)
+    Lettering.draw(text, -width / 2 + SYMBOL + 4, -font:getHeight() / 2, width, "left", "value_small", style)
     LG.pop()
 end
 
@@ -176,8 +184,10 @@ function HudStatus.purse(workshop, anim, gold, stones, glow)
         LG.rectangle("fill", r.x - 4, r.y - 4, r.w + 8, r.h + 8, 9, 9)
         LG.setBlendMode("alpha")
     end
-    amount("icon_gold", "coin", C.gold, string.format("%d G", gold), "gold", Z.gold.cx, Z.gold.cy, anim.gold + 0.12 * glow)
-    amount("icon_stone", "stone", C.stone, tostring(stones), "ember", Z.stones.cx, Z.stones.cy, anim.stones + 0.12 * glow)
+    pair("coin", tostring(gold), "gold", Z.gold.cx, Z.gold.cy, anim.gold + 0.12 * glow)
+    pair("whetstone", tostring(stones), "ember", Z.stones.cx, Z.stones.cy, anim.stones + 0.12 * glow)
+    Draw.set_color(BRASS, 0.3)
+    LG.line(Z.stones.x + 0.5, r.y + 8, Z.stones.x + 0.5, r.y + r.h - 8)
 end
 
 return HudStatus

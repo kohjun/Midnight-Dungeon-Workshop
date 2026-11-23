@@ -1,11 +1,13 @@
 -- ui/CompendiumEndings.lua
 -- 유물 도감(ui/CompendiumModal) 아래쪽 엔딩 수집 두 줄 (좌표 data/layout.lua 의 compendium, 엔딩 목록 data/endings.lua):
---   첫 줄 "엔딩 수집"    : 일반 계약의 엔딩 3종(base). 본 엔딩은 이름, 아니면 ??? — 조건은 늘 보인다
+--   카드마다 왼쪽 위 상태 칩(획득 = 초록 체크 · 미획득 = 잿빛) + 이름(숨은 결말만 보기 전까지 ???) + 조건 한두 줄.
+--   첫 줄 "엔딩 수집"    : 일반 계약의 엔딩 3종(base). 이름 · 조건은 늘 보인다
 --                          ({hp} · {cursed} · {share} · {level} · {mult} 는 systems/Endings.condition_vars).
 --                          인게임 일반 계약이면 상권 독점 카드 위에 이번 계약의 기준 한 줄 (systems/Endings.status — 마스터 장인 할인)
 --   둘째 줄 "스승의 흔적" : 캠페인 엔딩 2종(campaign) + 진엔딩 훈장 칸 (보라 · 은 테두리). 숨은 결말(hidden)은 보기 전까지 ??? +
 --                          "숨겨진 결말", 훈장 칸은 받았으면 금빛 훈장 + 칭호, 아니면 잿빛 훈장 + 받는 법.
---                          캠페인 계약이 아직 봉인(Progress.is_veiled)이면 머리글은 "봉인된 계약", 세 칸 모두 ??? + 봉인 안내 + 밀랍 인장.
+--                          캠페인 계약이 아직 봉인(Progress.is_veiled)이면 세 칸 대신 한 장의 넓은 봉인 띠(밀랍 인장 · 자물쇠 ·
+--                          "봉인된 계약" · 무엇이 열리는지 한 줄 · 잠긴 칸 세 개의 실루엣).
 --                          인게임 '스승의 흔적' 계약이면 머리글 오른쪽에 이번 계약의 봉인진 · 수기 진행 한 줄 (상권 독점 기준 대신)
 -- 좌표: card_rect(row, col) · ending_rect(id) · medal_rect() · text_width() / 문구: entries() · target_text(status)
 -- (스모크 테스트가 모든 카드 문구가 두 줄 안에 드는지 잰다)
@@ -18,6 +20,7 @@ local Draw = require("ui.Draw")
 local Frame = require("ui.Frame")
 local RuneArt = require("ui.RuneArt")
 local TransitionSeal = require("ui.TransitionSeal")
+local HudSymbols = require("ui.HudSymbols")
 local DIFFICULTIES = require("data.difficulties")
 local ENDINGS = require("data.endings")
 local LAYOUT = require("data.layout")
@@ -98,7 +101,7 @@ function CompendiumEndings.entries()
     for col, id in ipairs(ENDINGS.base) do
         local seen = MetaProgression.has_ending(id)
         list[#list + 1] = { id = id, kind = "ending", seen = seen, rect = CompendiumEndings.card_rect(1, col),
-            name = seen and I18n.t("ending." .. id .. ".name") or unknown, text = I18n.t("ending." .. id .. ".condition", vars) }
+            name = I18n.t("ending." .. id .. ".name"), text = I18n.t("ending." .. id .. ".condition", vars) }
     end
     for col, id in ipairs(ENDINGS.campaign) do
         local seen = not veiled and MetaProgression.has_ending(id)
@@ -108,8 +111,9 @@ function CompendiumEndings.entries()
         elseif ENDINGS.list[id].hidden and not seen then
             text = I18n.t("compendium.hidden_condition")
         end
+        local hidden = veiled or (ENDINGS.list[id].hidden and not seen)       -- 숨은 결말은 보기 전까지 이름도 ???
         list[#list + 1] = { id = id, kind = "ending", campaign = true, veiled = veiled, seen = seen,
-            rect = CompendiumEndings.card_rect(2, col), name = seen and I18n.t("ending." .. id .. ".name") or unknown, text = text }
+            rect = CompendiumEndings.card_rect(2, col), name = hidden and unknown or I18n.t("ending." .. id .. ".name"), text = text }
     end
     local earned = not veiled and MEDAL_ENDING ~= nil and Progress.has_medal(MEDAL_ENDING)
     list[#list + 1] = { id = "medal", kind = "medal", campaign = true, veiled = veiled, earned = earned,
@@ -143,10 +147,33 @@ local function card_fill(entry)
     return entry.seen and BASE_SEEN or BASE_DARK
 end
 
+-- 왼쪽 위 상태 칩: 획득(초록 체크) · 미획득(잿빛)
+local function status_chip(r, got)
+    local text = I18n.t(got and "compendium.got" or "compendium.not_got")
+    local font = Draw.font(SIZE.tiny)
+    local w = font:getWidth(text) + (got and 22 or 12)
+    Draw.set_color(got and { 0.16, 0.30, 0.14 } or { 0.16, 0.15, 0.17 }, 0.95)
+    LG.rectangle("fill", r.x + 6, r.y + 6, w, 18, 9, 9)
+    Draw.set_color(got and C.good or C.text_disabled, 0.9)
+    LG.setLineWidth(1)
+    LG.rectangle("line", r.x + 6.5, r.y + 6.5, w - 1, 17, 9, 9)
+    if got then
+        HudSymbols.draw("check", r.x + 15, r.y + 15, 11)
+    end
+    Draw.text(text, r.x + (got and 22 or 12), r.y + 7, w, "left", SIZE.tiny, got and C.good or C.text_disabled)
+    return w
+end
+
 local function draw_card(entry, time)
     local r = entry.rect
     Frame.inset(r.x, r.y, r.w, r.h, 8, card_fill(entry))
     local lit = entry.seen or entry.earned
+    if lit and not entry.campaign then                    -- 획득한 일반 엔딩: 금빛 테두리
+        Draw.set_color(C.gold, 0.55)
+        LG.setLineWidth(1.5)
+        LG.rectangle("line", r.x + 1, r.y + 1, r.w - 2, r.h - 2, 8, 8)
+    end
+    local chip_w = status_chip(r, lit) + 6
     if entry.campaign and not entry.veiled then          -- 캠페인 칸: 은빛 테두리 + 본 칸은 보랏빛 결계선
         LG.setLineWidth(1)
         Draw.set_color(SILVER, 0.4)
@@ -164,8 +191,8 @@ local function draw_card(entry, time)
         RuneArt.medal(left + MEDAL_R, r.y + NAME_TOP + 14, MEDAL_R, { earned = entry.earned, time = time })
         Draw.text(entry.name, left + MEDAL_R * 2 + 8, r.y + NAME_TOP, tw + 2, "left", "item_name", name_color)
     else
-        Draw.text(entry.name, r.x + TEXT_PAD, r.y + NAME_TOP, r.w - TEXT_PAD * 2, "center",
-            Draw.fit_size(entry.name, r.w - TEXT_PAD * 2, NAME_SIZES), name_color)
+        local w = r.w - chip_w * 2                       -- 상태 칩을 피해 가운데에
+        Draw.text(entry.name, r.x + chip_w, r.y + NAME_TOP, w, "center", Draw.fit_size(entry.name, w, NAME_SIZES), name_color)
     end
     Draw.text(entry.text, r.x + TEXT_PAD, r.y + TEXT_TOP, r.w - TEXT_PAD * 2, "center", SIZE.tiny, C.text_dim)
     if entry.veiled then                                 -- 봉인된 캠페인: 오른쪽 위 붉은 밀랍 인장 (이름 줄 높이)
@@ -201,19 +228,53 @@ local function draw_campaign_header(target, veiled, time)
     end
 end
 
+-- 봉인된 캠페인: 세 칸 대신 한 장의 넓은 봉인 띠
+local function draw_sealed_banner(time)
+    local first, last = CompendiumEndings.card_rect(2, 1), CompendiumEndings.medal_rect()
+    local x, y, w, h = first.x, first.y - L.ending_top + 2, last.x + last.w - first.x, first.h + L.ending_top - 2
+    Frame.inset(x, y, w, h, 10, VEILED_FILL)
+    Draw.set_color(VEILED_NAME, 0.45)
+    LG.setLineWidth(1)
+    LG.rectangle("line", x + 3.5, y + 3.5, w - 7, h - 7, 8, 8)
+    TransitionSeal.draw_wax_seal(x + 40, y + h / 2, 22, 0.95)
+    local tx = x + 76
+    Draw.text(I18n.t("title.sealed_label"), tx, y + 12, w - 280, "left", "item_name", VEILED_NAME)
+    local body = I18n.t("compendium.sealed_banner")
+    Draw.text(body, tx, y + 44, w - 300, "left", Draw.fit_size(body, w - 300, { SIZE.small, SIZE.tiny, 12 }), C.text_dim)
+    for i = 1, 3 do                                      -- 잠긴 칸 실루엣 (결말 2 + 훈장)
+        local cx, cy = x + w - 190 + (i - 1) * 62, y + h / 2
+        Draw.set_color({ 0.12, 0.10, 0.11 })
+        LG.rectangle("fill", cx - 26, cy - 22, 52, 44, 6, 6)
+        Draw.set_color(VEILED_NAME, 0.35 + 0.1 * math.sin(time * 2 + i))
+        LG.rectangle("line", cx - 25.5, cy - 21.5, 51, 43, 6, 6)
+        if i == 3 then
+            RuneArt.medal(cx, cy, 12, { earned = false, time = time })
+        else
+            Draw.text("???", cx - 26, cy - 9, 52, "center", SIZE.small, VEILED_NAME)
+        end
+    end
+end
+
 -- status: systems/Endings.status(workshop) (인게임) 또는 nil (타이틀 메뉴)
 function CompendiumEndings.draw(status, time)
     Draw.text(I18n.t("compendium.endings_title"), L.x + L.grid_x, L.y + L.endings_y, 400, "left", "plate", C.accent)
     local target = CompendiumEndings.target_text(status)
     local campaign_run = status ~= nil and status.trace ~= nil
+    local veiled = CompendiumEndings.is_veiled()
     for _, entry in ipairs(CompendiumEndings.entries()) do
-        draw_card(entry, time)
+        if not (veiled and entry.campaign) then
+            draw_card(entry, time)
+        end
     end
     if target ~= nil and not campaign_run then          -- 일반 계약: 상권 독점 카드 바로 위 (머리글 줄의 빈 오른쪽)
         local r = CompendiumEndings.ending_rect(TARGET_ENDING)
         Draw.text(target, r.x, L.y + L.endings_y + HEADER_TOP, r.w, "center", Draw.fit_size(target, r.w, TARGET_SIZES), C.gold)
     end
-    draw_campaign_header(campaign_run and target or nil, CompendiumEndings.is_veiled(), time)
+    if veiled then
+        draw_sealed_banner(time)
+    else
+        draw_campaign_header(campaign_run and target or nil, false, time)
+    end
 end
 
 return CompendiumEndings

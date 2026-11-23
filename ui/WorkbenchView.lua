@@ -138,7 +138,7 @@ local function hint_key(workshop, input)
     end
     local item = workshop.appraisal:bench_item()
     if item == nil then
-        return workshop.customers_left > 0 and "hint.new_customer" or "hint.summon"
+        return "hint.summon"
     elseif not item.owned then
         if seal_shown(item) then        -- 스승의 은빛 인장: 사면 수기가 열린다
             return "trace.seal.hint"

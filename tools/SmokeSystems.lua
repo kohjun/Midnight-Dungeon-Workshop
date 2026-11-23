@@ -38,7 +38,7 @@ local function check_i18n()
     check(not Settings.set("language", "xx") and I18n.language() == "en", "unknown language is rejected")
     Settings.set("language", "ko")
     require("core.EventBus").unsubscribe_owner(probe)
-    check(I18n.t("story.address", { name = "A" }) == "A 사장님", "switched back to Korean")
+    check(I18n.t("story.address") == "사장님", "switched back to Korean (the player is called without a name)")
     return checked
 end
 
@@ -167,16 +167,22 @@ local function check_buttons()
     w.appraisal:present_customer(Item("frost_crossbow", {}), false)
     check(enabled("dismiss") and input:button("dismiss"):press() and w.appraisal:bench_item() == nil,
         "[send away] clears the customer from the bench")
+    local gold, cost = w.gold, w.appraisal:summon_cost()          -- R = [손님 호출] (빈 작업대) · 손님이 있으면 바꾸지 않는다
+    input:keypressed("r")
+    local called = w.appraisal:bench_item()
+    check(called ~= nil and w.gold == gold - cost and input:button("summon"):key_hint() == "R", "R summons a guest (pays the fee)")
+    input:keypressed("r")
+    check(w.appraisal:bench_item() == called and w.gold == gold - cost, "R with a guest on the bench keeps that guest (no fee)")
+    w.appraisal:dismiss()
     local item = Item("flame_sword", { grade = "rare", contamination = 60, grime = {} })
     w.appraisal:present_customer(item, false)
     check(enabled("uv") and enabled("buy") and not enabled("brush") and not enabled("sell"), "customer relic: scan and buy only")
     w.gold = 1
     check(not enabled("buy") and not enabled("summon"), "not enough gold disables buy and summon")
     w.gold = 500
-    check(w.appraisal:buy() and w.inventory:locate(item) == "grid", "a bought weapon is auto-placed on the showcase")
-    check(w:move_item("grid", select(2, w.inventory:locate(item)), "bench", 1), "return it to the bench")
+    check(w.appraisal:buy() and w.inventory:locate(item) == "bench", "a bought relic stays on the workbench (clean, forge or place it)")
     check(enabled("brush") and enabled("sell") and enabled("stash") and not enabled("buy"), "owned dirty relic: brush, sell, stash")
-    check(input:button("sell"):is_visible() and not input:button("buy"):is_visible() and not input:button("new_customer"):is_visible(),
+    check(input:button("sell"):is_visible() and not input:button("buy"):is_visible() and not input:button("summon"):is_visible(),
         "the customer counter shows only the buttons for an owned relic")
     w.supplies:spend("water", 100)
     check(not enabled("brush"), "no purified water disables the brush")

@@ -119,9 +119,7 @@ function CustomerCard.draw(workshop, time, ambient)
         Draw.text(I18n.item_name(item), x, card.y + 36, w, "left", "item_name", item:grade_info().color)
         Draw.text(I18n.t("bench.sale_price", { price = workshop:sale_price(item) }), x, card.y + 72, w, "left", "value_small", C.gold)
     else
-        Draw.text(I18n.t("bench.waiting"), x, card.y + 30, w, "left", "item_name", C.text_dim)
-        Draw.text(I18n.t("bench.waiting_detail", { count = workshop.customers_left, cost = workshop.appraisal:summon_cost() }),
-            x, card.y + 64, w, "left", SIZE.small, C.text_dim)
+        Draw.text(I18n.t("bench.waiting"), x, card.y + 44, w, "left", "item_name", C.text_dim)     -- 호출 비용은 [손님 호출] 버튼 · 툴팁에
     end
 end
 

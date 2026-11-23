@@ -2,6 +2,7 @@
 -- 작업대 소모 자원: UV 배터리("uv")와 정화수("water"), 각 0~100%.
 -- 변경 시 "supplies:changed", low_warning(25%) 아래로 떨어지는 순간 "supplies:low", 0%가 되는 순간 "supplies:depleted".
 -- 소모량 자체는 Appraisal(렌즈 초당 소모 · 오염 1%p 당 정화수)이 정한다 (data/balance.lua × 난이도 supply_mult).
+-- 보충은 [길드] 상점 구매가 기본이고, 아침 보충 · 처치/보스 드랍(systems/Drops)은 공방 개조(보급 창고 · 전리품 수습)로만 열린다.
 
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
@@ -61,10 +62,17 @@ function Supplies:spend(kind, amount)
     return before - self[kind]
 end
 
+-- 아침 보충량 % (기본 0 — 공방 개조 보급 창고)
+function Supplies:morning_amount()
+    return BALANCE.supplies.morning_refill + self._workshop.upgrades:stat("refill_bonus", 0)
+end
+
 function Supplies:morning_refill()
-    local amount = BALANCE.supplies.morning_refill
-    self:add("uv", amount, "morning")
-    self:add("water", amount, "morning")
+    local amount = self:morning_amount()
+    if amount > 0 then
+        self:add("uv", amount, "morning")
+        self:add("water", amount, "morning")
+    end
 end
 
 return Supplies

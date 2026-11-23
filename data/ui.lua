@@ -80,8 +80,8 @@ return {
         button_press = 0.28,
         button_hover_speed = 14,
         gold_pulse = 0.35,
-        toast_life = 2.4,
-        toast_max = 2,
+        toast_life = 2.6,             -- 가운데 알림 카드 (ui/ToastStack)
+        toast_max = 3,
         lever_speed = 10,
         end_delay = 1.6,            -- 승패 결정 후 결과 화면까지(초)
         contract_dim = 0.4,         -- 난이도 계약서: 배경이 어두워지는 시간(초)

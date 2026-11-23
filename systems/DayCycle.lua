@@ -1,12 +1,11 @@
 -- systems/DayCycle.lua
--- 낮/밤/상점 전환 흐름: 밤 종료 → 일일 수익 → 핏빛 달 정산 → 길드 의뢰 판정(보상·위약금) → 결계 유지비(매달 말일, 미달 시 파산) →
--- (납부 성공 시) 길드 보급 상점 → 다음 날 아침(손님·호출비·상점 하루 수량 초기화, 자원 보충,
--- 암시장 추첨 · 길드 의뢰 게시 · 사계절 계약이면 새 계절 알림 calendar:season_changed,
+-- 낮/밤/상점 전환 흐름: 밤 종료 → 일일 수익 → 길드 의뢰 판정(보상 정산 · 기한 초과 위약금) → 결계 유지비(매달 말일, 미달 시 파산) →
+-- (납부 성공 시) 길드 보급 상점 → 다음 날 아침(호출비 · 상점 하루 수량 초기화, 자원 보충,
+-- 길드 의뢰 갱신(2 · 5 · 8 …일) · 사계절 계약이면 새 계절 알림 calendar:season_changed,
 -- '스승의 흔적' 캠페인이면 새 달 아침에 포탈 간섭 단계 상승 알림 calendar:interference_rose).
 
 local EventBus = require("core.EventBus")
 local Calendar = require("systems.Calendar")
-local BALANCE = require("data.balance")
 
 local DayCycle = {}
 
@@ -19,17 +18,16 @@ local function collect_income(workshop)
         entries[#entries + 1] = { item = item, amount = amount }
     end
     local payout = EventBus.emit("economy:daily_income", { total = total, entries = entries })
-    local income = math.floor(payout.total + 0.5)
+    local income = math.floor(payout.total * workshop.upgrades:stat("income_mult", 1) + 0.5)     -- 공방 개조: 진열 조명
     if income > 0 then
         workshop:add_gold(income, "income")
     end
     return income
 end
 
--- 1일차 아침 (암시장은 1일차에도 추첨)
+-- 1일차 아침 (의뢰는 2일차부터 — morning 이 갱신일만 게시한다)
 function DayCycle.announce_first_day(workshop)
-    workshop.black_market:roll(workshop.day)
-    workshop.quests:roll(workshop.day)
+    workshop.quests:morning(workshop.day)
     EventBus.emit("phase:day_started", { day = workshop.day, income = 0 })
 end
 
@@ -39,7 +37,6 @@ function DayCycle.finish_night(workshop)
     workshop.stats.days_survived = workshop.stats.days_survived + 1
     EventBus.emit("phase:night_ended", { day = workshop.day })
     workshop._pending_income = collect_income(workshop)
-    workshop.black_market:settle_night()
     workshop.quests:settle_night()
     if workshop.tribute:is_due_day(workshop.day) then     -- 받을 의뢰 보상(그 밤 달성 포함)은 결계 유지비 징수 전에 먼저 정산
         while workshop.quests:claim() do end
@@ -69,12 +66,10 @@ end
 function DayCycle.start_next_day(workshop)
     workshop.day = workshop.day + 1
     workshop.phase = "day"
-    workshop.customers_left = BALANCE.workshop.customers_per_day
-    workshop.summons_today = 0
+    workshop.summons_today = 0                 -- 손님 호출 비용은 아침마다 1회차 기본값으로
     workshop.supplies:morning_refill()
     workshop.shop:new_day()
-    workshop.black_market:roll(workshop.day)
-    workshop.quests:roll(workshop.day)
+    workshop.quests:morning(workshop.day)      -- 3일 주기 갱신일이면 새 후보 (끝난 의뢰 정리는 매일)
     local income = workshop._pending_income or 0
     workshop._pending_income = nil
     EventBus.emit("phase:day_started", { day = workshop.day, income = income })

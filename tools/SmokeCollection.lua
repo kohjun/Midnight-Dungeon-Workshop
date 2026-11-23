@@ -1,7 +1,7 @@
 -- tools/SmokeCollection.lua
 -- 헤드리스 검사 (SmokeTest 가 SmokeBosses 다음에 실행): 특수 유물·업적·엔딩·도감.
 --   특수 유물은 해금 전에는 손님·상점에 절대 나오지 않고, 해금 후에는 나온다
---   업적 8종 중 대표 판정 (용광로 +7 · 고정 골드 문턱(Achievements.gold_line) · 핏빛 달 · 저주 4개 보스 · 골렘) → 런 해금 목록에 즉시
+--   업적 8종 중 대표 판정 (용광로 +7 · 고정 골드 문턱(Achievements.gold_line) · 무피해 대보스 · 저주 4개 보스 · 골렘) → 런 해금 목록에 즉시
 --   엔딩 판정 (data/endings.lua 의 수치를 읽는다): 상권 독점 기준 = 공식 · 난이도 계단, 기준 - 1 G · 방벽 미달 → 무사 이주,
 --     +master_level 보유 유물 → 기준 x master_mult, 심연 장악 = 악몽 계약 + 저주 유물 cursed 개 · share 이상
 --   도감 엔딩 카드 문구(조건 · 숨은 결말 · 봉인 안내 · 훈장, ko/en)가 두 줄 안 · 자리표시자가 모두 채워지는지 · save_meta.lua 왕복
@@ -15,15 +15,11 @@ local CURSED_CELLS = { 7, 8, 9, 12 }      -- 시작 개방 칸(중앙 3x3) 중 4
 local SCALED_CONTRACTS = { "apprentice", "broker", "veteran", "abyss" }     -- 난이도 순서 (상권 독점 기준 계단)
 
 local function check(condition, message)
-    if not condition then
-        error("SmokeCollection: " .. message, 2)
-    end
+    if not condition then error("SmokeCollection: " .. message, 2) end
 end
 
 local function contract(difficulty)
-    local Workshop = require("systems.Workshop")
-    local MetaProgression = require("systems.MetaProgression")
-    return Workshop({ difficulty = difficulty, meta = MetaProgression.bonuses() })
+    return require("systems.Workshop")({ difficulty = difficulty, meta = require("systems.MetaProgression").bonuses() })
 end
 
 local function count_specials(unlocked)
@@ -84,8 +80,11 @@ local function check_achievements()
     EventBus.emit("forge:succeeded", { item = Item("flame_sword", {}), level = 7, x = 0, y = 0 })
     check(MetaProgression.has_achievement("forge_master") and w.unlocked_relics.starforge_hammer, "+7 forge unlocks the hammer")
     check_tycoon(w)
-    EventBus.emit("blackmarket:blood_moon_cleared", { discount = 250, due = 0 })
-    check(MetaProgression.has_achievement("blood_moon"), "surviving the blood moon unlocks the chalice")
+    for _, damage in ipairs({ 3, 0 }) do                    -- '흠 없는 보름밤': 방벽이 맞은 밤은 X · 무피해 밤의 대보스 처치 = 해금
+        w.night_damage = damage
+        EventBus.emit("combat:monster_killed", { monster = boss("greed_raider"), gold = 0, x = 0, y = 0 })
+        check(MetaProgression.has_achievement("blood_moon") == (damage == 0), "an untouched-wall great boss kill unlocks the chalice")
+    end
     for _, index in ipairs(CURSED_CELLS) do
         local item = Item("cursed_dagger", { grade = "rare", contamination = 0 })
         item.owned = true

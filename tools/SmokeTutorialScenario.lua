@@ -68,19 +68,30 @@ function SmokeTutorialScenario.build(S, ctx, env)
     add(S.expect_tutorial("hud_status"), S.check("first run: apprentice with tutorial, unsigned default name", function()
         local w = workshop()
         return w.difficulty_id == require("data.difficulties").first_run and w.tutorial ~= nil and w.tutorial:is_active()
-            and w.owner_name == require("systems.I18n").t("story.default_name") and Progress.player_name() == nil
+            and w:address() == require("systems.I18n").t("story.address") and Progress.player_name() == nil
             and not Progress.tutorial_done()
-    end), S.wait(10), S.check("the spotlight cuts out exactly the HUD cards (+6 px)", function()
+    end), S.wait(10), S.check("the spotlight cuts out exactly the HUD chips (+6 px)", function()
         local rects = view():spot_rects(StateManager.current():get_input())
         for i, id in ipairs({ "badge", "ward", "purse" }) do
             local r, card = rects[i], LAYOUT.hud[id]
             assert(r.x == card.x - 6 and r.y == card.y - 6 and r.w == card.w + 12 and r.h == card.h + 12, "spotlight off on " .. id)
         end
-        return #rects == 3
+        local card = view():banner_rect()                  -- 안내 카드는 화면 가운데 (HUD 를 가리지 않는다)
+        assert(math.abs(card.x + card.w / 2 - 640) < 1 and card.y > 200 and card.y + card.h < 520, "tutorial card off center")
+        return #rects == 3 and LAYOUT.hud.uv == nil and LAYOUT.hud.water == nil
     end), S.shot("tutorial_hud"))
-    for _, id in ipairs({ "hud_tribute", "menu_bar", "areas", "scan" }) do        -- 읽고 [다음]: HUD → 메뉴 바 → 세 구역 → 첫 손님
+    add(S.check("no guest yet: the first guest waits for the UV appraisal step", function()
+        return workshop().appraisal:bench_item() == nil
+    end))
+    for _, id in ipairs({ "hud_tribute", "menu_bar", "guild_requests", "guild_shop", "areas" }) do   -- 읽고 [다음]: HUD → 메뉴 바 → 길드 의뢰 · 상점 → 세 구역
         add(next_button(id), S.expect_tutorial(id), S.wait(8), S.shot("tutorial_" .. id))
     end
+    add(S.check("still no guest before the appraisal step", function() return workshop().appraisal:bench_item() == nil end))
+    add(next_button("scan"), S.expect_tutorial("scan"), S.expect_event("appraisal:customer_arrived"), S.wait(8),
+        S.check("the first guest arrives exactly when the UV appraisal step starts", function()
+            local item = workshop().appraisal:bench_item()
+            return item ~= nil and item.adventurer == "bern"
+        end), S.shot("tutorial_scan"))
     add(S.check("the scan spotlight matches the UV button and bench slot", function()
         local input = StateManager.current():get_input()
         local rects = view():spot_rects(input)

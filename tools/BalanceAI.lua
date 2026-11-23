@@ -31,7 +31,10 @@ local SCRUB_STEP = 30           -- 한 번 문지르는 거리(px)
 local BUY_MARGIN = 1.15         -- 기대 판매가 ≥ 제시가 × 이 배율이면 매입
 local WEAPON_BUY_MARGIN = 0.9   -- 진열장 무기가 목표보다 적을 때의 무기 매입 기준
 local SWAP_MARGIN = 1.25        -- 새 유물이 진열장 최약체보다 이만큼 비싸면 교체
-local SUMMON_RESERVE = 250      -- 호출은 이 골드 + 다가오는 상납금 이상일 때만
+local BASE_CALLS = 3            -- 하루 기본 손님 호출 수 (무료 손님은 없다 — 1회차부터 유료): 호출비 + CALL_RESERVE + 오늘 상납금이 있으면 부른다
+local EXTRA_CALLS = 2           -- 그다음 호출은 SUMMON_RESERVE + 이틀 안의 상납금까지 남을 때만
+local CALL_RESERVE = 40         -- 부른 손님의 유물을 살 돈은 남겨 둔다
+local SUMMON_RESERVE = 250
 local UPGRADE_RESERVE = 120
 local REPAIR_BELOW = 0.6
 local OVERCLOCK_SHARE = 0.5     -- 밤 길이의 앞 절반만 과부하 (보통 실력의 플레이어 기준, 초당 과열 OVERCLOCK_REF 일 때 — 30초 밤 = 15초)
@@ -159,8 +162,13 @@ local function handle_customer(w, record)
     end
 end
 
+-- 유료 손님 호출 (같은 날 부를수록 비싸진다 — data/balance.lua 의 workshop.summon)
 local function should_summon(w)
-    return w.summons_today < 2 and w.gold >= w.appraisal:summon_cost() + SUMMON_RESERVE + BalanceAI.due_soon(w, 2)
+    local cost = w.appraisal:summon_cost()
+    if w.summons_today < BASE_CALLS then
+        return w.gold >= cost + CALL_RESERVE + BalanceAI.due_soon(w, 0)
+    end
+    return w.summons_today < BASE_CALLS + EXTRA_CALLS and w.gold >= cost + SUMMON_RESERVE + BalanceAI.due_soon(w, 2)
 end
 
 -- 상납일인데 모자라면 보관함 → 진열장(약한 것부터) 순으로 처분
@@ -219,12 +227,7 @@ function BalanceAI.play_day(w, record)
     BalanceHero.tidy(w, record, sell)
     for _ = 1, 12 do
         BalanceGuild.top_up(w, TOP_UP_BELOW)            -- 손님마다: 배터리 · 정화수가 바닥이면 [길드]에서 보급
-        local arrived = false
-        if w.customers_left > 0 then
-            arrived = w.appraisal:new_customer()
-        elseif should_summon(w) then
-            arrived = w.appraisal:summon_customer()
-        end
+        local arrived = should_summon(w) and w.appraisal:summon_customer()
         if not arrived then
             break
         end

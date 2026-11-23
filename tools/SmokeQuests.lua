@@ -1,11 +1,14 @@
 -- tools/SmokeQuests.lua
--- 길드 의뢰 헤드리스 검사 (SmokeTest 가 SmokeGuild 다음에 실행) — 3택1 · 4분야 · 보상 수령 · 위약금 · 이어하기:
---   1일차엔 후보 없음 · 아침마다 서로 다른 후보 3개 · 하나를 수락하면 나머지 마감 · 같은 날 두 번째 수락 불가 · 맡은 의뢰 2건이면
---   가득(full) · 밤이 오면 후보는 조용히 내려감 · [의뢰] 배지(고를 후보 + 받을 보상 + 암시장)
+-- 길드 의뢰 헤드리스 검사 (SmokeTest 가 SmokeGuild 다음에 실행) — 3일 주기 3택1 · 4분야 · 보상 수령 · 위약금 · 이어하기:
+--   1일차에는 의뢰가 없고 2 · 5 · 8일 아침에만 서로 다른 후보 3개 (3 · 4일은 그대로 남음 · 밤에도 남음) · 하나를 수락하면 나머지 그
+--   주기 마감 · 같은 주기 두 번째 수락 불가 · 다음 갱신 때 지난 주기 의뢰가 진행 중이어도 수락 가능(연속 수락) · 맡은 의뢰 3건이면
+--   가득(full) · 기한은 수락한 날부터 · 아침 자동 오픈은 갱신일(고를 후보) · 받을 보상만 · [의뢰] 배지(고를 후보 + 받을 보상)
 --   감정 적발: 손님 유물의 등급 위조 · 숨은 저주만 센다 (균열 · 내 유물 X) → 달성(done)해도 보상은 [보상 수령] 때 지급
---   단조 납품: 조건(+강화 · 등급 — 브로커 희귀 +4) 미달이면 [납품] 불가 사유 → 맞는 유물을 넘기면 사라지고 수령하면 다음 결계 유지비 -10%
+--   단조 납품: 조건(+강화 · 등급 — 브로커 희귀 +4) 미달이면 [납품] 불가 사유 → 후보 목록 · 고른 유물을 넘기면(후보가 아닌 유물은
+--   거절) 사라지고 수령하면 다음 결계 유지비 할인
 --   정화 납품: 지정 속성 · 오염도 0% · 과부하 시험: 새벽에 그 밤 과부하 유지 시간 판정 · 보스 토벌: 보스 처치 → 수령하면 긴급 수리
---   기한 초과: 위약금 즉시 차감, 모자란 몫은 다음 결계 유지비에 가산 · 이어하기(RunSave) 뒤에도 적발 구독이 그대로 동작
+--   기한 초과: 실패(quest:failed) — 위약금 = 보상 골드 × penalty_ratio 즉시, 모자라면 다음 결계 유지비에 가산, 징수일 새벽이면
+--   그날 유지비 몫은 남긴다 → 칸이 바로 비고 다음 아침 목록에서 사라짐 · 이어하기(RunSave) 뒤에도 적발 구독
 --   (길드 창 화면 · 아침 자동 오픈 · 엘리나는 tools/SmokeGuildOverhaul)
 
 local SmokeQuests = {}
@@ -20,10 +23,10 @@ local function emit(event, payload)
     require("core.EventBus").emit(event, payload)
 end
 
--- 후보로 올려 바로 맡는다 (하루 하나 제한은 이 검사에서만 풀어 둔다)
+-- 후보로 올려 그날 바로 맡는다 (주기 하나에 하나 제한은 이 검사에서만 풀어 둔다 — 기한은 수락한 날 day 부터)
 local function take(w, id, day, options)
     check(w.quests:post(id, day, options) ~= nil, "post " .. id)
-    w.quests.picked_day = nil
+    w.day, w.quests.picked_cycle = day, nil
     check(w.quests:accept(#w.quests.offers), "accept " .. id)
     return w.quests.board[#w.quests.board], #w.quests.board
 end
@@ -31,29 +34,46 @@ end
 local function check_offers()
     local Workshop, QUESTS = require("systems.Workshop"), require("data.quests")
     local w = Workshop({ difficulty = "broker" })
-    check(w.quests:roll(1) == 0 and #w.quests.offers == 0, "no guild requests on day 1")
-    w.day = 4
-    check(w.quests:roll(4) == QUESTS.daily_offers, "three offers every morning")
+    local q = w.quests
+    check(QUESTS.first_day == 2 and QUESTS.refresh_every == 3 and not q:is_refresh_day(1) and q:is_refresh_day(2)
+        and not q:is_refresh_day(3) and q:is_refresh_day(5) and q:is_refresh_day(8) and q:next_refresh(1) == 2
+        and q:next_refresh(2) == 5 and q:next_refresh(4) == 5 and q:next_refresh(5) == 8, "requests refresh on days 2, 5, 8, … (none on day 1)")
+    check(q:morning(1) == 0 and #q.offers == 0 and not q:morning_attention(1) and q:pending_total() == 0, "day 1: no guild requests yet")
+    w.day = 2
+    check(q:morning(2) == QUESTS.offer_count and q:morning_attention(2), "day 2 morning: three fresh offers (worth an auto-open)")
     local seen = {}
-    for _, offer in ipairs(w.quests.offers) do
+    for _, offer in ipairs(q.offers) do
         check(not seen[offer.id] and offer.state == "offer", "offers are distinct")
         seen[offer.id] = true
     end
-    w.black_market:start_event("blood_moon")
-    check(w.quests:pending_total() == 2 and w.quests:wants_attention(), "badge: one pick waiting + the black market offer")
-    check(w.quests:accept(2) and w.quests.offers[2].state == "taken" and w.quests.offers[1].state == "closed"
-        and w.quests.offers[3].state == "closed", "accepting one closes the other two")
-    check(not w.quests:accept(1) and w.quests:pick_block() == "closed", "only one pick per day")
-    check(w.quests:selectable_count() == 0 and not w.quests:wants_attention(), "nothing more to pick today")
-    w.day = 5
-    w.quests:roll(5)
-    check(w.quests:accept(1) and w.quests:active_count() == 2, "next day: a second request")
-    w.day = 6
-    w.quests:roll(6)
-    check(not w.quests:accept(1) and w.quests:pick_block() == "full", "two requests held: no more picks until one is done")
-    w.quests.offers = {}
-    w.quests:post("purify_delivery", 6)
-    check(w:start_night() and #w.quests.offers == 0, "unpicked offers vanish quietly at nightfall")
+    local first_ids = table.concat({ q.offers[1].id, q.offers[2].id, q.offers[3].id }, "|")
+    w.day = 3
+    check(q:morning(3) == 0 and #q.offers == 3 and table.concat({ q.offers[1].id, q.offers[2].id, q.offers[3].id }, "|") == first_ids,
+        "day 3: no new offers — the day-2 offers are still there")
+    check(not q:morning_attention(3) and q:selectable_count() == 3, "day 3 is not a refresh day: no auto-open (offers still pickable)")
+    check(q:pending_total() == 1 and q:wants_attention(), "badge: one pick waiting (no black market offers any more)")
+    w.day = 4
+    local days = q.offers[2].days
+    check(q:accept(2) and q.offers[2].state == "taken" and q.offers[1].state == "closed" and q.offers[3].state == "closed",
+        "accepting one closes the other two")
+    check(q.board[1].posted == 4 and (q.board[1].kind == "boss" or q.board[1].deadline == math.min(w.max_days, 4 + days - 1)),
+        "the deadline counts from the day you accept, not the day it was posted")
+    check(q.board[1].penalty == math.floor(q.board[1].reward.gold * QUESTS.penalty_ratio + 0.5) and q.board[1].penalty > 0,
+        "every request carries an overdue fine (reward gold x penalty_ratio)")
+    check(not q:accept(1) and q:pick_block() == "closed" and q:selectable_count() == 0, "only one pick per refresh")
+    check(w:start_night() and #q.offers == 3, "offers stay up through the night until the next refresh")
+    w.day, w.phase = 5, "day"
+    q.board[1].state, q.board[1].deadline = "accepted", 99
+    check(q:morning(5) == QUESTS.offer_count and q:pick_block() == nil, "day 5 refresh: new offers, picking opens again")
+    check(q:accept(1) and q:active_count() == 2, "keep accepting: last cycle's request is still running and the new one is taken too")
+    w.day = 8
+    q:morning(8)
+    check(q:accept(1) and q:active_count() == 3, "a third request on day 8 (max 3 held)")
+    w.day = 11
+    q:morning(11)
+    check(not q:accept(1) and q:pick_block() == "full", "three requests held: full until one ends")
+    q.board[1].state = "done"
+    check(q:morning_attention(12) and q:claimable_count() == 1, "a reward to collect also opens the guild in the morning")
     w:destroy()
 end
 
@@ -89,9 +109,17 @@ local function check_deliveries(Item, ItemFactory)
     w.inventory:place(ItemFactory.make_ready("frost_crossbow", "legendary", 6), "grid", 13)
     check(w.quests:delivery_block(forge) == "quest_ui.deliver_missing", "+3 relics and display-case relics do not count")
     local good = ItemFactory.make_ready("storm_rod", "legendary", 4)
+    local better = ItemFactory.make_ready("frost_crossbow", "legendary", 5)
     w.inventory:place(good, "storage", 2)
+    w.inventory:place(better, "storage", 3)
+    local QuestRules = require("systems.QuestRules")
+    local list = QuestRules.candidates(w, forge)
+    check(#list == 2 and list[1].price <= list[2].price, "the delivery picker lists every matching relic, cheapest first")
+    check(not w.quests:deliver(index, w.inventory:get("storage", 1)), "a relic that does not match cannot be handed over")
     local before = w.tribute:amount_for(10)
-    check(w.quests:deliver(index) and w.inventory:locate(good) == nil and forge.state == "done", "[Deliver] hands over the forged relic")
+    check(w.quests:deliver(index, better) and w.inventory:locate(better) == nil and w.inventory:locate(good) ~= nil and forge.state == "done",
+        "[Deliver] hands over the relic the player picked (not just the cheapest)")
+    w.inventory:remove(good)
     check(w.tribute:amount_for(10) == before and w.quests:claim(index), "the discount waits for [Collect]")
     check(w.tribute:amount_for(10) == before - math.floor(w.tribute:base_for(10) * ratio + 0.5), "reward: next upkeep discount")
     local purify
@@ -130,17 +158,33 @@ local function check_combat_quests(Monster)
 end
 
 local function check_penalty()
+    local EventBus = require("core.EventBus")
     local w = require("systems.Workshop")({ difficulty = "broker" })
     local quest = take(w, "expose_fraud", 3)
-    w.day, w.gold = quest.deadline, 10
+    local failed = nil
+    local token = EventBus.subscribe("quest:failed", function(p) failed = p end)
+    w.day, w.gold = quest.deadline, quest.penalty + 30
+    w.quests:settle_night()
+    check(quest.state == "failed" and failed ~= nil and failed.fine == quest.penalty and failed.paid == quest.penalty
+        and failed.surcharge == 0 and w.gold == 30, "overdue: the request fails and the fine is paid at once")
+    check(w.quests:active_count() == 0 and w.quests:pick_block() == nil, "a failed request frees its slot at once")
+    local second = take(w, "expose_fraud", 6)
+    w.day, w.gold = second.deadline, 10
     local before = w.tribute:amount_for(10)
     w.quests:settle_night()
-    check(quest.state == "failed" and w.gold == 0 and quest.paid == 10, "overdue: the fine is paid at once")
-    check(w.tribute:amount_for(10) == before + quest.penalty - 10, "the unpaid fine is added to the next upkeep")
-    w.day = 6
-    w.quests:roll(6)
+    check(second.state == "failed" and failed.paid == 10 and w.gold == 0 and w.tribute:amount_for(10) == before + second.penalty - 10,
+        "short of gold: the rest of the fine goes onto the next upkeep")
+    local third = take(w, "expose_fraud", 9)
+    local due = w.tribute:amount_for(10)
+    w.day, w.gold = 10, due + 5                               -- 징수일 새벽: 유지비 몫은 남기고 위약금을 받는다
+    third.deadline = 10
+    w.quests:settle_night()
+    check(third.state == "failed" and w.gold == due and failed.paid == 5, "on an upkeep dawn the fine never eats the upkeep money")
+    EventBus.unsubscribe(token)
+    w.day = 11
+    w.quests:morning(11)
     for _, held in ipairs(w.quests.board) do
-        check(held ~= quest, "failed requests leave the board in the morning")
+        check(held.state ~= "failed", "failed requests leave the board the next morning")
     end
     w:destroy()
 end
@@ -167,8 +211,9 @@ function SmokeQuests.run(log)
     check_combat_quests(require("entities.Monster"))
     check_penalty()
     check_resume(Item)
-    log("quests ok (3 offers a day, one pick closes the rest, max 2 held, quiet expiry, sting counts forgeries/curses, "
-        .. "[Collect] pays, forged & purified deliveries, overclock trial at dawn, boss hunt + repair, fine + upkeep surcharge, resume-safe)")
+    log("quests ok (none on day 1, 3 offers on days 2/5/8…, offers stay until the next refresh, one pick per refresh, deadline from accepting, keep "
+        .. "accepting across cycles, max 3 held, auto-open only on refresh days or rewards, sting counts forgeries/curses, [Collect] pays, "
+        .. "picked forged & purified deliveries, overclock trial at dawn, boss hunt + repair, overdue fines/surcharge, resume-safe)")
 end
 
 return SmokeQuests

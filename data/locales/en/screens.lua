@@ -1,12 +1,10 @@
 -- data/locales/en/screens.lua
--- Title and result screens, shared modals (guild shop, upgrades, permanent stats, black market), system menu and settings (English). No logic.
+-- Title and result screens, shared modals (guild shop, upgrades, permanent stats), system menu and settings (English). No logic.
 
 return {
     title = {
         game_title = "Midnight Dungeon Workshop",
-        subtitle = "심야 던전 공방",
         prompt = "Pick a difficulty and sign the contract",
-        returning = "Welcome back, {address}. Which contract will you sign today?",
         hint = "↑↓ select   ·   Enter confirm   ·   ESC back",
         press_start = "Press Space or click to begin",
         menu_continue = "Continue ({date})",
@@ -49,7 +47,7 @@ return {
             "Trading relics by day, defending the shop with them by night. Years went by like that.",
             "Then one dawn, the master vanished beyond the portal. All that remained was an empty bench, a cold forge and a half-filled ledger.",
             "The Guild sent word: if no one guards the ward, the workshop must be vacated.",
-            "{address}, you chose to inherit the master's workshop. Your hand shook a little as you signed the contract.",
+            "You chose to inherit the master's workshop. Your hand shook a little as you sealed the contract.",
             "One condition: pay the ward upkeep every ten days. Miss it even once, and the ward falls - instant eviction.",
             "An appraiser is no swordsman. So beneath the showcase the master wired twenty-five iron-and-brass sockets together, side to side and top to bottom, into a resonance circuit.",
             "When the night shutter drops, neighboring relics amplify one another along those mana conduits, and the power flows to you at the door, in resonance gauntlet and hammer.",
@@ -69,7 +67,7 @@ return {
         ending_headline = "Ending — {name}",
         ending_new = "New ending collected!",
         medal_new = "True Ending medal earned — the artisan who opened the dawn",
-        owner_line = "{tier} · {mode}   —   Graven outskirts workshop owner {name}",
+        owner_line = "{tier} · {mode}   —   Graven outskirts workshop owner",
         stat_days = "Days survived: {days} · reached {reached}",
         stat_tributes = "Ward upkeep paid: {count}",
         stat_gold = "Gold held: {gold} G   (total earned {earned} G)",
@@ -106,11 +104,6 @@ return {
         upgrades_subtitle = "Gold {gold} G  ·  Showcase {stage} open  ·  Wall max {max_hp}",
         meta_title = "Permanent Upgrades",
         meta_subtitle = "Artisan Renown {rp} RP  ·  earned each run from days, upkeep paid, kills and clears",
-    },
-
-    market = {
-        box_open = "Open for {price} G",
-        box_opened = "Opened",
     },
 
     pause = {

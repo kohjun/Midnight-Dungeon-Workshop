@@ -6,8 +6,10 @@
 --   같은 영역 안 줄 사이는 line_gap. section 이 없는 줄은 색이 없으면 "body", 있으면 "detail" 영역으로 친다.
 --   테마: "ink"(어두운 유물 툴팁 — 위 띠 · 테두리 = accent) · "parchment"(어두운 양피지 · 잉크 · 황동 테두리 — HUD 호버).
 --   place(): 커서 오른쪽 아래(없으면 왼쪽 · 위)로, 화면 밖으로 잘리지 않게 클램핑.
+--   심볼 칩 줄: { chips = { { symbol, text, color }, … }, section } — 심볼(ui/StatSymbols) + 숫자를 한 줄에 나란히 (넘치면 다음 행).
 
 local Draw = require("ui.Draw")
+local StatSymbols = require("ui.StatSymbols")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -48,7 +50,30 @@ function TooltipBox.rows(text, size, width)
     return rows, math.floor(font:getHeight() * BOX.line_height + 0.5)
 end
 
+local CHIP_SIZE, CHIP_ICON, CHIP_GAP = { role = "ui", size = 16 }, 22, 14
+
+-- 칩 줄을 width 에 맞춰 행으로 나눈다
+local function chip_rows(chips, width)
+    local rows, row, used = {}, {}, 0
+    for _, chip in ipairs(chips) do
+        local w = StatSymbols.width({ chip }, CHIP_SIZE, CHIP_ICON)
+        if #row > 0 and used + CHIP_GAP + w > width then
+            rows[#rows + 1], row, used = row, {}, 0
+        end
+        used = used + (#row > 0 and CHIP_GAP or 0) + w
+        row[#row + 1] = chip
+    end
+    if #row > 0 then
+        rows[#rows + 1] = row
+    end
+    return rows, math.max(CHIP_ICON, Draw.font(CHIP_SIZE):getHeight()) + 4
+end
+
 local function line_height(line, width)
+    if line.chips ~= nil then
+        local rows, step = chip_rows(line.chips, width)
+        return math.max(1, #rows) * step
+    end
     local rows, step = TooltipBox.rows(line.text, line.size or UI.font_size.small, width)
     return math.max(1, #rows) * step
 end
@@ -76,6 +101,14 @@ end
 
 -- 줄 하나를 행 단위로 (행간 line_height) 찍고 다음 y 를 돌려준다
 function TooltipBox.print_line(line, x, y, width, color)
+    if line.chips ~= nil then
+        local rows, step = chip_rows(line.chips, width)
+        for _, row in ipairs(rows) do
+            StatSymbols.row(row, x, y + 1, CHIP_SIZE, CHIP_ICON, line.color or color, 1, CHIP_GAP)
+            y = y + step
+        end
+        return y
+    end
     local size = line.size or UI.font_size.small
     local rows, step = TooltipBox.rows(line.text, size, width)
     for _, row in ipairs(rows) do

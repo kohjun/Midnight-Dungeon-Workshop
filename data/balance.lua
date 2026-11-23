@@ -4,13 +4,15 @@
 return {
     -- 생존 일수·초기 자금·내구도는 난이도별 (data/difficulties.lua)
     workshop = {
-        customers_per_day = 3,      -- 하루 무료 손님 수
         storage_slots = 3,          -- 임시 거치대 칸 수 (Inventory "storage" — 방어구 교체 · 강화 대기 · 진열장 만석 때)
         -- 시작 지급 유물: 튜토리얼이 아닌 런은 진열장 cell 칸에 이 유물을 두고 시작한다 (무기 없이 밤을 맞는 소프트락 방지)
         starter_items = { { id = "flame_sword", grade = "common", cell = 12 } },
-        summon = {                  -- [새 모험가 호출]: 같은 날 부를수록 비싸진다 (다음 날 초기화)
+        -- [손님 호출]: 무료 손님은 없다 — 첫 손님부터 골드를 낸다. 같은 날 부를 때마다 step_cost 씩 비싸지다가 max_cost 에서
+        -- 멈추고, 다음 날 아침 1회차(base_cost)로 돌아간다. 할인(영구 스탯 · [공방 개조] 흥정)은 그 뒤에 빼고 min_cost 아래로는 안 내려간다
+        summon = {
             base_cost = 25,
             step_cost = 15,
+            max_cost = 85,
             min_cost = 5,
         },
     },
@@ -38,14 +40,16 @@ return {
     supplies = {
         start = 100,
         max = 100,
-        morning_refill = 26,            -- 매일 아침 각각 +26% (도구 소모 1.5배에 맞춰 20 → 26)
+        -- 공짜 보충은 없다 — 기본은 [길드] 상점 구매뿐이고, 아침 보충 · 처치 드랍 · 보스 드랍은 공방 개조(보급 창고 · 전리품 수습)가
+        -- 연다 (systems/Supplies · systems/Drops 가 이 기본값 + 개조 효과를 쓴다)
+        morning_refill = 0,             -- 매일 아침 각각 +% (기본 0 — 보급 창고 refill_bonus)
         -- 소모량 (난이도 supply_mult 를 곱한다 — 어려움 x1.1 · 악몽 x1.2). 화면 문구는 실제 값(Appraisal)을 그대로 보여 준다
         uv_drain_per_second = 16.2,     -- 렌즈가 켜져 있는 동안(버튼 홀드) 초당 소모(%) — 예전 10.8 의 1.5배
         water_per_contamination = 0.54, -- 오염도 1%p 제거당 정화수 소모(%) — 10% 제거 = 5.4%, 완세척(100%) = 54% (예전의 1.5배)
         low_warning = 25,               -- 이 % 아래로 떨어지는 순간 경고(supplies:low — 토스트·경고음·게이지 맥동)
-        drop_chance = 0.18,             -- 일반 몬스터 처치 시 UV 또는 정화수 드랍 확률
-        drop_amount = 15,               -- (도구 소모 1.5배에 맞춰 12 → 15)
-        boss_drop = 35,                 -- 보스 처치 시 UV·정화수 각각 확정
+        drop_chance = 0,                -- 일반 몬스터 처치 시 UV 또는 정화수 드랍 확률 (기본 0 — 전리품 수습 supply_drop)
+        drop_amount = 15,               -- 드랍 한 번의 보충량 %
+        boss_drop = 0,                  -- 보스 처치 시 UV·정화수 각각 (기본 0 — 전리품 수습 boss_supply)
     },
 
     -- 결계 유지비 (던전 관리 길드): 매달 말일(every 일마다) 밤이 끝난 새벽에 징수. 미달 시 즉시 퇴거(파산).
@@ -77,7 +81,7 @@ return {
     dawn = { flawless_base = 5, flawless_per_day = 2 },      -- 골드 = base + per_day × 일차
 
     economy = {
-        daily_income_ratio = 0.25,  -- 일일 수익 = 기본 판매가(원형 가치 × 감정 등급 × 결함) × 비율
+        daily_income_ratio = 0.47,  -- 일일 수익 = 기본 판매가(원형 가치 × 감정 등급 × 결함) × 비율 (유료 손님 호출에 맞춰 0.25 → 0.40, 암시장 장물아비 제거 뒤 0.44, 공짜 UV · 정화수 보충을 없앤 뒤 0.47)
         kill_gold_mult = 0.45,      -- 밤 처치 골드 = 몬스터 gold(data/combat) × 이 배율 × 과부하 골드 배율 (감정·매매가 주 수입)
     },
 }

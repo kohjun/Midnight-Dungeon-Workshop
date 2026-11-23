@@ -45,7 +45,7 @@ return {
         aegis_broken = "아이기스 파훼! 그로기",
         just = "저스트 가드!",
         tooltip = {
-            title = "{address} · 포탈 결투",
+            title = "당신 · 포탈 결투",
             vital = "HP {hp} / {max} · 포탈 공격력 {attack} · 피해 감소 {reduction}%",
             offense = "치명타 {crit}% (x{mult}) · 이동속도 {speed}% · 구르기 무적 {invuln}초 / 쿨 {roll}초",
             utility = "저주 · 침식 저항 {resist}% · 스킬 쿨타임 -{cooldown}%",

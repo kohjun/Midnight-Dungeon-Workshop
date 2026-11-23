@@ -2,7 +2,9 @@
 -- 인게임 화면 위에 뜨는 창 관리 (RunState 가 소유): 게임 모달 하나 + 시스템 메뉴.
 --   modal : 길드 보급 상점(상납 성공 직후 자동) — 열려 있으면 입력은 모달이 받는다
 --   menu  : 시스템 메뉴(ui/PauseModal) · 유물 도감(ui/CompendiumModal — 공방을 넘겨 이번 계약의 엔딩 기준도 보여 준다)
---           · 길드 창(ui/GuildModalView — [길드] · [의뢰] = 의뢰 탭, [공방 개조] = 개조 탭) · '스승의 흔적' [수기](ui/MasterJournalModal)
+--           · 길드 창(ui/GuildModalView — [길드] = 의뢰 탭 · 아침 자동 오픈) · 수락한 의뢰 핀 게시판([의뢰], ui/AcceptedQuestBoardView)
+--           · 공방 개조 설계도([공방 개조], ui/UpgradeTreeModal) · '스승의 흔적' [수기](ui/MasterJournalModal)
+--           창이 닫히며 redirect 를 남기면(게시판의 [길드 의뢰 보기]) 그 창을 바로 연다
 --           — 열려 있는 동안 게임은 일시 정지되고, 다른 모달 위에 그린다
 -- ESC: 닫을 수 있는 모달이 열려 있으면 그 모달을 먼저 닫고, 아니면 시스템 메뉴를 연다.
 -- actions = { restart = fn, to_title = fn } — 런 정산·상태 전환은 RunState 가 한다.
@@ -14,6 +16,8 @@ local GuildShopView = require("ui.GuildShopView")
 local PauseModal = require("ui.PauseModal")
 local CompendiumModal = require("ui.CompendiumModal")
 local GuildModalView = require("ui.GuildModalView")
+local AcceptedQuestBoardView = require("ui.AcceptedQuestBoardView")
+local UpgradeTreeModal = require("ui.UpgradeTreeModal")
 local MasterJournalModal = require("ui.MasterJournalModal")
 
 local RunOverlays = Class:extend()
@@ -25,8 +29,9 @@ local MODAL_VIEWS = {
 local MENU_VIEWS = {
     compendium = function(workshop) return CompendiumModal.open(workshop) end,
     guild = function(workshop) return GuildModalView.open(workshop, "quests") end,
-    quests = function(workshop) return GuildModalView.open(workshop, "quests") end,
-    upgrades = function(workshop) return GuildModalView.open(workshop, "upgrades") end,
+    guild_pick = function(workshop) return GuildModalView.open(workshop, "quests", { must_pick = true }) end,     -- 갱신일 아침: 반드시 고른다
+    quests = function(workshop) return AcceptedQuestBoardView.open(workshop) end,
+    upgrades = function(workshop) return UpgradeTreeModal.open(workshop) end,
     journal = function(workshop) return MasterJournalModal.open(workshop) end,
 }
 
@@ -91,7 +96,11 @@ function RunOverlays:update_menu(dt)
     end
     self.menu:update(dt, self._input.pointer.x, self._input.pointer.y)
     if self.menu.closed then
+        local redirect = self.menu.redirect
         self.menu = nil
+        if redirect ~= nil then
+            self:open_menu(redirect)
+        end
     end
     return true
 end

@@ -22,7 +22,6 @@ local Achievements = require("systems.Achievements")
 local Supplies = require("systems.Supplies")
 local WorkshopUpgrades = require("systems.WorkshopUpgrades")
 local GuildShop = require("systems.GuildShop")
-local BlackMarket = require("systems.BlackMarket")
 local GuildQuests = require("systems.GuildQuests")
 local WorkshopEconomy = require("systems.WorkshopEconomy")
 local WorkshopCalendar = require("systems.WorkshopCalendar")
@@ -84,7 +83,6 @@ function Workshop:new(options)
     self.max_hp = self.rules.max_hp + self:meta_value("max_hp")
     self.hp = self.max_hp
     self.phase = "day"
-    self.customers_left = settings.customers_per_day
     self.summons_today = 0
     self.scrolls = 0
     self.result = nil   -- nil | "victory" | "defeat" | "bankrupt"
@@ -102,7 +100,6 @@ function Workshop:new(options)
     self.combat = Combat(self)
     self.tribute = Tribute(self)
     self.shop = GuildShop(self)
-    self.black_market = BlackMarket(self)
     self.quests = GuildQuests(self)
     self.drops = Drops(self)
     self.tutorial = options.tutorial and Tutorial(self) or nil
@@ -132,7 +129,6 @@ function Workshop:destroy()
     if self.tutorial ~= nil then
         self.tutorial:destroy()
     end
-    self.black_market:destroy()
     self.quests:destroy()
     self.achievements:destroy()
     self.drops:destroy()
@@ -162,10 +158,6 @@ end
 -- 튜토리얼이 잠근 행동인지 ("new_customer", "sell", "forge", "start_night")
 function Workshop:allows(action)
     return self.tutorial == nil or self.tutorial:allows(action)
-end
-
-function Workshop:keeps_purchase_on_bench()
-    return self.tutorial ~= nil and self.tutorial:keeps_purchase_on_bench()
 end
 
 function Workshop:grid_stats()
@@ -226,12 +218,11 @@ function Workshop:start_night()
         EventBus.emit("appraisal:customer_left", { item = item })
     end
     self.phase = "night"
-    self.quests:night_started()           -- 수락하지 않은 길드 의뢰·암시장 제안은 내려간다
-    self.black_market:night_started()
+    self.quests:night_started()           -- 길드 의뢰 후보는 다음 갱신까지 남는다
     if PortalExpedition.tonight(self) ~= nil then
         return PortalExpedition.begin(self)     -- '스승의 흔적' 원정 밤: 공방 수성 대신 포탈 내부 결투 (phase = "portal")
     end
-    self.combat:start(self.day, self:night_modifiers(self.black_market:night_modifiers()))     -- 핏빛 달 + 계절
+    self.combat:start(self.day, self:night_modifiers())     -- 계절 · 포탈 간섭
     EventBus.emit("phase:night_started", { workshop = self, day = self.day })
     return true
 end

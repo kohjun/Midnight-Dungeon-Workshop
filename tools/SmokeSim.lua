@@ -129,9 +129,7 @@ local function check_appraisal(workshop)
     assert(item.revealed.grade and item.revealed.flaw and item.revealed.complete, "SmokeSim: full sweep should reveal all")
     assert(item:asking_price() < full_price, "SmokeSim: exposed forgery and flaw should lower the price")
     assert(appraisal:buy(), "SmokeSim: purchase should succeed")
-    local bought_area, bought_index = workshop.inventory:locate(item)       -- 매입 = 자동 배치 (무기 → 진열장 첫 빈칸)
-    assert(bought_area == "grid", "SmokeSim: a bought weapon should be auto-placed on the showcase")
-    assert(workshop:move_item(bought_area, bought_index, "bench", 1), "SmokeSim: showcase -> bench move should succeed")
+    assert(workshop.inventory:locate(item) == "bench", "SmokeSim: a bought relic should stay on the workbench")    -- 세척 · 강화 · 판매를 고른다
     for _ = 1, 40 do
         appraisal:scrub(slot.x + slot.w / 2, slot.y + slot.h / 2, 30)
     end

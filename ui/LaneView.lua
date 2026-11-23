@@ -49,10 +49,9 @@ local function draw_sky(workshop, lane, time)
         Draw.set_color({ 1, 1, 1 }, 0.2 + 0.25 * math.sin(time * 2 + i))
         LG.circle("fill", lane.x + (i * 97) % lane.w, lane.y + (i * 53) % (horizon - lane.y - 30), 1.3, 6)
     end
-    local blood_moon = workshop.combat.modifiers ~= nil and workshop.combat.modifiers.blood_moon
     local mx, my = lane.x + lane.w * 0.62, lane.y + 70
-    Draw.glow(mx, my, 90, blood_moon and C.danger or { 0.95, 0.93, 0.8 }, 0.35)
-    Draw.set_color(blood_moon and { 0.9, 0.2, 0.15 } or { 0.95, 0.93, 0.8 })
+    Draw.glow(mx, my, 90, { 0.95, 0.93, 0.8 }, 0.35)
+    Draw.set_color({ 0.95, 0.93, 0.8 })
     LG.circle("fill", mx, my, 30, 32)
     Draw.set_color({ 0.05, 0.04, 0.09 })                 -- 먼 산 실루엣
     local points = {}
@@ -62,10 +61,6 @@ local function draw_sky(workshop, lane, time)
     end
     for i = 1, #points - 2, 2 do
         LG.polygon("fill", points[i], horizon, points[i], points[i + 1], points[i + 2], points[i + 3], points[i + 2], horizon)
-    end
-    if blood_moon then
-        Draw.set_color(C.danger, 0.1)
-        LG.rectangle("fill", lane.x, lane.y, lane.w, horizon - lane.y)
     end
 end
 

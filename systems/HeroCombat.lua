@@ -7,7 +7,7 @@
 --               맞은 마물은 lane.stagger 초 경직(저항만큼 짧게)되고, 포격술사는 충전이 끊긴다 (systems/MidRoles:interrupt)
 --   방어      : 주인공이 방벽 가까이(lane.guard_range) 있을 때만 방벽 피격을 방어력만큼 막는다 (guard = 방어력 × per_defense,
 --               상한) → "combat:hero_guard". 몬스터는 주인공을 노리지 않는다 (일반 밤에는 피격되지 않는다)
---   반격      : 막은 직후 counter.range 안의 가장 앞선 마물에게 공격력 × counter(신발의 이동속도가 올린다)
+--   반격      : 막은 직후 주인공의 손이 닿는(lane.reach) 가장 가까운 마물에게만 공격력 × counter(신발의 이동속도가 올린다) — 원거리 없음
 --   마모      : 장착 4부위는 밤 전투 중 초당 조금씩, 무기는 타격마다 · 방어구는 방어마다 더 닳는다 (+10 불멸 면역).
 --               30% 이하 "hero:gear_wear_warning" · 0% "hero:gear_worn_out" — 0% 장비는 스탯에서 빠진다 (HeroStats).
 -- 연출(포즈 · 망치 궤적 · 룬 방패)은 ui/LaneHero 가 이 이벤트를 받아 그린다.
@@ -51,13 +51,13 @@ function HeroCombat:stats(dt)
     return self._stats
 end
 
--- 방벽 앞 range(px, field_scale 적용 전) 안에서 방벽에 가장 가까운 살아 있는 마물 (없으면 nil)
-function HeroCombat:front_monster(range)
-    local limit = range * NIGHT.field_scale
-    local best, best_gap = nil, limit
+-- 주인공 손이 닿는 거리(lane.reach) 안에서 가장 가까운 살아 있는 마물 (없으면 nil — 반격은 근접만)
+function HeroCombat:reach_monster()
+    local reach = HERO.lane.reach * NIGHT.field_scale
+    local best, best_gap = nil, math.huge
     for _, monster in ipairs(self._combat.monsters) do
-        local gap = monster.x - monster.radius - WALL_X
-        if not monster.dead and gap <= best_gap then
+        local gap = math.abs(monster.x - self.ai.x)
+        if not monster.dead and gap <= monster.radius + reach and gap < best_gap then
             best, best_gap = monster, gap
         end
     end
@@ -128,7 +128,7 @@ function HeroCombat:guard(monster, damage)
         end
         EventBus.emit("combat:hero_guard", { monster = monster, blocked = blocked, damage = damage - blocked, x = WALL_X, y = monster.y })
     end
-    local target = self:front_monster(HERO.counter.range)
+    local target = self:reach_monster()
     if target ~= nil and target ~= monster then
         self:_strike(target, stats, stats.counter, true)
     end

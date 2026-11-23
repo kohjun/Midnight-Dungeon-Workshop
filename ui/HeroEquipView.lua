@@ -14,6 +14,7 @@ local Frame = require("ui.Frame")
 local Slots = require("ui.Slots")
 local GridView = require("ui.GridView")
 local HeroText = require("ui.HeroText")
+local StatSymbols = require("ui.StatSymbols")
 local ItemShapes = require("ui.ItemShapes")
 local ItemShapesArmor = require("ui.ItemShapesArmor")
 local LAYOUT = require("data.layout")
@@ -79,9 +80,11 @@ function HeroEquipView.draw(workshop, input, time)
     local _, rack_y, _, rack_h = Slots.rect("storage", 1)
     Draw.text(I18n.t("hero.rack_hint"), rack.x, rack_y + rack_h + 2, rack_w, "center", SIZE.tiny, C.text_dim)
 
-    local box = DAY.hero_stats
-    local summary = HeroText.summary(HeroStats.compute(workshop))
-    Draw.text(summary, box.x, box.y, box.w, "center", Draw.fit_size(summary, box.w, { SIZE.small, SIZE.tiny }), C.accent)
+    local box = DAY.hero_stats                               -- 스탯 요약: [하트 HP] [검 공격] [방패 방어] [장화 이속] 심볼 칩
+    local chips = HeroText.stat_chips(HeroStats.compute(workshop))
+    local size, icon = { role = "ui", size = 15 }, 18
+    local w = StatSymbols.width(chips, size, icon, 12)
+    StatSymbols.row(chips, box.x + (box.w - w) / 2, box.y + 2, size, icon, C.accent, 1, 12)
 end
 
 return HeroEquipView

@@ -27,7 +27,7 @@ local TOOLS = { uv = true, brush = true }
 -- 키 액션 → 누를 버튼 id (phase_action 은 페이즈에 따라 달라진다)
 local KEY_BUTTONS = {
     { "tool_uv", "uv" }, { "tool_brush", "brush" }, { "buy", "buy" }, { "forge", "forge" },
-    { "start_night", "start_night" }, { "overclock", "overclock" }, { "speed_toggle", "speed" },
+    { "start_night", "start_night" }, { "overclock", "overclock" }, { "speed_toggle", "speed" }, { "summon", "summon" },
 }
 
 -- open_modal(kind): 버튼이 창("upgrades" | "guild" | "quests" | "compendium" | "menu")을 요청할 때 호출 (없으면 무시)
@@ -255,7 +255,16 @@ function WorkshopInput:keypressed(key)
 end
 
 function WorkshopInput:_press(id)
-    self._by_id[id]:press()
+    local button = self._by_id[id]
+    if id == "summon" and not button:is_visible() then          -- R: 작업대에 유물이 있으면 손님을 바꾸지 않고 안내만
+        if self._workshop:is_day() then
+            local item = self._workshop.appraisal:bench_item()
+            EventBus.emit("ui:message", { text = I18n.t(item ~= nil and item.owned and "msg.clear_bench_first"
+                or "msg.finish_customer_first"), kind = "warn" })
+        end
+        return
+    end
+    button:press()
 end
 
 function WorkshopInput:draw()

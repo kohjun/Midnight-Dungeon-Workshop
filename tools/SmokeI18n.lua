@@ -95,15 +95,15 @@ function SmokeI18n.check_data_keys(I18n)
     each(require("data.meta").stats, "meta.", { ".name", ".text" })
     for _, step in ipairs(require("data.tutorial").steps) do
         need("tutorial.steps." .. step.id)
+        need("tutorial.titles." .. step.id)
     end
     for id, upgrade in pairs(require("data.upgrades").nodes) do
         need("upgrades." .. id .. ".name")
         need("upgrades." .. id .. ".description")
-        need("upgrades." .. id .. ".levels." .. #upgrade.levels)
+        for rank = 1, #upgrade.levels do                -- 단계마다 효과 요약
+            need("upgrades." .. id .. ".levels." .. rank)
+        end
     end
-    local EVENTS = require("data.events").events
-    each(EVENTS, "events.", { ".name", ".banner" })
-    need("events.mystery_boxes.boxes." .. #EVENTS.mystery_boxes.boxes)
     local SETTINGS = require("data.settings")
     for id, option in pairs(SETTINGS.options) do
         need("settings." .. id)

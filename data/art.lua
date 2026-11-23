@@ -85,10 +85,15 @@ return {
         "ui_lever_base", "ui_lever_handle", "ui_grid_slot", "ui_storage_slot",
         "icon_gold", "icon_stone", "icon_ward", "icon_guild",
         "icon_quest", "icon_compendium", "icon_upgrade", "icon_settings",
+        "icon_calendar", "icon_tribute",  -- 상단 HUD 칩 (tools/generate_hud_icons.py — 같은 결의 칠한 아이콘)
         "cursor_hammer", "ui_anvil",     -- hammer_anvil.png: 대장장이 망치 커서(data/cursors.lua 의 hammer) · 용광로 칸 바닥 모루
     },
     -- 용광로 칸의 모루 (ui_anvil): 칸 너비 대비 폭 · 바닥에서 띄우는 거리. 강화 중에는 그 위를 망치(cursor_hammer)가 두드린다
-    anvil = { width = 0.74, bottom = 6, hammer_size = 58, beat = 4.5 },
+    -- face_top · face_cx · face_w: 원화 안 윗면(작업면)의 위끝 높이 · 가운데 x · 폭 (그림 크기 대비 — 뿔은 왼쪽, 작업면은 오른쪽으로 치우친다).
+    -- 모루는 작업면 가운데가 칸 정중앙에 오도록 왼쪽으로 옮겨 놓고(뿔이 칸 밖으로 나가지 않게 폭을 줄인다 — ui/FurnaceView.anvil_box),
+    -- 유물은 칸 정중앙 작업면 위에 선다: 크기 = layout.day.furnace_slot.item_size, 발밑 = 작업면 위끝 (가운데는 크기 × rest 만큼 위)
+    anvil = { width = 0.84, bottom = 5, hammer_size = 58, beat = 4.5, face_top = 0.06, face_cx = 0.664, face_w = 0.61,
+        rest = 0.40, aspect = 138 / 272 },
     -- 칸 타일 (ui_grid_slot = 철제·황동 소켓 / ui_storage_slot = 목재 상자): 칸보다 살짝 크게 그려 테두리가 칸 경계에 걸치게
     slot_tiles = { grid = "ui_grid_slot", storage = "ui_storage_slot", hero = "ui_storage_slot", scale = 1.08 },
     -- 밤 전투 레인 배경 (assets/backgrounds/night_lane.png, 2560x1440): 비율을 지켜 scale 배로 그리고, 원본의 돌길 윗선(road_src_y)이

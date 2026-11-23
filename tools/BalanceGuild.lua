@@ -1,9 +1,9 @@
 -- tools/BalanceGuild.lua
 -- 밸런스 시뮬레이터(tools/BalanceSim)용 [의뢰]·[길드] 판단 — tools/BalanceAI 가 부른다. 실제 게임 API 만 호출한다.
 --   의뢰: 감정 적발 · 정화 납품 · 보스 토벌은 수락, 과부하 시험은 과열 위험도가 낮을 때만, 단조 납품은 +FORGED_MAX 까지만
---         (하루 1~2번 강화하는 템포로는 기한 안에 못 맞춘다 — 기한을 넘기면 위약금)
+--         (하루 1~2번 강화하는 템포로는 기한 안에 못 맞춘다 — 기한을 넘기면 위약금). 갱신일에는 셋 중 하나를 반드시 골라야 해서,
+--         원하는 후보가 없으면 위약금이 가장 작은 것을 맡는다.
 --         납품: 조건에 맞는 유물이 보관함·작업대에 있으면 바로, 진열장에만 있으면 비무기이거나 무기가 넉넉할 때 보관함으로 옮겨 납품
---         암시장: 장물아비만 수락 (봉인 상자 · 핏빛 달은 거절)
 --   길드: 여유 골드로 연마석(하루 제한) · UV 배터리 · 정화수가 바닥나기 전에 보급 (낮 영업 중 [길드] 창과 같은 값)
 
 local QuestRules = require("systems.QuestRules")
@@ -48,26 +48,22 @@ local function score(quest)
     return r.gold + r.stones * STONE_VALUE + r.discount * DISCOUNT_VALUE + r.repair * 2
 end
 
--- 길드 [길드 의뢰] 탭: 받을 보상은 모두 받고, 오늘의 후보 3개 중 원하는 것(조건이 맞는 것) 가운데 점수가 가장 높은 하나를 수락.
--- 암시장은 장물아비만
+-- 길드 [길드 의뢰] 탭: 받을 보상은 모두 받고, 이번 후보 3개 중 원하는 것(조건이 맞는 것) 가운데 점수가 가장 높은 하나를 수락 —
+-- 원하는 것이 없으면 위약금이 가장 작은 것 (갱신일 아침 창은 하나를 골라야 닫힌다)
 function BalanceGuild.answer(w)
     while w.quests:claim() do end
     if w.quests:pick_block() == nil then
         local best, best_score = nil, -math.huge
         for index, quest in ipairs(w.quests.offers) do
-            if quest.state == "offer" and wants(w, quest) and score(quest) > best_score then
-                best, best_score = index, score(quest)
+            if quest.state == "offer" then
+                local value = wants(w, quest) and score(quest) or -1e6 - (quest.penalty or 0)
+                if value > best_score then
+                    best, best_score = index, value
+                end
             end
         end
         if best ~= nil then
             w.quests:accept(best)
-        end
-    end
-    if w.black_market:is_pending() then
-        if w.black_market.event == "fence_request" then
-            w.black_market:accept()
-        else
-            w.black_market:decline()
         end
     end
 end
@@ -107,7 +103,7 @@ end
 function BalanceGuild.deliver(w)
     local keeps = require("tools.BalanceTrace").keeps
     for index, quest in ipairs(w.quests.board) do
-        if quest.state == "accepted" and QuestRules.is_delivery(quest) then
+        if quest.state == "accepted" and QuestRules.is_delivery(quest) and wants(w, quest) then   -- 억지로 맡은 납품엔 무기를 넘기지 않는다
             if w.quests:delivery_block(quest) == "quest_ui.deliver_missing" then
                 stage_from_grid(w, quest)
             end
@@ -161,20 +157,34 @@ end
 
 -- 공방 개조 트리: 기초 정비 → 진열장 확장(conduit) → 방벽을 먼저(예전 AI 와 같은 핵심), 그다음 가지들은 여유 골드가 넉넉할 때만
 -- (EXTRA_RESERVE 를 더 남긴다 — 보통 실력의 플레이어가 중반 이후 하나씩 여는 정도)
-local CORE_UPGRADES = { "foundation", "conduit", "wall" }
-local EXTRA_UPGRADES = { "lens_tune", "cooling", "synergy", "furnace", "hero_drill", "durability", "haggle", "precision",
-    "vanguard", "rare_finds" }
+-- 보급(아침 보충 · 처치 드랍)은 공짜가 없어 핵심에 넣는다. 핵심은 { 노드, 목표 단계 } 사다리 — 진열장 확장과 보급을 번갈아 올리고,
+-- 앞 단계를 살 돈이 없으면 거기서 멈춰 모은다(뒤 단계를 먼저 사지 않는다). 가지 개조는 사다리를 다 오른 뒤에만.
+local CORE_UPGRADES = { { "foundation", 1 }, { "conduit", 1 }, { "lens_tune", 1 }, { "supply_cache", 1 }, { "conduit", 2 },
+    { "supply_cache", 2 }, { "salvage", 1 }, { "wall", 2 }, { "conduit", 3 }, { "supply_cache", 3 }, { "salvage", 2 },
+    { "lens_tune", 3 }, { "conduit", 4 }, { "salvage", 3 }, { "wall", 5 } }
+local EXTRA_UPGRADES = { "cooling", "synergy", "furnace", "hero_drill", "durability", "haggle", "precision",
+    "night_watch", "display_income", "guild_ledger", "master_forge", "resonance_core",
+    "vanguard", "rare_finds", "forge_thrift", "hero_armor", "hero_might", "forge_ward", "hero_stride", "legend_smith" }
 
 function BalanceGuild.buy_upgrades(w, base_reserve)
-    for _, list in ipairs({ CORE_UPGRADES, EXTRA_UPGRADES }) do
-        local extra = list == EXTRA_UPGRADES                    -- 가지 개조는 다음 결계 유지비(10일 안)까지 남겨 두고 산다
-        local reserve = base_reserve + due_soon(w, extra and 10 or 3) + (extra and EXTRA_RESERVE or 0)
-        for _, id in ipairs(list) do
-            local level = w.upgrades:next_level(id)
-            while level ~= nil and w.upgrades:can_buy(id) and w.gold - level.cost >= reserve do
-                w.upgrades:buy(id)
-                level = w.upgrades:next_level(id)
+    local up = w.upgrades
+    local reserve = base_reserve + due_soon(w, 3)
+    for _, step in ipairs(CORE_UPGRADES) do
+        local id, target = step[1], step[2]
+        while up:rank(id) < target do
+            local level = up:next_level(id)
+            if level == nil or not up:can_buy(id) or w.gold - level.cost < reserve then
+                return                                          -- 이 단계를 살 때까지 모은다
             end
+            up:buy(id)
+        end
+    end
+    reserve = base_reserve + due_soon(w, 10) + EXTRA_RESERVE   -- 가지 개조는 다음 결계 유지비(10일 안)까지 남겨 두고 산다
+    for _, id in ipairs(EXTRA_UPGRADES) do
+        local level = up:next_level(id)
+        while level ~= nil and up:can_buy(id) and w.gold - level.cost >= reserve do
+            up:buy(id)
+            level = up:next_level(id)
         end
     end
 end

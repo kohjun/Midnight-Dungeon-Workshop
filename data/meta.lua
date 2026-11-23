@@ -32,9 +32,9 @@ return {
             per_level = { max_hp = 10 },
             grid_stage_at_max = 2,
         },
-        black_market = {
+        black_market = {             -- '모험가 인맥' (암시장이 사라져 손님 호출 할인만 — 저장 호환을 위해 id 는 그대로)
             max = 4, costs = { 60, 120, 200, 300 },
-            per_level = { event_chance = 0.08, summon_discount = 4 },
+            per_level = { summon_discount = 5 },
         },
     },
 }

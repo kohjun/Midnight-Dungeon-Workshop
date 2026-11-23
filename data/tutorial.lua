@@ -1,6 +1,6 @@
 -- data/tutorial.lua
 -- 첫 런 튜토리얼(낮 → 첫 밤 완전판): 첫 손님 · 단계별 스포트라이트 대상 · 잠금 규칙. 로직 없음.
---   낮: ① 상단 HUD 상태(날짜·방벽·골드·연마석) · 결계 유지비 ② 상단 메뉴 바 ③ 작업대·보관함·진열장 세 구역
+--   낮: ① 상단 HUD 상태(날짜·방벽·골드·연마석) · 결계 유지비 ② 상단 메뉴 바 · 길드 의뢰 · 길드 상점 ③ 작업대·보관함·진열장 세 구역
 --       ④ 첫 손님 UV 감정(좋은 발견 / 나쁜 발견) → 할인 매입 ⑤ 브러시 세척 · 에너지(UV 배터리·정화수) 주의 ⑥ 용광로 강화 장단점
 --       ⑦ 보관함 → 5x5 진열장 배치 → [영업 마감]
 --   밤: ⑧ 진열장 배치 전략·무기 속성·시너지 ⑨ 과부하 레버·과열 ⑩ 배속·몬스터 툴팁·설정 일시정지 → 첫 밤 방어 (⑧~⑩ 은 읽는 동안 전투 정지)
@@ -13,6 +13,7 @@
 -- pause = true: 이 단계가 떠 있는 동안 밤 전투를 멈춘다 (RunState — 읽고 [다음]을 누르면 재개).
 
 return {
+    first_customer_step = "scan",          -- 이 단계가 시작될 때 첫 손님이 온다 (그 전 HUD · 메뉴 · 구역 · 길드 안내 동안은 빈 작업대)
     first_customer = {
         proto = "flame_sword", grade = "rare", claimed_grade = "rare", flaw = "crack", adventurer = "bern",
         flaw_mark = { x = 0.05, y = -0.22 }, contamination = 65,
@@ -29,6 +30,9 @@ return {
         -- ② 상단 메뉴 바
         { id = "menu_bar", info = true, complete_on = "tutorial:next",
             highlight = { "button:guild", "button:quests", "button:compendium", "button:upgrades", "button:settings" } },
+        -- ②-1 길드 의뢰 (2일차부터 3일마다 · 갱신일 아침 강제 선택 · 위약금) · ②-2 길드 상점 (보급품 · 연마석)
+        { id = "guild_requests", info = true, complete_on = "tutorial:next", highlight = { "button:guild", "button:quests" } },
+        { id = "guild_shop", info = true, complete_on = "tutorial:next", highlight = { "button:guild", "hud:purse" } },
         -- ③ 공방 세 구역
         { id = "areas", info = true, complete_on = "tutorial:next", highlight = { "area:workbench", "area:storage", "area:grid" } },
         -- ④ 첫 손님 · UV 감정 → 할인 매입
@@ -52,11 +56,11 @@ return {
 
     -- 행동별로 잠기는 단계 (튜토리얼이 막히지 않도록 최소한만 잠근다)
     locks = {
-        new_customer = { "hud_status", "hud_tribute", "menu_bar", "areas", "scan", "buy", "clean" },
-        sell = { "hud_status", "hud_tribute", "menu_bar", "areas", "scan", "buy", "clean", "forge_info", "stash", "place" },
-        forge = { "hud_status", "hud_tribute", "menu_bar", "areas", "scan", "buy", "clean" },
-        start_night = { "hud_status", "hud_tribute", "menu_bar", "areas", "scan", "buy", "clean", "forge_info", "stash", "place" },
+        new_customer = { "hud_status", "hud_tribute", "menu_bar", "guild_requests", "guild_shop", "areas", "scan", "buy", "clean" },
+        sell = { "hud_status", "hud_tribute", "menu_bar", "guild_requests", "guild_shop", "areas", "scan", "buy", "clean", "forge_info",
+            "stash", "place" },
+        forge = { "hud_status", "hud_tribute", "menu_bar", "guild_requests", "guild_shop", "areas", "scan", "buy", "clean" },
+        start_night = { "hud_status", "hud_tribute", "menu_bar", "guild_requests", "guild_shop", "areas", "scan", "buy", "clean",
+            "forge_info", "stash", "place" },
     },
-    -- 이 단계에서 매입하면 유물을 보관함 대신 작업대에 남긴다 (바로 세척하도록)
-    keep_purchase_on_bench = { "hud_status", "hud_tribute", "menu_bar", "areas", "scan", "buy" },
 }

@@ -33,7 +33,7 @@ return {
         min_hp_ratio = 0.5,     -- 방벽 내구도 최소 비율 (현재 / 최대)
         master_level = 7,       -- 이 강화 단계 이상 유물을 가지고 있으면
         master_mult = 0.75,     -- 기준 골드 × 이 배율
-        scale = { apprentice = 0.8, broker = 0.66, veteran = 0.36, abyss = 0.4 },     -- 난이도 경제 규모 (없으면 1)
+        scale = { apprentice = 0.57, broker = 0.66, veteran = 0.36, abyss = 0.4 },    -- 난이도 경제 규모 (없으면 1) — 견습은 공짜 보충이 없어진 뒤 0.8 → 0.57
     },
     abyss = { difficulty = "abyss", cursed = 4, share = 0.75 },
 

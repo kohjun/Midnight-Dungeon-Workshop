@@ -143,8 +143,8 @@ local function check_compendium(shots)
     Progress.mark_cleared("veteran")
     Progress.mark_cleared("abyss")
     local vars = Endings.condition_vars()
-    check(not CompendiumEndings.is_veiled() and entry("true_dawn").name == unknown
-        and entry("true_dawn").text == I18n.t("ending.true_dawn.condition", vars), "an unseen true ending shows ??? + its condition")
+    check(not CompendiumEndings.is_veiled() and entry("true_dawn").name == I18n.t("ending.true_dawn.name") and not entry("true_dawn").seen
+        and entry("true_dawn").text == I18n.t("ending.true_dawn.condition", vars), "an unseen true ending shows its name (not got) + its condition")
     check(entry("new_gatekeeper").name == unknown and entry("new_gatekeeper").text == I18n.t("compendium.hidden_condition"),
         "the hidden ending keeps its name and condition hidden until seen")
     check(not entry("medal").earned and entry("medal").text == I18n.t("compendium.medal_locked"), "the medal card explains how to earn it")

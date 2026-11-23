@@ -95,9 +95,9 @@ local function check_risks()
     local base = require("data.difficulties").modes.veteran.customer.honest_chance
     check(near(veteran:customer_rules().honest_chance, base * 0.7), "veteran autumn brings more forgers")
     veteran.day = 95
-    local night, WINTER = veteran:night_modifiers({ hp_mult = 1.5, blood_moon = true }), require("data.calendar").seasons.winter
-    check(near(night.hp_mult, 1.5 * WINTER.monster_hp_mult) and near(night.defense, WINTER.monster_defense) and night.blood_moon,
-        "winter stacks with the blood moon")
+    local night, WINTER = veteran:night_modifiers(), require("data.calendar").seasons.winter
+    check(near(night.hp_mult, WINTER.monster_hp_mult) and near(night.defense, WINTER.monster_defense),
+        "winter raises monster HP and defense at night")
     check(near(veteran:wave_day(120), 1 + 119 * require("data.difficulties").modes.veteran.pace) and veteran:wave_day(120) < 30,
         "long contracts grow the waves slowly (pace)")
     veteran:destroy()

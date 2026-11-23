@@ -7,7 +7,7 @@
 --   customer_rules()    : 손님 규칙 (가을: 정직 확률 ↓ · 부풀림 ↑ — 위조 증가)
 --   supply_mult()       : UV 배터리·정화수 소모 배율 (난이도)
 --   wave_day(day)       : 밤 웨이브 실효 일차 = 1 + (일차 - 1) × 난이도 pace (긴 계약일수록 완만하게 강해진다)
---   night_modifiers(m)  : 밤 몬스터 수정자 = 암시장(핏빛 달) m + 계절(겨울 체력·방어력)
+--   night_modifiers()   : 밤 몬스터 수정자 = 계절(겨울 체력·방어력) · 포탈 간섭
 -- 그리기 금지.
 
 local Calendar = require("systems.Calendar")
@@ -72,13 +72,10 @@ function METHODS:wave_day(day)
     return 1 + ((day or self.day) - 1) * (self.rules.pace or 1)
 end
 
-function METHODS:night_modifiers(market)
+function METHODS:night_modifiers()
     local mods = self:season_mods()
     local result = {}
-    for key, value in pairs(market or {}) do
-        result[key] = value
-    end
-    result.hp_mult = (result.hp_mult or 1) * mods.monster_hp_mult
+    result.hp_mult = mods.monster_hp_mult
     if mods.monster_defense > 0 then
         result.defense = mods.monster_defense
     end

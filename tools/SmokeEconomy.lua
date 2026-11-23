@@ -1,6 +1,6 @@
 -- tools/SmokeEconomy.lua
 -- 2단계 경제·메타 규칙 헤드리스 검사: 결계 유지비 월말 일정·파산, 길드 상점, 자원 소모(x1.8)·보충, 모험가 호출비,
--- 공방 개조(그리드 봉인·방벽·렌즈 자동 탐지), 암시장 3종, 장인 명성 정산·강화·저장 형식, 난이도 규칙.
+-- 공방 개조(그리드 봉인·방벽·렌즈 자동 탐지), 장인 명성 정산·강화·저장 형식, 난이도 규칙.
 -- 5단계 난이도 · 달력 · 계절 · 과열 차등은 tools/SmokeContracts.
 
 local SmokeEconomy = {}
@@ -50,7 +50,7 @@ local function check_tribute()
     broker.gold = due(1) + 150
     check(tribute:collect(10) == true and broker.gold == 150 and broker.stats.tributes_paid == 1, "tribute payment")
     tribute:discount_next(11, 250)
-    check(tribute:amount_for(20) == due(2) - 250, "blood moon discount should lower the next tribute")
+    check(tribute:amount_for(20) == due(2) - 250, "a gold discount should lower the next tribute")
     check(tribute:warning(9) ~= nil and tribute:warning(8) == nil, "warning banner only from D-1")
     broker:destroy()
 
@@ -75,7 +75,7 @@ local function check_shop_and_supplies()
     check(w.phase == "shop" and w.shop.relic ~= nil, "paying the tribute should open the guild shop")
     check(not w.shop:buy("uv_pack"), "full UV battery should block the pack")
     w.supplies:spend("uv", 90)
-    check(w.shop:buy("uv_pack") and math.floor(w.supplies.uv + 0.5) == 70, "UV pack adds 60%")
+    check(w.shop:buy("uv_pack") and math.floor(w.supplies.uv + 0.5) == 80, "UV pack adds 70%")
     w:damage_hp(40, "test")
     local damaged_hp = w.hp
     check(w.shop:buy("repair_kit") and w.hp == math.min(w.max_hp, damaged_hp + 30), "repair kit heals 30")
@@ -85,14 +85,11 @@ local function check_shop_and_supplies()
         and w.inventory:locate(shop_relic) ~= "bench", "the shop relic is auto-placed (showcase / hero / rack)")
     local uv_before = w.supplies.uv
     w:close_shop()
-    check(w.phase == "day" and w.day == 11 and w.supplies.uv == math.min(100, uv_before + BALANCE.supplies.morning_refill),
-        "next morning refills supplies by balance.supplies.morning_refill")
+    check(w.supplies:morning_amount() == 0 and w.phase == "day" and w.day == 11 and w.supplies.uv == uv_before,
+        "without the supply cache the morning refills nothing (only the guild shop refills)")
 
-    -- 손님 호출비: 무료 3명 이후에도 유료로 부를 수 있고 같은 날 비싸진다
-    check(w.appraisal:summon_cost() == 25, "first summon costs 25 G")
-    check(w.appraisal:summon_customer(), "summon should succeed")
-    check(w.appraisal:summon_cost() == 40, "second summon costs 40 G")
-    -- 즉시 감정 주문서
+    -- 즉시 감정 주문서 (손님은 유료 호출 — 규칙은 tools/SmokeSummons)
+    check(w.appraisal:summon_customer(), "a called guest for the scroll")
     check(w.appraisal:use_scroll() and w.appraisal:bench_item().revealed.complete, "scroll reveals everything")
     w:destroy()
 
@@ -140,39 +137,12 @@ local function check_upgrades()
     check(w.upgrades:buy("grid") and w:is_cell_open(11), "grid expansion (conduit node) opens 3x4")
     check(w:move_item("storage", 1, "grid", 11), "newly opened cell accepts items")
     local hp = w.max_hp
-    check(w.upgrades:buy("wall") and w.max_hp == hp + 20 and w.hp == w.max_hp, "wall upgrade raises max HP")
-    check(w.upgrades:buy("lens_tune") and w.upgrades:buy("precision"), "the appraisal branch: lens tune -> precision")
+    check(w.upgrades:buy("wall") and w.max_hp == hp + 12 and w.hp == w.max_hp, "wall upgrade raises max HP")
+    check(w.upgrades:buy("lens_tune") and w.upgrades:buy("precision") and w.upgrades:buy("precision"),
+        "the appraisal branch: lens tune -> precision rank 2")
     local cursed = Item("flame_sword", { flaw = "crack" })
     w.appraisal:present_customer(cursed, false)
     check(cursed.revealed.flaw, "the precision node auto-detects a flaw")
-    w:destroy()
-end
-
-local function check_black_market()
-    local Workshop = require("systems.Workshop")
-    local Item = require("entities.Item")
-    local w = Workshop({ difficulty = "broker" })
-    w.gold = 2000
-    check(w.black_market:roll(3) ~= nil, "every third day guarantees a black market event")
-
-    w.black_market:start_event("mystery_boxes")       -- 제안은 [의뢰]에서 수락해야 상자를 열 수 있다
-    check(w.black_market:is_pending() and not w.black_market:open_box(1), "boxes stay sealed until the offer is accepted")
-    check(w.black_market:accept() and w.black_market:open_box(1) and w.black_market.opened[1], "mystery box opens")
-    check(not w.black_market:open_box(1), "a box opens only once")
-
-    local flawed = Item("flame_sword", { flaw = "crack" })
-    local normal_price = w:sale_price(flawed)
-    w.black_market:start_event("fence_request")
-    check(w:sale_price(flawed) == normal_price, "the fence pays nothing extra before the offer is accepted")
-    w.black_market:accept()
-    check(w:sale_price(flawed) == math.floor(normal_price * 2.5 + 0.5), "fence buys flawed items at x2.5")
-    check(w.black_market:decline() == false, "an accepted offer cannot be declined")
-
-    w.black_market:start_event("blood_moon")
-    check(w.black_market:accept_blood_moon() and w.black_market:night_modifiers().hp_mult == 1.5, "blood moon buffs monsters")
-    local before = w.tribute:amount_for(10)
-    w.black_market:settle_night()
-    check(w.tribute:amount_for(10) == before - 250, "surviving the blood moon discounts the tribute")
     w:destroy()
 end
 
@@ -244,12 +214,29 @@ local function check_difficulties()
     return abyss_cursed, apprentice_cursed
 end
 
--- 자원 드랍: 일반 몬스터 18% 확률로 +balance.supplies.drop_amount(15)%
+-- 자원 드랍: 기본 0 (보스도) → 공방 개조 전리품 수습 3단계면 일반 몬스터 18% 확률로 +balance.supplies.drop_amount(15)%
 local function check_drops()
     local EventBus = require("core.EventBus")
     local Workshop = require("systems.Workshop")
     local Monster = require("entities.Monster")
     local w = Workshop({ difficulty = "broker" })
+    w.supplies:spend("uv", 100)
+    w.supplies:spend("water", 100)
+    for _ = 1, 300 do
+        EventBus.emit("combat:monster_killed", { monster = Monster("slime", 0, 0), gold = 0, x = 0, y = 0 })
+    end
+    EventBus.emit("combat:monster_killed", { monster = Monster("gatekeeper_golem", 0, 0), gold = 0, x = 0, y = 0 })
+    check(w.supplies.uv == 0 and w.supplies.water == 0, "without salvage upgrades kills and bosses drop no supplies")
+    w.gold = 10000
+    for _, id in ipairs({ "foundation", "lens_tune", "supply_cache", "supply_cache", "supply_cache", "salvage", "salvage", "salvage" }) do
+        check(w.upgrades:buy(id), "buy " .. id)
+    end
+    EventBus.emit("combat:monster_killed", { monster = Monster("gatekeeper_golem", 0, 0), gold = 0, x = 0, y = 0 })
+    check(w.supplies.uv == 35 and w.supplies.water == 35, "salvage rank 3 refills +35% each from a boss")
+    w.supplies:spend("uv", 100)
+    w.supplies:spend("water", 100)
+    w.supplies:morning_refill()
+    check(w.supplies.uv == 28 and w.supplies.water == 28, "supply cache rank 3 refills +28% each morning")
     w.supplies:spend("uv", 100)
     w.supplies:spend("water", 100)
     local drops, amount = 0, nil
@@ -268,7 +255,7 @@ local function check_drops()
     EventBus.unsubscribe_owner(probe)
     w:destroy()
     check(amount == BALANCE.supplies.drop_amount, "a drop restores balance.supplies.drop_amount %")
-    check(drops > kills * 0.14 and drops < kills * 0.22, "drop chance should be about 18%, got " .. drops .. " / " .. kills)
+    check(drops > kills * 0.16 and drops < kills * 0.24, "salvage drop chance should be about 20%, got " .. drops .. " / " .. kills)
     return drops / kills
 end
 
@@ -277,11 +264,10 @@ function SmokeEconomy.run(log)
     check_tribute()
     check_shop_and_supplies()
     check_upgrades()
-    check_black_market()
     check_meta()
     local abyss_cursed, apprentice_cursed = check_difficulties()
     local drop_rate = check_drops()
-    log("economy & meta ok (tribute/bankrupt, shop, supplies, UV hold scan, summon, upgrades, black market, RP; "
+    log("economy & meta ok (tribute/bankrupt, shop, supplies, UV hold scan, summon, upgrades, RP; "
         .. "cursed per 200: abyss %d, apprentice %d; drop rate %.1f%%)", abyss_cursed, apprentice_cursed, drop_rate * 100)
 end
 

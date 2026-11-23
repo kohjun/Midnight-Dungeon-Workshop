@@ -50,10 +50,9 @@ function TitleLogo.draw(cx, top, width, alpha, scale)
     LG.translate(-cx, -(top + height / 2))
     Lettering.draw(title, cx - width / 2, top, width, "center", spec, "gold", alpha)
     local line_y = top + height + 12
-    ornament(cx, line_y, math.min(width / 2 - 10, 230), alpha)
-    Lettering.draw(I18n.t("title.subtitle"), cx - width / 2, line_y + 14, width, "center", "plate", "silver", alpha * 0.9)
+    ornament(cx, line_y, math.min(width / 2 - 10, 230), alpha)       -- 부제 없이 제목 + 장식선만 (화면을 간결하게)
     LG.pop()
-    return line_y + 14 + Draw.font("plate"):getHeight()
+    return line_y + 14
 end
 
 return TitleLogo

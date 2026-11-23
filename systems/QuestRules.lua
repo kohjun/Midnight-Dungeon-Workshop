@@ -49,21 +49,51 @@ function QuestRules.matches(quest, item)
     return false
 end
 
--- 납품할 유물: 보관함·작업대의 조건에 맞는 보유 유물 중 판매가가 가장 낮은 것 (없으면 nil)
-function QuestRules.candidate(workshop, quest)
-    local best, best_price = nil, math.huge
+-- 납품할 수 있는 유물 목록: 임시 거치대 · 작업대의 조건에 맞는 보유 유물 (판매가 낮은 순 — [납품] 때 플레이어가 고른다)
+function QuestRules.candidates(workshop, quest)
+    local list = {}
     for _, area in ipairs(DELIVERY_AREAS) do
         for index = 1, workshop.inventory:size(area) do
             local item = workshop.inventory:get(area, index)
             if QuestRules.matches(quest, item) and not workshop.forge:is_locked(item) then
-                local price = workshop:sale_price(item)
-                if price < best_price then
-                    best, best_price = item, price
-                end
+                list[#list + 1] = { item = item, price = workshop:sale_price(item) }
             end
         end
     end
-    return best
+    table.sort(list, function(a, b) return a.price < b.price or (a.price == b.price and a.item.uid < b.item.uid) end)
+    return list
+end
+
+-- 넘길 유물: item 이 후보 목록에 있으면 그 유물, item 을 생략하면 가장 싼 후보 (아니면 nil)
+function QuestRules.pick_delivery(workshop, quest, item)
+    for _, entry in ipairs(QuestRules.candidates(workshop, quest)) do
+        if item == nil or entry.item == item then
+            return entry.item
+        end
+    end
+    return nil
+end
+
+-- 가장 싼 후보 (없으면 nil)
+function QuestRules.candidate(workshop, quest)
+    local first = QuestRules.candidates(workshop, quest)[1]
+    return first and first.item
+end
+
+-- 기한 초과 위약금: 즉시 낼 수 있는 만큼 내고 모자란 몫은 다음 결계 유지비에 가산 (남은 징수가 없으면 가산하지 않는다).
+-- 오늘 새벽이 결계 유지비 징수일이면 그 금액만큼은 남겨 둔다 (위약금 때문에 퇴거되지 않게). 반환 paid, surcharge
+function QuestRules.charge_penalty(workshop, quest)
+    local fine = quest.penalty or 0
+    local reserve = workshop.tribute:amount_for(workshop.day) or 0
+    local paid = math.max(0, math.min(workshop.gold - reserve, fine))
+    if paid > 0 then
+        workshop:spend_gold(paid, "quest_penalty")
+    end
+    local rest = fine - paid
+    if rest > 0 and workshop.tribute:surcharge_next(workshop.day + 1, rest) == nil then
+        rest = 0
+    end
+    return paid, rest
 end
 
 -- day 부터 within 일 안의 보스 밤 (월 중순 중간 보스 · 월말 대보스, 계약 기간 안 — '스승의 흔적' 포탈 원정 밤은 레인 보스가
@@ -93,15 +123,75 @@ local function pick_element(spec, rng)
     return rng:weighted_pick(entries).id
 end
 
+-- [납품]을 누를 수 없는 사유 (로케일 키) — 누를 수 있으면 nil
+function QuestRules.delivery_block(workshop, quest)
+    if quest == nil or quest.state ~= "accepted" or not QuestRules.is_delivery(quest) then
+        return "quest_ui.deliver_none"
+    elseif not workshop:is_day() then
+        return "quest_ui.day_only"
+    elseif QuestRules.candidate(workshop, quest) == nil then
+        return "quest_ui.deliver_missing"
+    end
+    return nil
+end
+
+-- 예전 저장(systems/GuildQuests 의 after_restore): 버전 5 이하(게시판 하나에 대기 · 진행 · 완료) = 진행 중인 의뢰만 ·
+-- 버전 7 이하 = 주기를 다시 센다(갱신일 2 · 5 · 8 …), 실패한 의뢰는 내리고 위약금이 없던 의뢰엔 채운다
+function QuestRules.migrate(quests, version, today)
+    quests.offers = quests.offers or {}
+    local kept = {}
+    for _, quest in ipairs(quests.board or {}) do
+        if quest.state == "accepted" or (version >= 6 and quest.state == "done") then
+            kept[#kept + 1] = quest
+        end
+    end
+    quests.board = kept
+    if version < 6 then
+        quests.offers = {}
+    end
+    if version < 8 then          -- 갱신일이 2 · 5 · 8 …일로 바뀌었다 (8): 고른 주기는 다시 세고, 위약금이 없던 의뢰엔 채운다
+        quests.picked_cycle, quests.picked_day = nil, nil
+        quests.posted_day = quests.posted_day or (#quests.offers > 0 and today or nil)
+        for _, quest in ipairs(quests.board) do
+            quest.penalty = quest.penalty or math.floor((quest.reward and quest.reward.gold or 0) * QUESTS.penalty_ratio + 0.5)
+        end
+    end
+end
+
+-- 3일 주기: 주기 번호 (first_day 부터 refresh_every 일씩) · 갱신일인가 · 다음 갱신일
+function QuestRules.cycle(day)
+    return math.floor((day - QUESTS.first_day) / QUESTS.refresh_every)
+end
+
+function QuestRules.is_refresh_day(day)
+    return day >= QUESTS.first_day and (day - QUESTS.first_day) % QUESTS.refresh_every == 0
+end
+
+function QuestRules.next_refresh(day)
+    if day < QUESTS.first_day then          -- 1일차: 첫 의뢰는 first_day 아침
+        return QUESTS.first_day
+    end
+    return QUESTS.first_day + (QuestRules.cycle(day) + 1) * QUESTS.refresh_every
+end
+
+-- 후보를 day 에 수락하면 생기는 기한 (보스 토벌은 게시 때 정한 보스 밤 — 이미 지났으면 nil = 더는 받을 수 없다)
+function QuestRules.accept_deadline(quest, workshop, day)
+    if quest.kind == "boss" then
+        return quest.deadline ~= nil and quest.deadline >= day and quest.deadline or nil
+    end
+    return math.min(workshop.max_days, day + (quest.days or 1) - 1)
+end
+
 -- 새 의뢰 후보 (게시일 day, 상태 offer). options.element 로 정화 납품 속성을 정할 수 있다 (스모크 테스트)
 function QuestRules.build(id, workshop, day, rng, options)
     local spec = QUESTS.quests[id]
     local tier = workshop.rules.quest_tier or 1
     local growth = 1 + QUESTS.reward_growth * (Calendar.month(day) - 1)
-    local gold = math.floor((spec.reward.gold or 0) * growth + 0.5)
+    local ledger = workshop.upgrades ~= nil and workshop.upgrades:stat("quest_reward_mult", 1) or 1     -- 공방 개조: 길드 장부
+    local gold = math.floor((spec.reward.gold or 0) * growth * ledger + 0.5)
     local quest = {
         id = id, kind = spec.kind, category = spec.category, risk = spec.risk, state = "offer", progress = 0, target = 1,
-        posted = day, deadline = math.min(workshop.max_days, day + (spec.days or 1) - 1),
+        posted = day, deadline = math.min(workshop.max_days, day + (spec.days or 1) - 1), days = spec.days,
         reward = { gold = gold, stones = spec.reward.stones or 0, discount = spec.reward.discount or 0, repair = spec.reward.repair or 0 },
         penalty = math.floor(gold * QUESTS.penalty_ratio + 0.5),
     }

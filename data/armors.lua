@@ -6,13 +6,12 @@
 -- 원화: assets/sheets/armors.png (3행 4열, 순흑색 배경 — tools/sprite_black_bg.py) → assets/sprites/armor_<id>.png
 --   행 = 부위 slots (투구 · 갑옷 · 신발), 열 = 등급 tiers (일반 · 길드 강철 · 황금 룬 공명 · 심연 균열)
 --   share      : 손님·상점·봉인 상자 아이템 중 방어구가 나올 확률 (진열장 무기·유물 수급을 해치지 않는 선)
---                방어구를 가져온 손님은 하루 무료 손님 수를 쓰지 않는 덤 방문이라(systems/Appraisal.new_customer),
---                무기·유물 손님은 예전처럼 하루 3명 그대로다
+--                방어구를 가져온 손님도 [손님 호출] 요금을 똑같이 낸다 (systems/Appraisal.summon_customer)
 --   stat_share : 등급 · 세척 · 강화 배율 가운데 방어구 스탯에 실리는 몫 — 스탯 배율 = 1 + (배율 − 1) × stat_share
 --   curse      : 저주 결함 방어구 — 스탯 x stat_mult, 대신 x wear_mult 로 빨리 닳는다 (균열은 유물과 같이 마모 x1.6)
---   stats      : 투구 crit(치명타 확률) · resist(저주·상태이상 저항) · cooldown(스킬 쿨타임 감소)
---                갑옷 max_hp(주인공 최대 HP) · defense(방어력 — 방벽 피격 경감) + skill(E 스킬 id, 포탈 결투장에서 쓴다)
---                신발 move_speed(이동속도 보너스) · roll_cooldown(구르기 쿨타임 감소) · roll_invuln(구르기 무적 시간 +초)
+--   stats      : 장비는 체력(max_hp) · 방어력(defense — 방벽 피격 경감 · 포탈 피해 감소) · 이동속도(move_speed 보너스)만 준다
+--                (공격력은 무기). 투구 = 체력 + 방어 · 갑옷 = 체력 + 방어(큼) + skill(E 스킬 id, 포탈 결투장에서만 —
+--                툴팁에는 표시하지 않는다) · 신발 = 이동속도 + 방어(작음)
 --   skills     : 갑옷 E 스킬 — cooldown(초) · 핵심 수치 (문구의 자리표시자를 채운다)
 
 return {
@@ -32,22 +31,22 @@ return {
         kettle_helm = {
             category = "armor", equip_slot = "helmet", tier = 1, element = "ancient", shape = "helmet", value = 30,
             color = { 0.50, 0.50, 0.52 }, accent = { 0.52, 0.32, 0.20 },
-            stats = { crit = 0.02, resist = 0.05, cooldown = 0.03 },
+            stats = { max_hp = 10, defense = 2 },
         },
         guild_sallet = {
             category = "armor", equip_slot = "helmet", tier = 2, element = "ancient", shape = "helmet", value = 55,
             color = { 0.62, 0.62, 0.66 }, accent = { 0.72, 0.56, 0.30 },
-            stats = { crit = 0.035, resist = 0.10, cooldown = 0.06 },
+            stats = { max_hp = 18, defense = 4 },
         },
         rune_greathelm = {
             category = "armor", equip_slot = "helmet", tier = 3, element = "ancient", shape = "helmet", value = 90,
             color = { 0.30, 0.29, 0.30 }, accent = { 0.96, 0.76, 0.32 },
-            stats = { crit = 0.05, resist = 0.16, cooldown = 0.09 },
+            stats = { max_hp = 28, defense = 6 },
         },
         rift_horned_helm = {
             category = "armor", equip_slot = "helmet", tier = 4, element = "arcane", shape = "helmet", value = 140,
             color = { 0.26, 0.23, 0.30 }, accent = { 0.72, 0.46, 0.96 },
-            stats = { crit = 0.07, resist = 0.24, cooldown = 0.13 },
+            stats = { max_hp = 40, defense = 9 },
         },
         -- ── 갑옷 ──
         leather_jerkin = {
@@ -74,22 +73,22 @@ return {
         leather_boots = {
             category = "armor", equip_slot = "boots", tier = 1, element = "ancient", shape = "boots", value = 30,
             color = { 0.50, 0.30, 0.20 }, accent = { 0.60, 0.60, 0.64 },
-            stats = { move_speed = 0.05, roll_cooldown = 0.05, roll_invuln = 0.03 },
+            stats = { move_speed = 0.05, defense = 1 },
         },
         guild_greaves = {
             category = "armor", equip_slot = "boots", tier = 2, element = "ancient", shape = "boots", value = 55,
             color = { 0.60, 0.60, 0.64 }, accent = { 0.50, 0.34, 0.22 },
-            stats = { move_speed = 0.09, roll_cooldown = 0.10, roll_invuln = 0.05 },
+            stats = { move_speed = 0.09, defense = 2 },
         },
         rune_sabatons = {
             category = "armor", equip_slot = "boots", tier = 3, element = "ancient", shape = "boots", value = 90,
             color = { 0.30, 0.29, 0.30 }, accent = { 0.96, 0.76, 0.32 },
-            stats = { move_speed = 0.13, roll_cooldown = 0.15, roll_invuln = 0.08 },
+            stats = { move_speed = 0.13, defense = 3 },
         },
         rift_striders = {
             category = "armor", equip_slot = "boots", tier = 4, element = "arcane", shape = "boots", value = 140,
             color = { 0.26, 0.23, 0.30 }, accent = { 0.72, 0.46, 0.96 },
-            stats = { move_speed = 0.18, roll_cooldown = 0.22, roll_invuln = 0.12 },
+            stats = { move_speed = 0.18, defense = 4 },
         },
     },
 

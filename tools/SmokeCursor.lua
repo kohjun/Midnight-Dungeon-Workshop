@@ -200,7 +200,7 @@ local function check_workshop()
         item.owned = true
         return item
     end
-    local r = input:button("new_customer").rect
+    local r = input:button("summon").rect
     check(at(r.x + r.w / 2, r.y + r.h / 2) == "hover", "enabled buttons show hover")
     w.inventory:place(owned("flame_sword"), "storage", 1)
     local sx, sy = Slots.center("storage", 1)

@@ -18,16 +18,16 @@ local DURABILITY = require("data.durability")
 local RunSave = {}
 
 local FILE = "save_run.lua"
-local VERSION = 6          -- 6: 길드 통합 — 의뢰 3택1(후보 offers · 보상 대기 done) · 공방 개조 분기 트리(_ranks) /
+local VERSION = 8          -- 8: 의뢰 갱신일 2 · 5 · 8 …일 · 기한 초과 위약금 · 암시장 제거 / 7: 길드 의뢰 3일 주기(picked_cycle · posted_day) · 위약금 없는 만료 · 유료 손님 호출 / 6: 길드 통합 — 의뢰 3택1(후보 offers · 보상 대기 done) · 공방 개조 분기 트리(_ranks) /
                           -- 5: 3분류 · 주인공 장비창("hero" 4칸) · 임시 거치대(보관함 4칸 → 3칸) / 4: 스승의 흔적 캠페인 /
                           -- 3: +10 강화 · 0~100% 내구도 / 2: 5단계 난이도 · 장기 달력 · 의뢰 게시판
 local OLDEST = 2           -- 이보다 오래된 저장은 이어하기 목록에서 빠진다
 RunSave.VERSION = VERSION
 local MAX_DEPTH = 14
 local AREAS = { "storage", "grid", "bench", "furnace", "hero" }
-local FIELDS = { "day", "gold", "tempering_stones", "max_hp", "hp", "phase", "customers_left", "summons_today", "scrolls",
+local FIELDS = { "day", "gold", "tempering_stones", "max_hp", "hp", "phase", "summons_today", "scrolls",
     "stats", "unlocked_relics", "_pending_income" }
-local SUBSYSTEMS = { "supplies", "upgrades", "tribute", "shop", "black_market", "quests", "achievements", "appraisal", "forge",
+local SUBSYSTEMS = { "supplies", "upgrades", "tribute", "shop", "quests", "achievements", "appraisal", "forge",
     "drops", "master_trace" }
 local ITEM_SKIP = { proto = true }
 
@@ -232,6 +232,8 @@ local function migrate(data)
     end
     -- 3 → 4: 고칠 것 없음 / 4 → 5: 보관함 4번 칸의 유물은 restore 가 진열장·임시 거치대로 옮긴다 (rehome)
     -- 5 → 6: 공방 개조 목록형 _levels → 트리 _ranks · 의뢰 게시판 → 진행 중 의뢰만 (WorkshopUpgrades · GuildQuests 의 after_restore)
+    -- 6 → 7 → 8: 의뢰 주기를 다시 센다 · 실패한 의뢰는 내린다 · 위약금이 없던 의뢰엔 채운다 (GuildQuests 의 after_restore) ·
+    --   13노드 개조 트리 단계 → 19노드 · 57단계 트리의 같은 효과 단계 (WorkshopUpgrades 의 after_restore)
     data.version = math.max(data.version, VERSION)
     return data
 end

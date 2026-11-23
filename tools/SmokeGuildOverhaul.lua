@@ -1,15 +1,19 @@
 -- tools/SmokeGuildOverhaul.lua
 -- 3차 길드 통합 검사 (SmokeTest 가 SmokeQuests 다음에 실행 — 그리기는 SmokeTraceBattle 의 kit):
---   ① 아침 자동 오픈(ui/MorningGuild): 고를 의뢰 · 받을 보상이 있으면 길드 창 [길드 의뢰] 탭 · 하루 한 번 · 튜토리얼 · 포탈 원정일 ·
---      다른 창이 열려 있으면 열지 않음 · ESC 한 번으로 닫힘
+--   ① 아침 자동 오픈(ui/MorningGuild): 갱신일(2 · 5 · 8 …)에 고를 의뢰가 있으면 반드시 고르는 창("guild_pick") · 받을 보상만
+--      있으면 닫을 수 있는 창("guild") · 하루 한 번 · 튜토리얼 · 포탈 원정일 · 다른 창이 열려 있으면 열지 않음
 --   ② 3택1 화면: 카드 3장 [수락] 클릭 → 그 카드 "오늘 맡은 의뢰" · 나머지 마감 · 다시 눌러도 그대로 · 달성한 의뢰 [보상 수령] 클릭
---   ③ 엘리나: 3포즈 원화(있으면) · 카드 호버 = present + hover_quest · 수락 = thanks + thanks_accept → thanks_hold 뒤 idle ·
---      상점 구매 = thanks_buy · 골드 부족 클릭 = sorry_gold · 개조 = thanks_upgrade · 원화가 없으면 실루엣으로도 그려짐
---   ④ 개조 트리: 처음엔 기초 정비만 공개 — 미공개 노드의 이름 · 효과 · 가격 문구가 화면에 전혀 없다 → 기초 정비를 클릭해 개조하면
---      다음 가지 노드의 이름 · 가격이 공개되고 살 수 있다 · 예전 id(grid · wall) 호출 호환
---   ⑤ 예전 저장(버전 5): 목록형 개조 _levels → 트리 단계(선행 노드 채움) · 의뢰 게시판 → 진행 중만
+--   ③ 엘리나(클릭에만 반응): 3포즈 원화(있으면) · 카드를 가리키기만 하면 그대로 · 카드 클릭 = present + pick_quest · 수락 = thanks →
+--      thanks_hold 뒤 idle · 상점 칸 호버 = 그대로 · 칸 클릭 = 황금 선택 + pick_<품목> · [구매] = thanks_buy · 골드 부족 = sorry_gold ·
+--      원화가 없으면 실루엣으로도 그려짐 · 길드 창 탭은 [길드 의뢰] [길드 상점] 2개
+--   ④ 개조 설계도 창(ui/UpgradeTreeModal — 길드 밖): 처음엔 기초 정비만 공개 — 미공개 노드의 이름 · 효과 · 가격 문구가 화면에 전혀
+--      없다 → 기초 정비를 클릭해 개조하면 다음 가지 노드의 이름 · 가격이 공개되고 살 수 있다 · 예전 id(grid · wall) 호출 호환
+--   ⑤ 핀 게시판(ui/AcceptedQuestBoardView): 맡은 의뢰가 없으면 안내 쪽지 · 맡은 의뢰만 꽂힘(후보 X) · 달성하면 [보상 수령] 클릭 =
+--      골드 · [길드 의뢰 보기] = 닫히며 길드 창으로 (redirect)
+--   ⑥ 갱신일 아침 창(must_pick): 셋 중 하나를 수락할 때까지 ESC · [닫기]로 닫히지 않음 (엘리나 재촉) → 수락하면 닫힘
+--   (예전 저장 이전은 tools/SmokeUpgradeTree)
 --   (--shots: smoke_elina_contact.png · smoke_guild_quests.png · smoke_guild_shop.png · smoke_guild_tree_locked.png ·
---    smoke_guild_tree_open.png)
+--    smoke_guild_tree_open.png · smoke_quest_board_empty.png · smoke_quest_board.png)
 
 local SmokeGuildOverhaul = {}
 
@@ -47,17 +51,22 @@ local function check_auto_open()
     local overlays = { any_open = function() return opened ~= nil end, open = function(_, kind) opened = kind end }
     local w = Workshop({ difficulty = "broker" })
     local morning = MorningGuild(w)
-    w.day = 4
-    w.quests:roll(4)
-    check(morning:update(overlays) and opened == "guild", "a new morning with offers opens the guild window")
-    opened = nil
-    check(not morning:update(overlays) and opened == nil, "only once per morning")
     w.day = 5
     w.quests:roll(5)
+    check(morning:update(overlays) and opened == "guild_pick", "a refresh morning opens the guild window that needs a pick")
+    opened = nil
+    check(not morning:update(overlays) and opened == nil, "only once per morning")
+    w.day = 6
     w.quests:accept(1)
     w.quests.board[1].state = "done"
-    check(morning:update(overlays) and opened == "guild", "a reward waiting to be collected also opens it")
+    check(morning:update(overlays) and opened == "quests", "a reward waiting to be collected opens the pin board")
     w:destroy()
+    local resumed = Workshop({ difficulty = "broker" })            -- 갱신일 낮에 고르지 않은 채 이어 하면 바로 고르는 창
+    resumed.day = 8
+    resumed.quests:roll(8)
+    opened = nil
+    check(MorningGuild(resumed):update(overlays) and opened == "guild_pick", "resuming an unpicked refresh day forces the pick at once")
+    resumed:destroy()
     local tutorial = Workshop({ difficulty = "apprentice", tutorial = true })
     tutorial:begin()
     local quiet = MorningGuild(tutorial)
@@ -75,15 +84,26 @@ local function check_auto_open()
     check(not portal:update(overlays) and opened == nil, "no auto-open on a portal expedition day")
     trace:destroy()
     require("systems.Progress").use_memory_only()        -- 진행도를 처음 상태로 (뒤 검사 · 시나리오가 그 상태에서 시작)
-    local spare = Workshop({ difficulty = "broker" })
-    local view = require("ui.GuildModalView").open(spare, "quests")
+    local spare, GuildModalView = Workshop({ difficulty = "broker" }), require("ui.GuildModalView")
+    local view = GuildModalView.open(spare, "quests")
     view:keypressed("escape")
     check(view.closed, "one ESC closes the window")
+    spare.day = 2
+    spare.quests:roll(2)
+    view = GuildModalView.open(spare, "quests", { must_pick = true })      -- 갱신일 아침 창: 고를 때까지 닫히지 않는다
+    view:update(0.1, 0, 0)
+    view:keypressed("escape")
+    click(view, GuildModalView.close_rect())
+    check(not view.closed and view:locked() and view.clerk.line_kind == "pick_required", "refresh morning: ESC and [Close] stay locked")
+    click(view, view:tab_view():accept_rect(3))
+    view:update(0.1, 0, 0)
+    view:keypressed("escape")
+    check(spare.quests.offers[3].state == "taken" and not view:locked() and view.closed, "after picking one, the window closes")
     spare:destroy()
 end
 
 local function check_quest_tab(shots)
-    local Workshop, GuildModalView = require("systems.Workshop"), require("ui.GuildModalView")
+    local Workshop, GuildModalView, I18n = require("systems.Workshop"), require("ui.GuildModalView"), require("systems.I18n")
     local w = Workshop({ difficulty = "broker" })
     w.day = 6
     w.quests:roll(6)
@@ -91,8 +111,11 @@ local function check_quest_tab(shots)
     view:update(0.5, 0, 0)
     local tab = view:tab_view()
     local r = tab:card_rect(2)
+    local greeting = view.clerk.line_kind
     view:update(0.1, r.x + r.w / 2, r.y + 40)
-    check(view.clerk.pose == "present" and view.clerk.line_kind == "hover_quest", "hovering a card: Elina presents it")
+    check(view.clerk.line_kind == greeting and view.clerk.pose ~= "present", "hovering a card does not move Elina")
+    view:mousepressed(r.x + r.w / 2, r.y + 40)
+    check(view.clerk.pose == "present" and view.clerk.line_kind == "pick_quest", "clicking a card: Elina presents it")
     click(view, tab:accept_rect(2))
     check(w.quests.offers[2].state == "taken" and w.quests.offers[1].state == "closed" and w.quests.offers[3].state == "closed",
         "[Accept] takes card 2 and closes the others")
@@ -102,12 +125,10 @@ local function check_quest_tab(shots)
     view:update(require("data.guild_clerk").thanks_hold + 0.1, 0, 0)
     check(view.clerk.pose == "idle", "after thanks_hold Elina returns to idle")
     kit().render("smoke_guild_quests.png", shots, function() view:draw() end)
-    w.quests.board[1].state = "done"
-    view:update(0.1, 0, 0)
-    local gold = w.gold
-    click(view, tab:strip_button_rect(1))
-    check(w.quests.board[1].state == "claimed" and w.gold > gold and view.clerk.line_kind == "thanks_reward",
-        "[Collect] on the progress strip pays the reward")
+    local shown = texts(function() view:draw() end)            -- 의뢰 탭: 진행 줄 · 골드/일수/유지비 줄 대신 DAY 갱신 패널
+    check(shown:find(I18n.t("guild_ui.refresh.day", { day = 8 }), 1, true) and not shown:find(I18n.t("guild_ui.in_progress"), 1, true)
+        and not shown:find(I18n.t("guild_ui.header", { gold = w.gold, stones = w.tempering_stones,
+        date = require("ui.CalendarText").full(w) }), 1, true), "the request tab shows the DAY refresh panel (next DAY 8), no strips/header")
     w:destroy()
 end
 
@@ -130,14 +151,24 @@ local function check_shop_and_clerk(shots, missing_assets)
     local w = Workshop({ difficulty = "broker" })
     w.supplies.uv = 40
     local view = GuildModalView.open(w, "quests")
+    check(#GuildModalView.TABS == 2 and GuildModalView.open(w, "upgrades").tab == "quests", "the guild window has two tabs only")
     click(view, GuildModalView.tab_rect(2))
     check(view.tab == "shop" and view.clerk.line_kind == "tab_shop", "switching tabs: Elina introduces the shop")
-    click(view, GuildShopTab.buy_rect(2))
+    local slot = GuildShopTab.slot_rect(2)
+    view:update(0.1, slot.x + 20, slot.y + 20)
+    check(view.clerk.line_kind == "tab_shop" and view:tab_view().selected == nil, "hovering a shelf item changes nothing")
+    click(view, GuildShopTab.buy_rect())
+    check(w.supplies.uv == 40, "[Buy] does nothing before an item is picked")
+    click(view, slot)
+    check(view:tab_view().selected == "uv_pack" and view.clerk.line_kind == "pick_uv_pack" and view.clerk.pose == "present",
+        "clicking a shelf item selects it and Elina introduces it")
+    click(view, GuildShopTab.buy_rect())
     check(w.supplies.uv > 40 and view.clerk.line_kind == "thanks_buy" and view.clerk.pose == "thanks", "buying: Elina thanks you")
     view:update(0.6, 0, 0)
     kit().render("smoke_guild_shop.png", shots, function() view:draw() end)
     w.gold, w.supplies.water = 5, 30
-    click(view, GuildShopTab.buy_rect(1))
+    click(view, GuildShopTab.slot_rect(1))
+    click(view, GuildShopTab.buy_rect())
     check(view.clerk.line_kind == "sorry_gold", "too little gold: Elina consoles you")
     local data = kit().render(nil, false, function() view:draw() end)
     local counter = require("data.layout").guild.counter
@@ -146,13 +177,14 @@ local function check_shop_and_clerk(shots, missing_assets)
 end
 
 local function check_tree(shots)
-    local Workshop, GuildModalView, GuildUpgradeTab, I18n = require("systems.Workshop"), require("ui.GuildModalView"),
-        require("ui.GuildUpgradeTab"), require("systems.I18n")
+    local Workshop, UpgradeTreeModal, UpgradeTreeView, I18n = require("systems.Workshop"), require("ui.UpgradeTreeModal"),
+        require("ui.UpgradeTreeView"), require("systems.I18n")
     local UPGRADES = require("data.upgrades")
     local w = Workshop({ difficulty = "broker" })
     w.gold = 3000
-    local view = GuildModalView.open(w, "upgrades")
-    local tab = view:tab_view()
+    local view = UpgradeTreeModal.open(w)
+    local tab = view.tree
+    check(view.kind == "upgrades", "the blueprint window is its own window (not a guild tab)")
     for _, id in ipairs(UPGRADES.order) do
         check(w.upgrades:is_revealed(id) == (id == "foundation"), id .. ": only the groundwork is revealed at first")
     end
@@ -163,13 +195,14 @@ local function check_tree(shots)
     tab:select("synergy")
     shown = texts(function() view:draw() end)
     check(shown:find(I18n.t("guild_ui.hidden_body"), 1, true) and not shown:find(I18n.t("upgrades.synergy.levels.1"), 1, true)
-        and not shown:find(I18n.t("guild_ui.upgrade", { cost = 380 }), 1, true), "a hidden node shows no effect or price")
+        and not shown:find(I18n.t("guild_ui.upgrade", { cost = UPGRADES.nodes.synergy.levels[1].cost }), 1, true),
+        "a hidden node shows no effect or price")
     kit().render("smoke_guild_tree_locked.png", shots, function() view:draw() end)
-    local cx, cy = GuildUpgradeTab.node_center("foundation")
+    local cx, cy = UpgradeTreeView.node_center("foundation")
     view:mousepressed(cx, cy)
     check(tab.selected == "foundation", "clicking a node selects it")
-    click(view, GuildUpgradeTab.upgrade_rect())
-    check(w.upgrades:is_owned("foundation") and view.clerk.line_kind == "thanks_upgrade", "[Upgrade] buys the groundwork; Elina thanks")
+    click(view, UpgradeTreeView.upgrade_rect())
+    check(w.upgrades:is_owned("foundation"), "[Upgrade] buys the groundwork")
     for _, id in ipairs({ "lens_tune", "conduit", "wall" }) do
         check(w.upgrades:is_revealed(id) and w.upgrades:can_buy(id), id .. " is revealed and buyable after its parent")
     end
@@ -184,31 +217,36 @@ local function check_tree(shots)
     w:destroy()
 end
 
-local function check_migration()
-    local RunSave, Workshop = require("systems.RunSave"), require("systems.Workshop")
+-- 수락한 의뢰 핀 게시판: 빈 게시판 안내 · 맡은 의뢰만 · [보상 수령] · [길드 의뢰 보기]
+local function check_board(shots)
+    local Workshop, Board, I18n = require("systems.Workshop"), require("ui.AcceptedQuestBoardView"), require("systems.I18n")
     local w = Workshop({ difficulty = "broker" })
-    local data = RunSave.snapshot(w)
+    local q = w.quests
+    local board = Board.open(w)
+    board:update(0.5, 0, 0)
+    check(board.kind == "quests" and #board.entries == 0 and texts(function() board:draw() end):find(I18n.t("board.empty"), 1, true),
+        "no accepted request: the board shows the empty note (offers are not pinned)")
+    kit().render("smoke_quest_board_empty.png", shots, function() board:draw() end)
+    for _, day in ipairs({ 2, 5, 8 }) do                         -- 3일 주기마다 하나씩: 지난 의뢰가 진행 중이어도 계속 받는다
+        w.day = day
+        check(q:morning(day) > 0 and q:accept(1), "take a request on refresh day " .. day)
+    end
+    q.board[3].state = "done"
+    board:update(0.5, 0, 0)
+    local guild = require("ui.GuildModalView").open(w, "quests")
+    check(guild:update(0.1, 0, 0) == nil and #board.entries == 3 and board:button_rect(3) ~= nil,
+        "three held requests are pinned (the finished one has [Collect])")
+    kit().render("smoke_quest_board.png", shots, function() board:draw() end)
+    q.board[1].deadline, q.board[2].deadline = 99, w.day         -- 하나만 기한을 넘긴다
+    q:settle_night()
+    check(board:update(0.1, 0, 0) == nil and guild:update(0.1, 0, 0) == nil and q.board[2].state == "failed" and #board.entries == 2,
+        "an overdue (failed) request drops off the board at once")
+    local gold = w.gold
+    click(board, board:button_rect(2))
+    check(q.board[3].state == "claimed" and w.gold > gold, "[Collect] on the pinned card pays the reward")
+    click(board, Board.guild_rect())
+    check(board.closed and board.redirect == "guild", "[Guild Requests] closes the board and asks for the guild window")
     w:destroy()
-    local base_hp = data.fields.max_hp
-    data.version = 5
-    data.systems.upgrades = { _levels = { grid = 2, lens = 3, brush = 1, furnace = 1, wall = 0 } }
-    data.systems.quests = { board = {
-        { id = "expose_fraud", kind = "expose", category = "appraisal", risk = "low", state = "pending", progress = 0, target = 3,
-            posted = 1, deadline = 3, reward = { gold = 70, stones = 1, discount = 0, repair = 0 }, penalty = 35 },
-        { id = "overclock_trial", kind = "overclock", category = "combat", risk = "mid", state = "accepted", progress = 0, target = 14,
-            posted = 1, deadline = 2, reward = { gold = 60, stones = 2, discount = 0, repair = 0 }, penalty = 30 },
-    } }
-    local loaded = RunSave.deserialize(RunSave.serialize(data))
-    check(loaded ~= nil and loaded.version == RunSave.VERSION, "a version 5 save still loads")
-    local back = RunSave.resume(loaded, Workshop)
-    local up = back.upgrades
-    check(up:rank("conduit") == 2 and up:rank("lens_tune") == 1 and up:rank("precision") == 1 and up:rank("furnace") == 1
-        and up:rank("wall") == 1 and up:rank("foundation") == 1 and back.upgrades:grid_stage() == 3,
-        "old upgrade levels map onto the tree (parents filled in)")
-    check(back.max_hp == base_hp + 30, "filled-in parents add their wall HP (groundwork +10 · wall rank 1 +20)")
-    check(#back.quests.board == 1 and back.quests.board[1].state == "accepted" and #back.quests.offers == 0,
-        "old quest board keeps only accepted requests")
-    back:destroy()
 end
 
 -- 영구 스탯이 넓혀 둔 진열장 노드 · 결계 유지비 날 밤에 달성한 보상 · 잘못된 index
@@ -238,10 +276,11 @@ function SmokeGuildOverhaul.run(log, shots, missing_assets)
     check_quest_tab(shots)
     check_shop_and_clerk(shots, missing_assets)
     check_tree(shots)
-    check_migration()
     check_rule_edges()
-    log("guild overhaul ok (morning auto-open rules + ESC, 3-pick cards close the rest, collect on the strip, Elina poses & lines "
-        .. "for hover/accept/buy/upgrade/sorry, hidden ??? nodes reveal after their parent, legacy ids, v5 save migration + parent HP, "
+    check_board(shots)
+    log("guild overhaul ok (morning auto-open rules + ESC, 3-pick cards close the rest, collect on the strip, two tabs, Elina "
+        .. "click-only (card/shelf pick, accept, buy, sorry), blueprint window: ??? nodes reveal after their parent, legacy ids, "
+        .. "pin board (empty note, held only, collect, guild redirect), refresh-morning pick lock, "
         .. "meta-expanded grid node, rewards settled before the dawn upkeep)")
 end
 

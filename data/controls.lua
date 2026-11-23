@@ -14,6 +14,7 @@ return {
         start_night = { "n" },
         overclock = { "o" },
         speed_toggle = { "tab" },       -- 밤: 전투 배속 1x → 2x → 3x
+        summon = { "r" },               -- 낮: [손님 호출] (작업대가 비었을 때만 — 손님이 있으면 안내만, 결과 화면의 retry 와 다른 상태)
         replay_tutorial = { "f6" },     -- 난이도 계약서: [튜토리얼 다시 보기] 토글 (서명란이 글자를 받으므로 F 키)
         difficulty_1 = { "f1" },        -- 계약서 카드 F1~F5 (data/difficulties.lua 의 order 순서)
         difficulty_2 = { "f2" },
@@ -42,7 +43,7 @@ return {
     },
     -- 버튼 모서리에 표시하는 키 힌트 (버튼 id → 표기)
     hints = {
-        uv = "1", brush = "2", buy = "3", forge = "4",
+        uv = "1", brush = "2", buy = "3", forge = "4", summon = "R",
         start_night = "Space", overclock = "Space", settings = "Esc", speed = "Tab",
     },
 }

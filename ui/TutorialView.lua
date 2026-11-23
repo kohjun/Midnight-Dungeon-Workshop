@@ -1,7 +1,8 @@
 -- ui/TutorialView.lua
 -- 튜토리얼 화면: 스포트라이트 암막(ui/Spotlight — 설명 대상만 뚫고 나머지는 반투명 검정, 황금빛 맥동 테두리) +
--- 안내 띠(진행도 | 단계 문구 · [다음] · [건너뛰기]). 단계 문구는 의미 단위로 줄바꿈되고 조작 키는 황금 · 행동 목표는 밝은 양피지
--- 색(ui/RichText — 로케일의 ^키^ · `목표` 표식). 안내 띠는 강조 영역과 겹치지 않는 후보 자리(LAYOUT.tutorial_banners)에 놓는다.
+-- 화면 가운데 안내 카드 — 머리줄(튜토리얼 N / 15 · 진행 막대 · 단계 제목) / 본문(의미 단위 줄바꿈, 조작 키는 황금 · 행동 목표는
+-- 밝은 양피지 색 — ui/RichText 의 ^키^ · `목표` 표식) / 아랫줄([다음] · [건너뛰기], 직접 해 보는 단계는 그 안내 문구).
+-- 카드는 화면 정중앙이 기본이고 강조 영역과 겹치면 가운데 위 · 아래 · 오른쪽 · 왼쪽 후보로 옮긴다 (LAYOUT.tutorial_banners).
 -- 대상 클릭은 막지 않는다 (띠의 버튼만 입력을 먹는다). 단계 판정은 systems/Tutorial — 여기서는 current_step() 을 읽어 그리기만 한다.
 
 local Class = require("lib.classic")
@@ -20,9 +21,9 @@ local TutorialView = Class:extend()
 
 local C = UI.color
 local SIZE = UI.font_size
-local LABEL_W = 92
 local PAD = 6                   -- 스포트라이트 여백 (대상 사각형 바깥으로)
-local HINT_SIZES = { SIZE.small, SIZE.tiny, 12, 11 }
+local BODY_SIZES = { 16, 15, SIZE.small, SIZE.tiny, 12 }       -- 본문: 카드에 들어가는 가장 큰 크기
+local TITLE_FONT = { role = "display", size = 22 }
 local COLORS = { text = { 0.88, 0.84, 0.76 }, key = C.gold, goal = { 1.0, 0.95, 0.80 } }    -- 본문 · 조작 키 · 행동 목표
 local BANNERS = LAYOUT.tutorial_banners
 -- 강조 대상 → 사각형 (버튼·슬롯 외의 고정 영역)
@@ -104,7 +105,7 @@ local function overlaps(a, b)
     return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
 end
 
--- 안내 띠 자리: 스포트라이트와 겹치지 않는 첫 후보 (모두 겹치면 첫 후보)
+-- 안내 카드 자리: 스포트라이트와 겹치지 않는 첫 후보 (모두 겹치면 첫 후보 = 화면 가운데)
 function TutorialView:banner_rect()
     local list = Slots.mode() == "night" and BANNERS.night or BANNERS.day
     local rects = self._input and self:spot_rects(self._input) or {}
@@ -120,17 +121,25 @@ function TutorialView:banner_rect()
     return list[1]
 end
 
--- 안내 띠의 [건너뛰기] · [다음] 자리 (스모크 테스트도 같은 좌표를 쓴다)
-function TutorialView:skip_rect()
+-- 안내 카드 아랫줄의 [건너뛰기] · [다음] 자리 (스모크 테스트도 같은 좌표를 쓴다) — [다음]이 오른쪽 끝, [건너뛰기]는 그 왼쪽
+function TutorialView:next_rect()
     local banner = self:banner_rect()
-    return { x = banner.x + banner.w - BANNERS.skip_w - 10, y = banner.y + (banner.h - BANNERS.button_h) / 2, w = BANNERS.skip_w,
+    return { x = banner.x + banner.w - BANNERS.pad - BANNERS.skip_w,
+        y = banner.y + banner.h - BANNERS.footer_h + (BANNERS.footer_h - BANNERS.button_h) / 2 - 2, w = BANNERS.skip_w,
         h = BANNERS.button_h }
 end
 
-function TutorialView:next_rect()
-    local skip = self:skip_rect()
-    return { x = skip.x - skip.w - 8, y = skip.y, w = skip.w, h = skip.h }
+function TutorialView:skip_rect()                    -- 직접 해 보는 단계([다음] 없음)에서는 [건너뛰기]가 오른쪽 끝
+    local nxt = self:next_rect()
+    local shift = self._next:is_visible() and nxt.w + 10 or 0
+    return { x = nxt.x - shift, y = nxt.y, w = nxt.w, h = nxt.h }
 end
+
+-- 본문 칸 폭 · 높이 (스모크 테스트가 문구 맞춤을 검사한다)
+function TutorialView.body_box(banner)
+    return banner.w - BANNERS.pad * 2, banner.h - BANNERS.header_h - BANNERS.footer_h - 8
+end
+TutorialView.BODY_SIZES = BODY_SIZES
 
 local function place(button, rect)
     button.rect.x, button.rect.y, button.rect.w, button.rect.h = rect.x, rect.y, rect.w, rect.h
@@ -163,29 +172,49 @@ end
 
 function TutorialView:_draw_banner(step, tutorial)
     local banner = self:banner_rect()
-    love.graphics.push()
-    love.graphics.translate(banner.x + banner.w / 2, banner.y + banner.h / 2)
-    love.graphics.scale(self._anim.pop)
-    local x, y = -banner.w / 2, -banner.h / 2
-    Draw.panel(x, y, banner.w, banner.h, { 0.04, 0.03, 0.06, 0.95 }, C.accent, 10)
-    Draw.text(I18n.t("tutorial.label"), x + 14, y + banner.h / 2 - 21, LABEL_W, "left", SIZE.tiny, C.accent)
-    Draw.text(string.format("%d / %d", tutorial.index, tutorial:step_count()), x + 14, y + banner.h / 2 - 2, LABEL_W, "left",
-        SIZE.body, C.text)
-    Draw.set_color(C.accent, 0.35)                     -- 단계 번호와 안내 글 사이 세로 구분선
-    love.graphics.setLineWidth(1)
-    love.graphics.line(x + LABEL_W, y + 12, x + LABEL_W, y + banner.h - 12)
-    local text_w = banner.w - LABEL_W - BANNERS.skip_w * (self._next:is_visible() and 2 or 1) - 48
+    local LG = love.graphics
+    LG.push()
+    LG.translate(banner.x + banner.w / 2, banner.y + banner.h / 2)
+    LG.scale(self._anim.pop)
+    local x, y, w, h = -banner.w / 2, -banner.h / 2, banner.w, banner.h
+    LG.setColor(0, 0, 0, 0.45)                           -- 그림자 + 카드 + 위쪽 황금 띠
+    LG.rectangle("fill", x + 4, y + 7, w, h, 14, 14)
+    Draw.panel(x, y, w, h, { 0.05, 0.04, 0.07, 0.97 }, C.accent, 14)
+    Draw.set_color(C.gold, 0.85)
+    LG.rectangle("fill", x + 14, y + 3, w - 28, 3, 2, 2)
+    local pad, index, total = BANNERS.pad, tutorial.index, tutorial:step_count()
+    local label = I18n.t("tutorial.label") .. "  " .. string.format("%d / %d", index, total)
+    Draw.text(label, x + pad, y + 12, w * 0.5, "left", SIZE.small, C.accent)
+    local bar_w = 150                                    -- 진행 막대
+    Draw.set_color({ 0.2, 0.18, 0.22 })
+    LG.rectangle("fill", x + w - pad - bar_w, y + 19, bar_w, 6, 3, 3)
+    Draw.set_color(C.gold)
+    LG.rectangle("fill", x + w - pad - bar_w, y + 19, bar_w * index / total, 6, 3, 3)
+    local title = I18n.t("tutorial.titles." .. step.id)
+    Draw.text(title, x + pad, y + 30, w - pad * 2, "left", Draw.fit_size(title, w - pad * 2, { TITLE_FONT, "item_name" }), C.gold)
+    Draw.set_color(C.accent, 0.3)
+    LG.setLineWidth(1)
+    LG.line(x + pad, y + BANNERS.header_h + 0.5, x + w - pad, y + BANNERS.header_h + 0.5)
+    local text_w, text_h = TutorialView.body_box(banner)
     local hint = tutorial:hint_text(step)                -- "\n" 의미 단위 줄바꿈 · ^키^ 황금 · `목표` 밝은 양피지 (ui/RichText)
-    local size = SIZE.small                              -- 언어 · 글꼴에 따라 길면 작은 글자로 (마지막 단계만 11~12px)
-    for _, candidate in ipairs(HINT_SIZES) do
-        size = candidate
-        if RichText.height(hint, size, text_w, BANNERS.line_height) <= banner.h - 12 then
+    local size = BODY_SIZES[#BODY_SIZES]
+    for _, candidate in ipairs(BODY_SIZES) do
+        if RichText.height(hint, candidate, text_w, BANNERS.line_height) <= text_h then
+            size = candidate
             break
         end
     end
-    local h = RichText.height(hint, size, text_w, BANNERS.line_height)
-    RichText.draw(hint, x + LABEL_W + 14, y + (banner.h - h) / 2, text_w, size, COLORS, BANNERS.line_height)
-    love.graphics.pop()
+    local body_h = RichText.height(hint, size, text_w, BANNERS.line_height)
+    RichText.draw(hint, x + pad, y + BANNERS.header_h + 8 + math.max(0, (text_h - body_h) / 2), text_w, size, COLORS,
+        BANNERS.line_height)
+    if not self._next:is_visible() then                  -- 직접 해 보는 단계: [다음] 대신 안내 문구
+        local skip = self:skip_rect()
+        local room = skip.x - banner.x - pad - 10
+        local act = I18n.t("tutorial.act_hint")
+        Draw.text(act, x + pad, skip.y - banner.y + y + 9, room, "left", Draw.fit_size(act, room, { SIZE.small, SIZE.tiny, 12 }),
+            C.text_dim)
+    end
+    LG.pop()
     self._skip:draw()
     self._next:draw()
 end

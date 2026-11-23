@@ -166,15 +166,6 @@ function TitleState:update(dt)
     self._pointer_moved = false      -- 메뉴 항목·모달 버튼 호버 커서는 MenuList · Button 이 요청한다 (ui/CursorManager)
 end
 
-function TitleState:_draw_greeting()
-    local name = Progress.player_name()
-    if name == nil then
-        return
-    end
-    local text = I18n.t("title.returning", { address = I18n.t("story.address", { name = name }) })
-    Draw.text(text, 40, L.greeting_y, LEFT_W - 40, "center", "story", C.text, 0.85 * self._anim.logo)
-end
-
 function TitleState:draw()
     local flash, lu, lv = self._weather:lightning_state()
     self._scene:draw_base(flash, lu, lv)
@@ -184,7 +175,6 @@ function TitleState:draw()
     self._scene:draw_dim(self._phase == "menu" and 0.14 or 0)
     local logo = L.logo
     TitleLogo.draw(logo.cx, logo.y, logo.w, self._anim.logo)
-    self:_draw_greeting()
     if self._phase == "press" then
         local pulse = 0.55 + 0.45 * math.sin(self._time * 3)
         Draw.text(I18n.t("title.press_start"), 0, L.press_y, LEFT_W, "center", "menu", C.text, pulse * self._anim.logo)

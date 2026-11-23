@@ -1,14 +1,13 @@
 -- ui/LaneHero.lua
 -- 밤 전투 레인의 주인공 (수치 data/animations.lua 의 hero · 배치 data/art.lua 의 hero, 그림 ui/LaneHeroArt).
 -- 공방주는 검사가 아니다 — 진열장 공명 회로(ui/ConduitView)의 마력이 문 앞에서 공명 건틀릿과 망치를 든 주인공에게 흘러들고,
--- 주인공은 그 마력을 동조해 내보낸다. 주인공의 실제 전투(돌길 좌우 자동 요격 · 근접 타격 · 방어 · 반격 · 장비 마모)는
+-- 주인공은 그 힘으로 망치를 휘두른다(근접만 — 원거리로 쏘지 않는다). 주인공의 실제 전투(밤이 시작되면 공방 문을 나서 돌길 좌우
+-- 자동 요격 · 근접 타격 · 방어 · 반격 · 장비 마모)는
 -- systems/HeroCombat · LaneHeroAI 가 하고, 여기서는 그 위치(x · facing · moving)와 이벤트에 맞춰 포즈와 효과만 만든다
 -- (ui/EntityMotion 이 소유 · 갱신, ui/LaneView 가 몬스터 위 맨 앞줄에 그린다). 왼쪽(방벽 쪽)으로 달릴 때는 좌우로 뒤집고,
 -- 달리는 동안은 통통 튀는 걸음.
 --   대기      : protagonist_idle + 미세한 호흡. 장착한 무기(장비창 무기 칸) — 없으면 공명 회로 중앙 코어(systems/Grid.CORE)의
 --               유물, 그것도 비었으면 진열장 최고 강화 유물 — 의 속성 색으로 망치 끝과 건틀릿에 오라가 감돈다 (focus)
---   동조 투사  : combat:fired 마다 황금 마력 섬광이 스치고, cast 쿨타임(0.25~0.35초)이 돌았으면 protagonist_attack 으로
---               마력 파동을 뿜는다
 --   근접 내려찍기 : combat:hero_strike — 주인공이 장착 무기로 방벽 앞 마물을 실제로 칠 때 protagonist_attack 으로
 --               그 마물에게 망치 궤적 호를 긋는다 (반격은 방어 포즈를 유지한 채 궤적만)
 --   방어      : combat:wall_hit 이면 protagonist_block + 황금 룬 방패 파동
@@ -76,7 +75,6 @@ function LaneHero:new(fx, workshop)
     local function on(event, handler)
         EventBus.subscribe(event, handler, { owner = self, priority = -100 })
     end
-    on("combat:fired", function(p) self:_fired(p) end)
     on("combat:hero_strike", function(p) self:_struck(p) end)
     on("combat:wall_hit", function(p) self:_guard(p) end)
     on("phase:night_started", function() self:reset() end)
@@ -102,17 +100,6 @@ end
 
 function LaneHero:_strike(pose, action, time)
     self.pose, self.action, self._pose_time, self._pose_total = pose, action, time, time
-end
-
--- 진열장 유물이 쐈다: 황금 섬광 + (쿨타임이 돌았으면) 동조 투사
-function LaneHero:_fired(p)
-    self.flash = 1
-    if self._cooldown > 0 or self.pose == "block" or self.action == "melee" then
-        return
-    end
-    self._cooldown = self._rng:float(SPEC.cast.cooldown_min, SPEC.cast.cooldown_max)
-    self:_strike("attack", "cast", SPEC.cast.pose_time)
-    self.waves[#self.waves + 1] = { life = SPEC.cast.wave_time, color = p.color or self:color() }
 end
 
 -- 주인공이 방벽 앞 마물을 쳤다 (systems/HeroCombat): 근접 망치 내려찍기 궤적. 반격이면 방어 포즈는 그대로 둔다

@@ -47,7 +47,8 @@ function HeroStats.compute(workshop)
     for key, value in pairs(BASE) do
         stats[key] = value
     end
-    local speed_bonus, roll_cut = 0, 0
+    local up = workshop.upgrades                          -- 공방 개조: 공방주 단련(HP · 공격) · 갑주(방어) · 걸음(이속) · 선봉(공격 배율)
+    local speed_bonus, roll_cut = up:stat("hero_speed", 0), 0
     for _, slot in ipairs(HERO.slots) do
         local item = gear[slot]
         stats.gear[#stats.gear + 1] = { slot = slot, item = item, broken = item ~= nil and item:is_worn_out() }
@@ -68,12 +69,11 @@ function HeroStats.compute(workshop)
         stats.damage_type = "physical"
     end
     stats.crit = math.min(CAPS.crit, stats.crit)
-    stats.defense = math.min(CAPS.defense, stats.defense)
+    stats.defense = math.min(CAPS.defense, stats.defense + up:stat("hero_defense", 0))
     stats.resist = math.min(CAPS.resist, stats.resist)
     stats.cooldown = math.min(CAPS.cooldown, stats.cooldown)
     stats.move_speed = math.min(CAPS.move_speed, BASE.move_speed * (1 + speed_bonus))
     stats.roll_cooldown = math.max(CAPS.roll_cooldown_min, BASE.roll_cooldown * (1 - roll_cut))
-    local up = workshop.upgrades                          -- 공방 개조: 공방주 단련(HP · 공격) · 선봉(공격 배율)
     stats.max_hp = stats.max_hp + up:stat("hero_hp", 0)
     stats.attack = (stats.attack + up:stat("hero_attack", 0)) * up:stat("hero_attack_mult", 1)
     local haste = stats.move_speed / BASE.move_speed - 1

@@ -7,7 +7,6 @@ local EventBus = require("core.EventBus")
 local RNG = require("core.RNG")
 local I18n = require("systems.I18n")
 local ItemFactory = require("systems.ItemFactory")
-local HeroEquip = require("systems.HeroEquip")
 local Scanner = require("systems.Scanner")
 local BALANCE = require("data.balance")
 local LAYOUT = require("data.layout")
@@ -48,13 +47,10 @@ function Appraisal:scan_coverage(item)
     return Scanner.coverage(item)
 end
 
--- 손님 유물을 작업대에 올린다. free = 하루 무료 손님 1명 차감
-function Appraisal:present_customer(item, free)
+-- 손님 유물을 작업대에 올린다 (호출 · 튜토리얼 첫 손님)
+function Appraisal:present_customer(item)
     local workshop = self._workshop
     self._inventory:place(item, "bench", 1)
-    if free ~= false then
-        workshop.customers_left = workshop.customers_left - 1
-    end
     EventBus.emit("appraisal:customer_arrived", { item = item })
     -- UV 렌즈 3단계 개량: 결함 1개 자동 탐지
     if item.flaw ~= nil and workshop.upgrades:stat("auto_flaw", false) then
@@ -105,29 +101,14 @@ function Appraisal:dismiss()
     return true
 end
 
--- 하루 무료 손님. 방어구를 가져온 손님은 무료 손님 수를 쓰지 않는 덤 방문이다 (무기·유물 수급은 하루 3명 그대로)
-function Appraisal:new_customer()
-    if self._workshop.customers_left <= 0 then
-        message("msg.no_free_customers")
-        return false
-    end
-    if not self:_make_room() then
-        return false
-    end
-    local item = self:_new_item()
-    self:present_customer(item, not item:is_armor())
-    if item:is_armor() then
-        message("msg.armor_visit", nil, "info")
-    end
-    return true
-end
-
--- [새 모험가 호출] 비용: 기본 25 G + 같은 날 호출마다 +15 G (암시장 인맥으로 할인)
-function Appraisal:summon_cost()
+-- [손님 호출] 비용 (data/balance.lua 의 workshop.summon): 같은 날 n번째 = base + step × (n − 1), max_cost 에서 멈춤 →
+-- 할인(영구 스탯 · 개조 흥정) → min_cost 아래로는 안 내려간다. count = 오늘 이미 부른 수 (생략 = 지금)
+function Appraisal:summon_cost(count)
     local settings = BALANCE.workshop.summon
     local workshop = self._workshop
-    local cost = settings.base_cost + settings.step_cost * workshop.summons_today - workshop:meta_value("summon_discount") - workshop.upgrades:stat("summon_discount", 0)
-    return math.max(settings.min_cost, cost)
+    local base = math.min(settings.max_cost, settings.base_cost + settings.step_cost * (count or workshop.summons_today))
+    local discount = workshop:meta_value("summon_discount") + workshop.upgrades:stat("summon_discount", 0)
+    return math.max(settings.min_cost, base - discount)
 end
 
 function Appraisal:summon_customer()
@@ -143,7 +124,11 @@ function Appraisal:summon_customer()
     workshop:spend_gold(cost, "summon")
     workshop.summons_today = workshop.summons_today + 1
     EventBus.emit("appraisal:summoned", { cost = cost })
-    self:present_customer(self:_new_item(), false)
+    local item = self:_new_item()
+    self:present_customer(item)
+    if item:is_armor() then                        -- 방어구 손님도 같은 호출 규칙 (덤 방문 없음)
+        message("msg.armor_visit", nil, "info")
+    end
     return true
 end
 
@@ -247,17 +232,8 @@ function Appraisal:buy()
         message("msg.nothing_to_buy")
         return false
     end
-    -- 자동 배치: 무기·유물 → 진열장 첫 빈칸 → 임시 거치대 / 방어구 → 빈 부위 칸에 바로 장착 → 임시 거치대.
-    -- 갈 곳이 없으면 사지 못한다 (튜토리얼의 첫 매입은 바로 세척하도록 작업대에 남긴다)
+    -- 산 유물은 작업대에 그대로 남는다 (세척 · 강화한 뒤 [자동 배치] · 끌기 · 우클릭으로 진열장 · 주인공 · 거치대로)
     local workshop = self._workshop
-    local area, slot = nil, nil
-    if not workshop:keeps_purchase_on_bench() then
-        area, slot = workshop:route_item(item)
-        if area == nil then
-            message("msg.no_room", { reason = I18n.t(HeroEquip.full_reason(item)) })
-            return false
-        end
-    end
     local price = item:asking_price()
     if not workshop:spend_gold(price, "purchase") then
         message("msg.not_enough_gold", { price = price })
@@ -265,13 +241,8 @@ function Appraisal:buy()
     end
     item.owned = true
     local cx, cy = bench_geometry()
-    if area ~= nil then
-        self._inventory:move("bench", 1, area, slot)
-        EventBus.emit("equip:routed", { item = item, area = area, index = slot })
-    end
     EventBus.emit("appraisal:item_bought", {
         item = item, price = price, discounted = item.flaw ~= nil and item.revealed.flaw, x = cx, y = cy,
-        area = area, index = slot,
     })
     return true
 end

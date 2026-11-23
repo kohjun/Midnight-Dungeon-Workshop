@@ -1,6 +1,6 @@
 -- tools/SmokeDayNightScenario.lua
 -- 스모크 시나리오 C (SmokeScenario 가 B 다음에 끼워 넣는다): 브로커 고정 시드 본편 — 낮/밤 화면 분리 검증.
---   낮: 주인공 장비창·거치대·진열장이 탭 없이 함께 보이고 과부하 레버는 없다 → 손님(모험가 프로필) → UV 홀드 → 매입(자동 배치: 진열장 첫 빈칸) → 작업대 세척
+--   낮: 주인공 장비창·거치대·진열장이 탭 없이 함께 보이고 과부하 레버는 없다 → 손님(모험가 프로필) → UV 홀드 → 매입(작업대에 그대로 남는다) → 작업대 세척
 --   → [길드] 창에서 정화수 구매 → 진열장 배치 → 툴팁 → 용광로(4, +1 골드 제련) → 무기 직접 배치 → [영업 마감] shutter_slam
 --   → 밤 화면(작업대 숨김, 레버 보임) → 무기는 자기 칸 정중앙에서 발사 → 과부하 → dawn_candle → 다음 날
 -- 커스텀 커서: UV 감정 중 작업대 = appraise · 진열 유물 위 = grab · 셔터 전환 중 = default
@@ -41,7 +41,12 @@ function SmokeDayNightScenario.build(S, ctx, env)
         local input = StateManager.current():get_input()
         return Slots.mode() == "day" and Slots.is_visible("storage") and Slots.is_visible("hero") and Slots.is_visible("grid")
             and not input:button("overclock"):is_visible()
-    end), S.button("new_customer"), S.expect_event("appraisal:customer_arrived"), S.check("customers are named adventurers",
+    end), S.call("note the gold before calling", function() ctx.gold_before_call = workshop().gold end),
+        S.button("summon"), S.expect_event("appraisal:customer_arrived"), S.check("the first guest of the day already costs gold",
+        function()
+            local S0 = require("data.balance").workshop.summon
+            return workshop().gold == ctx.gold_before_call - S0.base_cost and workshop().summons_today == 1
+        end), S.check("customers are named adventurers",
         function() return workshop().appraisal:bench_item().adventurer ~= nil end), S.wait(5), S.shot("day_layout"))
     add(S.call("this walkthrough needs a showcase relic: swap an armor guest's item for a weapon", function()
         local w = workshop()                         -- 방어구(20%)가 나오면 아래의 진열장 배치 흐름을 탈 수 없다
@@ -85,17 +90,17 @@ function SmokeDayNightScenario.build(S, ctx, env)
         S.check("the guest leaves with footsteps after the sale", function()
             return ctx.missing_assets or (require("systems.Audio").stats().played.guest_footsteps_out or 0) > 0
         end))
-    add(S.check("the purchase was auto-placed on the first free showcase cell", function()
+    add(S.check("the purchase stays on the workbench (no auto-routing — clean and forge it first)", function()
         local bought = ctx.last["appraisal:item_bought"]
-        return bought.area == "grid" and bought.index == 7 and workshop().inventory:get("grid", 7) == bought.item
+        return bought.area == nil and workshop().appraisal:bench_item() == bought.item and bought.item.owned
     end))
-    add(S.drag("grid", 7, "bench", 1), S.expect_event("inventory:item_moved"))       -- 세척하려고 작업대로 다시
     add(S.button("brush"), S.expect_event("ui:tool_changed"))
     add(S.scrub(5, true, false), S.shot("scrub"), S.scrub(25, false, true), S.expect_event("appraisal:cleaned"))
     add(S.button("brush"))
     add(S.check("cleaning used purified water", function() return workshop().supplies.water < 100 end))
     add(S.button("guild"), S.wait(12), S.click_rect(require("ui.GuildModalView").tab_rect(2), "guild: shop tab"), S.wait(4),
-        S.click_rect(GuildShopTab.buy_rect(1), "guild: buy water"), S.expect_event("shop:purchased"),
+        S.click_rect(GuildShopTab.slot_rect(1), "guild: pick water on the shelf"),
+        S.click_rect(GuildShopTab.buy_rect(), "guild: buy water"), S.expect_event("shop:purchased"),
         S.check("the guild window sells water by day and Elina thanks", function()
             local menu = StateManager.current():get_menu()
             return ctx.last["shop:purchased"].id == "water_barrel" and menu ~= nil and menu.clerk.pose == "thanks"
@@ -126,7 +131,7 @@ function SmokeDayNightScenario.build(S, ctx, env)
         S.expect_event("phase:night_started"))
     add(S.check("night screen hides the workbench", function()
         local input = StateManager.current():get_input()
-        return require("ui.Slots").mode() == "night" and not input:button("new_customer"):is_visible()
+        return require("ui.Slots").mode() == "night" and not input:button("summon"):is_visible()
             and not input:button("forge"):is_visible() and input:button("overclock"):is_visible()
     end))
     add(S.move(900, 200), S.expect_event("combat:fired", env.first_shot_timeout), S.check("weapons fire from their cell centers",
@@ -161,20 +166,25 @@ function SmokeDayNightScenario.build(S, ctx, env)
     add(S.check("advanced to day 2", function()
         return ctx.last["phase:day_started"].day == 2
     end))
-    -- 아침: 오늘의 의뢰 후보가 있으니 길드 창이 [길드 의뢰] 탭으로 스스로 열린다 → 카드 하나 수락 → ESC 로 닫기
+    -- 아침: 2일차는 첫 의뢰 갱신일(2 · 5 · 8 …일) — 길드 창이 의뢰 탭으로 스스로 열리고, 셋 중 하나를 고를 때까지 ESC 로도
+    --       닫히지 않는다 → 카드 하나 수락 → ESC 로 닫기 (규칙은 tools/SmokeQuests · 잠금 세부는 tools/SmokeGuildOverhaul)
     local function morning_menu()
         return StateManager.current():get_menu()
     end
-    add(S.await("the guild window opens itself on the request tab", function()
+    add(S.wait_seconds(1.2), S.check("day 2 is the first refresh day: the guild opens by itself on three new offers", function()
+        local menu, quests = morning_menu(), StateManager.current():get_workshop().quests
+        return menu ~= nil and menu.kind == "guild" and menu.tab == "quests" and menu:locked() and #quests.offers == 3
+    end), S.shot("morning_guild"))
+    add(S.press("escape"), S.wait(5), S.check("ESC cannot close it before a request is picked", function()
         local menu = morning_menu()
-        return menu ~= nil and menu.kind == "guild" and menu.tab == "quests" and #StateManager.current():get_workshop().quests.offers == 3
-    end), S.wait(10), S.shot("morning_guild"))
-    add(S.click_fn("accept today's first request", function() return morning_menu():tab_view():accept_rect(1) end),
+        return menu ~= nil and menu:locked() and menu.clerk.line_kind == "pick_required"
+    end), S.shot("morning_guild_locked"))
+    add(S.click_fn("accept the first request", function() return morning_menu():tab_view():accept_rect(1) end),
         S.expect_event("quest:accepted"), S.check("Elina thanks you and the other two close", function()
             local offers = StateManager.current():get_workshop().quests.offers
             return morning_menu().clerk.pose == "thanks" and offers[2].state == "closed" and offers[3].state == "closed"
         end), S.wait(10), S.shot("morning_guild_taken"))
-    add(S.press("escape"), S.wait(5), S.check("one ESC closes the auto-opened window", function() return morning_menu() == nil end),
+    add(S.press("escape"), S.wait(5), S.check("one ESC closes the guild window", function() return morning_menu() == nil end),
         S.wait(10), S.shot("day2"))
     return steps
 end

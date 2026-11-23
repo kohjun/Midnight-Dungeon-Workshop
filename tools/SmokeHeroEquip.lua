@@ -92,35 +92,36 @@ local function check_routing()
     local w = Workshop({ difficulty = "broker" })
     w.gold = 100000
     local routed, stop = capture("equip:routed")
-    local sword = customer(w, "frost_crossbow")
-    check(w.appraisal:buy() and w.inventory:locate(sword) == "grid" and w.appraisal:bench_item() == nil,
-        "a bought weapon goes to the first free showcase cell")
+    local sword = customer(w, "frost_crossbow")                 -- 매입한 유물은 작업대에 남는다 → [자동 배치]로 보낸다
+    check(w.appraisal:buy() and w.appraisal:bench_item() == sword and sword.owned and #routed == 0,
+        "a bought relic stays on the workbench (no auto-routing on purchase)")
+    check(w:auto_place("bench", 1) and w.inventory:locate(sword) == "grid", "[auto-place] sends the weapon to the first free cell")
     local _, first = w.inventory:locate(sword)
     check(w:is_cell_open(first) and first == 7 and routed[#routed].item == sword, "first open cell is (2,2)")
     local relic = customer(w, "golden_chalice")
-    check(w.appraisal:buy() and select(2, w.inventory:locate(relic)) == 8, "a bought relic takes the next cell")
+    check(w.appraisal:buy() and w:auto_place("bench", 1) and select(2, w.inventory:locate(relic)) == 8, "a relic takes the next cell")
     for index = 1, Grid.SIZE do                              -- 진열장을 가득 채운다
         if w:is_cell_open(index) and w.inventory:get("grid", index) == nil then
             w.inventory:place(ready("cursed_dagger"), "grid", index)
         end
     end
     local spare = customer(w, "storm_rod")
-    check(w.appraisal:buy() and w.inventory:locate(spare) == "storage", "with the showcase full a weapon goes to the spare rack")
+    check(w.appraisal:buy() and w:auto_place("bench", 1) and w.inventory:locate(spare) == "storage",
+        "with the showcase full a weapon goes to the spare rack")
     w.inventory:place(ready("mana_crystal"), "storage", 2)
     w.inventory:place(ready("mana_crystal"), "storage", 3)
     local blocked = customer(w, "flame_sword")
-    local gold = w.gold
-    check(not w.appraisal:buy() and w.gold == gold and not blocked.owned and w.appraisal:bench_item() == blocked,
-        "showcase and rack both full: the purchase is refused and no gold is spent")
-    -- 방어구: 빈 부위 자동 장착 (거치대가 가득해도) → 거치대 → 매입 불가
-    w.appraisal:dismiss()
+    check(w.appraisal:buy() and not w:auto_place("bench", 1) and w.appraisal:bench_item() == blocked,
+        "showcase and rack both full: buying still works, the relic just waits on the bench")
+    w.inventory:remove(blocked)
+    -- 방어구: [자동 배치] = 빈 부위 자동 장착 (거치대가 가득해도) → 거치대
     local chest = customer(w, "guild_plate")
-    check(w.appraisal:buy() and w:hero_gear().chest == chest and routed[#routed].area == "hero", "armor auto-equips an empty slot")
+    check(w.appraisal:buy() and w:auto_place("bench", 1) and w:hero_gear().chest == chest and routed[#routed].area == "hero",
+        "armor auto-equips an empty slot")
     local second = customer(w, "leather_jerkin")
-    gold = w.gold
-    check(not w.appraisal:buy() and w.gold == gold, "slot worn and rack full: the armor purchase is refused")
+    check(w.appraisal:buy() and not w:auto_place("bench", 1), "slot worn and rack full: the armor waits on the bench")
     w.inventory:remove(w.inventory:get("storage", 3))
-    check(w.appraisal:buy() and w.inventory:locate(second) == "storage", "a second chest piece waits on the rack")
+    check(w:auto_place("bench", 1) and w.inventory:locate(second) == "storage", "a second chest piece waits on the rack")
 
     -- 우클릭 빠른 교체 · [자동 배치]
     local _, rack = w.inventory:locate(second)
@@ -166,20 +167,6 @@ local function check_armor_rules()
         check(not ItemFactory.ready_item(rng, "rare", 0, nil, false):is_armor(), "allow_armor = false never rolls armor")
     end
 
-    -- 방어구 손님은 덤 방문: 하루 무료 손님 수를 쓰지 않는다 (무기·유물 손님은 1명씩 쓴다)
-    local visits = Workshop({ difficulty = "broker" })
-    visits.customers_left = 400
-    local bonus, paid = 0, 0
-    for _ = 1, 300 do
-        local left = visits.customers_left
-        check(visits.appraisal:new_customer(), "a guest should arrive")
-        local guest = visits.appraisal:bench_item()
-        check(visits.customers_left == left - (guest:is_armor() and 0 or 1), "armor guests are bonus visits")
-        bonus, paid = bonus + (guest:is_armor() and 1 or 0), paid + (guest:is_armor() and 0 or 1)
-        visits.appraisal:dismiss()
-    end
-    check(bonus > 30 and paid > 200, "both kinds of guests showed up")
-    visits:destroy()
 
     -- UV 감정: 위조(전설이라 우기는 희귀) + 숨은 저주
     local w = Workshop({ difficulty = "broker" })
@@ -197,22 +184,25 @@ local function check_armor_rules()
     stop()
     check(#forgery == 1 and helm.revealed.flaw and helm:is_forgery_revealed() and helm:asking_price() < full_price * 0.6,
         "UV exposes a forged, cursed helmet and the price drops")
-    check(w.appraisal:buy() and w:hero_gear().helmet == helm, "the appraised helmet is bought and worn")
+    check(w.appraisal:buy() and w:auto_place("bench", 1) and w:hero_gear().helmet == helm, "the appraised helmet is bought and worn")
 
     -- 스탯: 기본 → 장착 → 강화 → 0% 마모
     local base = HERO.base
     local stats = HeroStats.compute(w)
-    local expect = ARMORS.prototypes.rune_greathelm.stats.crit * helm:gear_mult()
-    check(math.abs(stats.crit - (base.crit + expect)) < 1e-9 and helm:gear_mult() > ARMORS.curse.stat_mult * 0.99,
-        "the cursed helmet adds crit x1.3 (and its grade share)")
+    local helm_stats = ARMORS.prototypes.rune_greathelm.stats
+    check(math.abs(stats.max_hp - (base.max_hp + helm_stats.max_hp * helm:gear_mult())) < 1e-9
+        and math.abs(stats.defense - helm_stats.defense * helm:gear_mult()) < 1e-9 and stats.crit == base.crit
+        and helm:gear_mult() > ARMORS.curse.stat_mult * 0.99, "the cursed helmet adds HP and defense x1.3 (no crit — gear gives HP/defense/speed only)")
     check(helm:wear_mult() == ARMORS.curse.wear_mult, "cursed armor wears faster")
     local plate = ready("guild_plate", "common", 0)
     w.inventory:place(plate, "hero", 3)
     stats = HeroStats.compute(w)
     local m = plate:gear_mult()                               -- 일반 등급 · 세척 완료: 1 + (1.5 − 1) × stat_share
     check(math.abs(m - (1 + (plate:power_mult() - 1) * ARMORS.stat_share)) < 1e-9 and m > 1 and m < plate:power_mult(), "armor stat share")
-    check(math.abs(stats.max_hp - (base.max_hp + 40 * m)) < 1e-9 and math.abs(stats.defense - 7 * m) < 1e-9
-        and math.abs(stats.guard - 7 * m * HERO.guard.per_defense) < 1e-9 and stats.skills.e.id == "guild_bulwark",
+    local hm = helm:gear_mult()
+    check(math.abs(stats.max_hp - (base.max_hp + 40 * m + helm_stats.max_hp * hm)) < 1e-9
+        and math.abs(stats.defense - (7 * m + helm_stats.defense * hm)) < 1e-9
+        and math.abs(stats.guard - stats.defense * HERO.guard.per_defense) < 1e-9 and stats.skills.e.id == "guild_bulwark",
         "chest armor: HP, defense, guard and its E skill")
     check(w:move_item("hero", 3, "furnace", 1), "armor goes into the furnace")
     plate.durability = 40
@@ -224,11 +214,12 @@ local function check_armor_rules()
     end
     check(plate.level == 1 and plate.durability == 100 and w:move_item("furnace", 1, "hero", 3), "forging armor: +1 and durability 100%")
     local forged = HeroStats.compute(w)
-    check(forged.defense > 7 * m and forged.defense < 7 * plate:power_mult(), "+1 raises defense by the armor stat share only")
+    local helm_def = helm_stats.defense * hm
+    check(forged.defense - helm_def > 7 * m and forged.defense - helm_def < 7 * plate:power_mult(), "+1 raises defense by the armor stat share only")
     plate.durability = 0
     local broken = HeroStats.compute(w)
-    check(broken.defense == 0 and broken.max_hp == base.max_hp and broken.skills.e.id == HERO.skills.bare_chest.id and broken.gear[3].broken,
-        "worn-out armor gives nothing")
+    check(math.abs(broken.defense - helm_def) < 1e-9 and math.abs(broken.max_hp - (base.max_hp + helm_stats.max_hp * hm)) < 1e-9
+        and broken.skills.e.id == HERO.skills.bare_chest.id and broken.gear[3].broken, "worn-out armor gives nothing")
     plate.durability, plate.level = 100, 10
     local boots = ready("rift_striders", "legendary", 10)
     w.inventory:place(boots, "hero", 4)
@@ -239,29 +230,41 @@ local function check_armor_rules()
     w.inventory:place(sword, "hero", 1)
     local armed = HeroStats.compute(w)
     check(math.abs(armed.attack - (base.attack + sword:attack() * HERO.weapon.attack_share)) < 1e-9 and armed.damage_type == "fire"
-        and armed.skills.q.id == "ember_smash" and armed.skills.q.cooldown < HERO.skills.weapon.fire.cooldown,
-        "the equipped weapon sets attack, damage type and the Q skill (helmet cuts cooldowns)")
+        and armed.skills.q.id == "ember_smash" and armed.skills.q.cooldown == HERO.skills.weapon.fire.cooldown,
+        "the equipped weapon sets attack, damage type and the Q skill")
 
     -- 툴팁 문구 (ko · en)
     local Tooltip, HeroText, I18n, Settings = require("ui.Tooltip"), require("ui.HeroText"), require("systems.I18n"), require("systems.Settings")
     for _, code in ipairs({ "ko", "en" }) do
         Settings.set("language", code)
         local title, lines = HeroText.tooltip(w)
-        check(#lines >= 10 and not title:find("{", 1, true), "hero tooltip lines (" .. code .. ")")
+        check(#lines == 5 and lines[1].chips ~= nil and #lines[1].chips == 4 and not title:find("{", 1, true),
+            "hero tooltip: one symbol chip row (HP / attack / defense / speed) + 4 gear lines (" .. code .. ")")
+        local symbols = {}
+        for _, chip in ipairs(lines[1].chips) do
+            symbols[#symbols + 1] = chip.symbol
+            check(chip.text:find("^%d") ~= nil, "a hero stat chip is a bare number: " .. chip.text)
+        end
+        check(table.concat(symbols, ",") == "heart,sword,shield,boot", "hero chips: heart, sword, shield, boot")
         local joined = title
-        for _, line in ipairs(lines) do
-            check(type(line[1]) == "string" and not line[1]:find("{", 1, true), "hero tooltip has an unfilled line: " .. tostring(line[1]))
-            joined = joined .. "\n" .. line[1]
+        for i = 2, #lines do
+            check(type(lines[i][1]) == "string" and not lines[i][1]:find("{", 1, true), "hero tooltip has an unfilled line")
+            joined = joined .. "\n" .. lines[i][1]
         end
-        check(joined:find(I18n.item_name(sword), 1, true) and joined:find("+3", 1, true) and joined:find("[Q]", 1, true)
-            and joined:find("[E]", 1, true) and joined:find("[R]", 1, true) and joined:find("%%"), "hero tooltip lists gear +N, % and Q/E/R")
-        local found_stat, found_place = false, false
+        check(joined:find(I18n.item_name(sword), 1, true) and joined:find("+3", 1, true) and not joined:find("[Q]", 1, true)
+            and not joined:find("[R]", 1, true) and joined:find("%%"), "hero tooltip lists gear +N and %, no skills")
+        local found_stat, found_place, found_chips = false, false, false
         for _, line in ipairs(Tooltip.lines(plate, nil, w)) do
-            check(not line.text:find("{", 1, true), "armor tooltip has an unfilled line: " .. line.text)
-            found_stat = found_stat or line.text:find(I18n.t("hero.slots.chest"), 1, true) ~= nil
-            found_place = found_place or line.text == I18n.t("hero.place.armor")
+            if line.chips ~= nil then
+                found_chips = #line.chips == 2 and line.chips[1].symbol == "heart" and line.chips[2].symbol == "shield"
+            else
+                check(not line.text:find("{", 1, true), "armor tooltip has an unfilled line: " .. line.text)
+                check(not line.text:find("[E]", 1, true), "armor tooltip shows no E skill")
+                found_stat = found_stat or line.text:find(I18n.t("hero.slots.chest"), 1, true) ~= nil
+                found_place = found_place or line.text == I18n.t("hero.place.armor")
+            end
         end
-        check(found_stat and found_place, "armor tooltip shows its slot and the hero-only note (" .. code .. ")")
+        check(found_stat and found_place and found_chips, "armor tooltip: slot, heart + shield chips, hero-only note (" .. code .. ")")
         check(I18n.t("grid.core_title") ~= "grid.core_title" and I18n.t("grid.core_title"):lower():find(code == "ko" and "공명 회로" or "circuit"),
             "the centre cell is named the resonance circuit core (" .. code .. ")")
     end
@@ -276,7 +279,7 @@ function SmokeHeroEquip.run(log, shots, missing_assets)
     check_armor_rules()
     require("tools.SmokeHeroEquipNight").run(check, ready, capture, shots, missing_assets)
     log(string.format("hero equip ok (3 categories: %d weapons / %d armor / %d relics; showcase / hero placement rules + refusals; "
-        .. "purchase auto-routing grid -> rack -> refused, armor auto-equip, right-click swaps, [auto-place]; armor share, UV, forge, "
+        .. "purchases stay on the bench, [auto-place] grid -> rack -> waits, armor auto-equip, right-click swaps, [auto-place]; armor share, UV, forge, "
         .. "stats, tooltips ko/en; hero strikes, guard, counter, gear wear; save v5 + v3/v4 migration; screens)",
         counts.weapon, counts.armor, counts.relic))
 end

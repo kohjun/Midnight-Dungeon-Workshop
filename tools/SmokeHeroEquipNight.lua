@@ -83,7 +83,9 @@ local function check_combat(check, ready, capture)
     local worn, stop_worn = capture("hero:gear_worn_out")
     plate.durability = 0.0001
     hero:update(DT)
-    check(#worn == 1 and worn[1].slot == "chest" and plate:is_worn_out() and HeroStats.compute(w).guard == 0, "0% armor stops guarding")
+    local left = HeroStats.compute(w)                              -- 신발(방어 조금)만 남는다
+    check(#worn == 1 and worn[1].slot == "chest" and plate:is_worn_out() and left.guard < stats.guard
+        and math.abs(left.defense - immortal.proto.stats.defense * immortal:gear_mult()) < 1e-9, "0% armor stops guarding (only the boots' bit stays)")
     stop()
     stop_guards()
     stop_worn()
@@ -201,7 +203,7 @@ local function check_screens(check, ready, shots, missing_assets)
         hover:update(0.3, pointer, false)
     end
     local head, body = hover:content()
-    check(hover:visible_id() == "hero" and head ~= nil and #body >= 10, "hovering the hero panel shows the hero tooltip")
+    check(hover:visible_id() == "hero" and head ~= nil and #body == 5 and body[1].chips ~= nil, "hovering the hero panel shows the hero tooltip")
     K.no_holes(body, "hero hover")
     K.render("smoke_hero_tooltip.png", shots, day(function()
         hover:draw()

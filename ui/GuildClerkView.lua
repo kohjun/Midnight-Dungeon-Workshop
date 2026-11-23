@@ -3,8 +3,8 @@
 --   그리기: 위쪽 양피지 말풍선(대사가 타이핑되며 페이드 인, 꼬리는 엘리나 쪽) → 엘리나(원화 3포즈, 오른쪽 = 업무 패널을 본다 —
 --   뒤집지 않음) → 그 아래를 가리는 어두운 목재 · 황동 카운터 상판과 이름표("엘리나 · 길드 접수원").
 --   움직임: 대기 = 아주 작은 세로 스케일 · Y 사인파 호흡 + 몇 초마다(fx 난수) 고개·몸을 살짝 기울였다 돌아온다. 포즈가 바뀌면 톡 튄다.
---   포즈: say(kind) 의 상황 접두어로 — greet_* · sorry_* = 대기(idle) / tab_* · hover_* = 안내(present, present_hold 초) /
---   thanks_* = 감사(thanks, thanks_hold 초 뒤 대기로). 호버는 hover(key, kind) — 같은 대상이 계속 가리켜지면 대사를 바꾸지 않는다.
+--   포즈: say(kind) 의 상황 접두어로 — greet_* · sorry_* = 대기(idle) / tab_* · pick_* = 안내(present, present_hold 초) /
+--   thanks_* = 감사(thanks, thanks_hold 초 뒤 대기로). 클릭(탭 · 카드 · 품목 · 구매 · 수락 · 보상)에만 반응한다 — 호버로는 바뀌지 않는다.
 --   원화가 없으면(--missing-assets) 같은 자리에 실루엣 프레임(두건 · 어깨 · 리본)으로 그리고 말풍선은 그대로.
 
 local Class = require("lib.classic")
@@ -32,7 +32,7 @@ function GuildClerkView:new(workshop)
     self._workshop = workshop
     self.pose, self.line, self.line_kind = "idle", "", nil
     self._time, self._typed, self._fade, self._pose_timer, self._pop = 0, 0, 0, 0, 0
-    self._last, self._focus = {}, nil
+    self._last = {}
     self._sway_at, self._sway_dir = self:_next_sway(0), 1
     self:greet()
 end
@@ -54,7 +54,7 @@ function GuildClerkView:say(kind, vars)
     vars.day, vars.max = vars.day or self._workshop.day, vars.max or self._workshop.max_days
     self.line_kind, self.line = kind, self._workshop:personalize(I18n.t("clerk." .. kind .. "." .. pick, vars))
     self._typed, self._fade = 0, 0
-    local pose = kind:find("^thanks") and "thanks" or ((kind:find("^tab") or kind:find("^hover")) and "present" or "idle")
+    local pose = kind:find("^thanks") and "thanks" or ((kind:find("^tab") or kind:find("^pick")) and "present" or "idle")
     if pose ~= self.pose then
         self._pop = 1
     end
@@ -78,21 +78,6 @@ function GuildClerkView:greet()
         self:say("greet_first")
     else
         self:say("greet_morning")
-    end
-end
-
--- 포인터가 가리키는 대상 key(없으면 nil). 새 대상이면 kind 대사로 안내 — 감사 포즈 중에는 끊지 않는다
-function GuildClerkView:hover(key, kind, vars)
-    if key == nil or key == self._focus then
-        if key ~= nil and self.pose == "present" then
-            self._pose_timer = math.max(self._pose_timer, 0.6)
-        end
-        self._focus = key
-        return
-    end
-    self._focus = key
-    if self.pose ~= "thanks" then
-        self:say(kind, vars)
     end
 end
 

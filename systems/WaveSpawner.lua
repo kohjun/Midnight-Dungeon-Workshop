@@ -11,7 +11,7 @@
 --   late.damage 씩 오른다. 우두머리는 그 위에 달마다 escalation 체력 배율, 방벽 피해는 달별 배율만 받는다.
 -- 하룻밤 상한(systems/WaveCrowd): 일반 스폰 + 돌격 무리가 crowd_cap 을 넘으면 마릿수를 줄이고 정예 비중·개별 체력으로 메운다
 --   (self.crowd = { planned, cap, ratio, elite_mult, hp_mult }, self.spawned 는 상한을 넘지 않는다).
--- 수정자: 핏빛 달(체력·속도) · 겨울(체력·방어력 defense = 받는 피해 감소). make(type, x, y) 는 소환(해골·졸개)용.
+-- 수정자: 겨울 · 포탈 간섭(체력·방어력 defense = 받는 피해 감소). make(type, x, y) 는 소환(해골·졸개)용.
 
 local Class = require("lib.classic")
 local Monster = require("entities.Monster")

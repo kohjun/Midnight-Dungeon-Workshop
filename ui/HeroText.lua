@@ -1,30 +1,23 @@
 -- ui/HeroText.lua
 -- 주인공 · 방어구 문구 만들기 (로케일 hero.* — 규칙 계산은 systems/HeroStats 가 한다).
---   armor_lines(item)   : 방어구 유물 툴팁의 스탯 줄 { { text, color } } (+ 갑옷의 E 스킬 줄)
+--   armor_lines(item)   : 방어구 유물 툴팁의 스탯 줄 — 심볼 칩 한 줄 { chips = { 체력 · 방어 · 이속 } } (완전 마모면 경고 줄 먼저)
+--   stat_chips(stats)   : 주인공 스탯 칩 [하트 HP] [검 공격] [방패 방어] [장화 이속%] (툴팁 · 장비창 요약 줄)
 --   place_line(item)    : 3분류 배치 안내 한 줄 (무기 = 진열장 + 주인공 / 방어구 = 주인공 전용 / 유물 = 진열장 전용)
 --   category_line(item) : 방어구·무기의 "분류 · 부위" 표기
 --   summary(stats)      : 장비창 아래 스탯 요약 줄 (HP / 공격력 / 방어력 / 이동속도)
---   tooltip(workshop)   : 주인공 전용 툴팁 — 제목, 줄 목록 { { 문구, 색 } } (ui/HoverTooltip 형식):
---                         스탯 · 장착 4부위(이름 +N · 내구도 %) · 스킬 Q / E / R · 밤 레인 기여
+--   tooltip(workshop)   : 주인공 전용 툴팁 — 제목, 줄 목록 (ui/HoverTooltip 형식): 스탯 칩 한 줄 · 장착 4부위(이름 +N · 내구도 %).
+--                         스킬 · 포탈 전용 수치(치명타 · 구르기 · 저항 · 쿨타임)는 표시하지 않는다
 
 local I18n = require("systems.I18n")
 local HeroStats = require("systems.HeroStats")
-local HERO = require("data.hero")
-local ARMORS = require("data.armors")
 local PORTAL = require("data.portal_combat")
 local UI = require("data.ui")
 
 local HeroText = {}
 
 local C = UI.color
-local STAT_ORDER = {
-    helmet = { "crit", "resist", "cooldown" },
-    chest = { "max_hp", "defense" },
-    boots = { "move_speed", "roll_cooldown", "roll_invuln" },
-}
-local PERCENT = { crit = true, resist = true, cooldown = true, move_speed = true, roll_cooldown = true }
-local SKILL_COLOR = { q = { 1.0, 0.72, 0.36 }, e = { 0.62, 0.86, 1.0 }, r = { 1.0, 0.46, 0.34 } }
 local BROKEN = { 0.62, 0.58, 0.56 }
+local CHIP_COLORS = { heart = { 1.0, 0.56, 0.52 }, sword = { 1.0, 0.86, 0.56 }, shield = { 0.62, 0.86, 1.0 }, boot = { 0.70, 0.94, 0.62 } }
 
 -- 소수 한 자리까지 (끝의 .0 은 뗀다)
 local function number(value)
@@ -33,6 +26,11 @@ end
 
 local function percent(value)
     return number(value * 100)
+end
+
+-- 심볼 칩 숫자: 정수로 반올림
+local function whole(value)
+    return tostring(math.floor(value + 0.5))
 end
 
 local function slot_name(slot)
@@ -55,28 +53,33 @@ end
 
 function HeroText.armor_lines(item)
     local lines = {}
-    local mult = item:gear_mult()
-    local color = item:is_worn_out() and BROKEN or C.good
-    if item:is_worn_out() then
+    local mult, stats = item:gear_mult(), item.proto.stats
+    local broken = item:is_worn_out()
+    if broken then
         lines[#lines + 1] = { text = I18n.t("hero.worn_out"), color = C.danger }
     end
-    for _, key in ipairs(STAT_ORDER[item.equip_slot] or {}) do
-        local value = (item.proto.stats[key] or 0) * mult
-        local vars = { value = PERCENT[key] and percent(value) or (key == "roll_invuln" and string.format("%.2f", value) or number(value)) }
-        if key == "defense" then
-            vars.guard = percent(math.min(HERO.guard.max, value * HERO.guard.per_defense))
-        end
-        lines[#lines + 1] = { text = I18n.t("hero.stat." .. key, vars), color = color }
+    local chips = {}
+    if (stats.max_hp or 0) > 0 then
+        chips[#chips + 1] = { symbol = "heart", text = "+" .. whole(stats.max_hp * mult), color = broken and BROKEN or CHIP_COLORS.heart }
     end
-    local skill = item.proto.skill and ARMORS.skills[item.proto.skill]
-    if skill ~= nil then
-        local spec = { id = item.proto.skill }
-        for key, value in pairs(skill) do
-            spec[key] = value
-        end
-        lines[#lines + 1] = { text = HeroText.skill("E", spec), color = SKILL_COLOR.e, section = "effects" }
+    if (stats.defense or 0) > 0 then
+        chips[#chips + 1] = { symbol = "shield", text = "+" .. whole(stats.defense * mult), color = broken and BROKEN or CHIP_COLORS.shield }
     end
+    if (stats.move_speed or 0) > 0 then
+        chips[#chips + 1] = { symbol = "boot", text = "+" .. whole(stats.move_speed * mult * 100) .. "%",
+            color = broken and BROKEN or CHIP_COLORS.boot }
+    end
+    lines[#lines + 1] = { chips = chips, section = "stats" }
     return lines
+end
+
+function HeroText.stat_chips(stats)
+    return {
+        { symbol = "heart", text = whole(stats.max_hp), color = CHIP_COLORS.heart },
+        { symbol = "sword", text = whole(stats.attack), color = CHIP_COLORS.sword },
+        { symbol = "shield", text = whole(stats.defense), color = CHIP_COLORS.shield },
+        { symbol = "boot", text = whole(stats.move_speed * 100) .. "%", color = CHIP_COLORS.boot },
+    }
 end
 
 function HeroText.place_line(item)
@@ -108,28 +111,12 @@ end
 
 function HeroText.tooltip(workshop)
     local stats = HeroStats.compute(workshop)
-    local lines = {                                          -- 영역(3번째 값): 스탯 · 장비 · 스킬 · 밤 레인 (ui/TooltipBox 구분선)
-        { I18n.t("hero.tooltip.vital", { hp = number(stats.max_hp), attack = number(stats.attack), defense = number(stats.defense) }),
-            nil, "stats" },
-        { I18n.t("hero.tooltip.offense", {
-            crit = percent(stats.crit), mult = number(stats.crit_mult), speed = percent(stats.move_speed),
-            roll = string.format("%.2f", stats.roll_cooldown),
-        }), nil, "stats" },
-    }
-    if stats.resist > 0 or stats.cooldown > 0 then
-        lines[#lines + 1] = { I18n.t("hero.tooltip.utility", { resist = percent(stats.resist), cooldown = percent(stats.cooldown) }), nil, "stats" }
-    end
+    local lines = { { chips = HeroText.stat_chips(stats), section = "stats" } }      -- 스탯 칩 · 장비 (ui/TooltipBox 구분선)
     for _, entry in ipairs(stats.gear) do
         local line = gear_line(entry)
         line[3] = "gear"
         lines[#lines + 1] = line
     end
-    lines[#lines + 1] = { HeroText.skill("Q", stats.skills.q), SKILL_COLOR.q, "skills" }
-    lines[#lines + 1] = { HeroText.skill("E", stats.skills.e), SKILL_COLOR.e, "skills" }
-    lines[#lines + 1] = { HeroText.skill("R", stats.skills.r), SKILL_COLOR.r, "skills" }
-    lines[#lines + 1] = { I18n.t("hero.tooltip.lane", {
-        interval = string.format("%.2f", stats.strike_interval), guard = percent(stats.guard), counter = number(stats.counter),
-    }), C.gold, "hint" }
     return workshop:personalize(I18n.t("hero.tooltip.title")), lines
 end
 

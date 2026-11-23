@@ -75,9 +75,9 @@ local function check_unlock()
     broker:destroy()
 end
 
--- 손님 유물 하나를 작업대에 (무료 손님)
+-- 손님 유물 하나를 작업대에 (호출 — 비용은 검사용 골드로)
 local function next_customer(w)
-    w.customers_left = 3
+    w.gold, w.summons_today = math.max(w.gold, 1000), 0
     for index = 1, w.inventory:size("storage") do       -- 산 유물은 치운다 (보관함이 차면 작업대에 남는다)
         local kept = w.inventory:get("storage", index)
         if kept ~= nil then
@@ -88,7 +88,7 @@ local function next_customer(w)
     if bench ~= nil and bench.owned then
         w.inventory:remove(bench)
     end
-    check(w.appraisal:new_customer(), "a customer should arrive")
+    check(w.appraisal:summon_customer(), "a customer should arrive")
     return w.appraisal:bench_item()
 end
 

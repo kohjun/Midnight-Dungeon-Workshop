@@ -5,8 +5,8 @@
 --   ② 마력 도선(ui/ConduitView): 가로 20 + 세로 20 토막 · 낮에는 꺼짐 · 밤이 시작되면 정중앙에서 바깥으로 점등 ·
 --      상태 sealed / idle / live / link · 켜진 도선의 황금빛 픽셀 · 과부하면 붉은 주황 (--shots: smoke_conduits_day.png)
 --   ③ 중앙 코어 (3,3): 모서리 표식 픽셀 · 빈 칸 안내 상자 · 유물 툴팁 끝 줄 · 진열장 머리 호버 문구
---   ④ 레인의 주인공(ui/LaneHero): 방벽선 앞 배치 · 동조 유물(중앙 → 최고 강화 → 없음)과 오라 색 · combat:fired → 섬광 + 쿨타임마다
---      동조 투사 · combat:hero_strike(주인공의 실제 타격) → 근접 내려찍기 · combat:wall_hit → 방어 + 룬 방패(방어 중에는 투사 안 함,
+--   ④ 레인의 주인공(ui/LaneHero): 방벽선 앞 배치 · 동조 유물(중앙 → 최고 강화 → 없음)과 오라 색 · combat:fired 에는 반응 없음(근접만)
+--      · combat:hero_strike(주인공의 실제 타격) → 근접 내려찍기 · combat:wall_hit → 방어 + 룬 방패(방어 중에는 투사 안 함,
 --      반격은 방어 포즈 그대로) ·
 --      밤이 시작되면 초기화 · 원화 3포즈가 같은 배율 · 원화 없이도 실루엣으로 그려짐
 --      (--shots: smoke_hero_idle.png · smoke_hero_attack.png · smoke_hero_block.png)
@@ -166,17 +166,11 @@ local function check_night(w, ui, shots, segment_of)
     local hot_r, hot_g = kit().grid_only(w, ui, 2.0):getPixel(px, py)
     check(hot_r > 0.7 and hot_g < calm_g - 0.05, string.format("overclock turns the conduits red-orange (g %.2f -> %.2f)", calm_g, hot_g))
     w.combat:set_overclock(false)
-    -- 동조 투사
+    -- 진열장 발사에 주인공은 반응하지 않는다 (근접만)
     local sword = w.inventory:get("grid", 12)
     local fired = { item = sword, x = 100, y = 300, tx = 900, ty = 460, color = { 1, 0.5, 0.2 }, combat = w.combat }
     EventBus.emit("combat:fired", fired)
-    check(hero.pose == "attack" and hero.action == "cast" and #hero.waves == 1 and hero.flash == 1, "a relic shot makes the hero cast")
-    EventBus.emit("combat:fired", fired)
-    check(#hero.waves == 1, "casts wait for the cooldown")
-    hero:update(ANIM.cast.cooldown_max + 0.01)
-    check(hero.pose == "idle", "the cast pose ends")
-    EventBus.emit("combat:fired", fired)
-    check(#hero.waves == 2, "the next cast fires after 0.25~0.35 s")
+    check(hero.pose == "idle" and #hero.waves == 0 and hero.flash == 0, "a relic shot does not make the hero cast (melee only)")
     -- 근접 내려찍기
     hero:update(1)
     local near = Monster("goblin", wall_x + 96, 520, 1, 0, 1, LAYOUT.night.field_scale)
@@ -202,7 +196,7 @@ local function check_night(w, ui, shots, segment_of)
     check(hero.pose == "block" and #hero.shields == 1, "a wall hit raises the block pose and a rune shield")
     local waves = #hero.waves
     EventBus.emit("combat:fired", fired)
-    check(#hero.waves == waves and hero.flash == 1, "no cast while blocking (only the flash)")
+    check(#hero.waves == waves and hero.flash == 0, "no cast while blocking")
     local smashes = #hero.smashes
     strike(near, true)
     check(hero.pose == "block" and #hero.smashes == smashes + 1, "a counter strike keeps the block pose and adds a smash arc")
@@ -280,7 +274,7 @@ function SmokeLaneHero.run(log, shots, missing_assets)
     w:destroy()
     check_art(shots, missing_assets)
     log("lane hero ok (intro 7 scenes / 14 beats + circuit scene, 40 mana conduits: dark by day, ignite from the centre at night, "
-        .. "sealed/idle/live/link, overclock red; centre core mark + tooltip; hero: attune color, cast on shots with cooldown, "
+        .. "sealed/idle/live/link, overclock red; centre core mark + tooltip; hero: attune color, no cast on showcase shots (melee only), "
         .. "melee smash near the wall, block + rune shield, reset, silhouettes without art)")
 end
 

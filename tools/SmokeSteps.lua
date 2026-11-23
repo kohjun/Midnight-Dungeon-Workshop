@@ -153,7 +153,7 @@ function SmokeSteps.new(ctx)
         end)
     end
 
-    -- 새 아침: 길드 창이 스스로 열렸으면(고를 의뢰 · 받을 보상 — ui/MorningGuild) ESC 로 닫는다. 몇 프레임 안에 안 열리면 그냥 지나간다
+    -- 새 아침: 길드 창이 스스로 열렸으면(ui/MorningGuild) ESC 로 닫는다 — 갱신일 창(잠김)은 첫 카드를 수락한 뒤. 안 열리면 지나간다
     function S.dismiss_guild()
         local waited = 0
         return step("close the auto-opened guild window (if any)", function()
@@ -163,6 +163,11 @@ function SmokeSteps.new(ctx)
             local state = StateManager.current()
             local menu = state.get_menu and state:get_menu()
             if menu ~= nil and menu.kind == "guild" then
+                if menu.locked ~= nil and menu:locked() then
+                    local r = menu:tab_view():accept_rect(1)
+                    press_at(r.x + r.w / 2, r.y + r.h / 2)
+                    return false
+                end
                 love.event.push("keypressed", "escape", "escape", false)
                 love.event.push("keyreleased", "escape", "escape")
                 return true

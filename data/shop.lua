@@ -8,8 +8,8 @@ return {
     order = { "uv_pack", "water_barrel", "repair_kit", "tempering_stone", "appraisal_scroll", "rare_relic" },
     day_offers = { "water_barrel", "uv_pack", "repair_kit", "tempering_stone" },
     offers = {
-        uv_pack = { price = 45, kind = "supply", supply = "uv", amount = 60 },
-        water_barrel = { price = 45, kind = "supply", supply = "water", amount = 60 },
+        uv_pack = { price = 35, kind = "supply", supply = "uv", amount = 70 },
+        water_barrel = { price = 35, kind = "supply", supply = "water", amount = 70 },
         repair_kit = { price = 60, kind = "repair", amount = 30 },
         tempering_stone = { price = 60, kind = "stone", amount = 1, daily_limit = 1 },
         appraisal_scroll = { price = 80, kind = "scroll", amount = 1 },

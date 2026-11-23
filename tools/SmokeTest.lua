@@ -207,6 +207,8 @@ function SmokeTest.install_if_requested(raw_args)
         require("tools.SmokeText").run(log, _context.shots)
         require("tools.SmokeSim").run(_context.shots, log)
         require("tools.SmokeEconomy").run(log)
+        require("tools.SmokeSummons").run(log)                                                -- 유료 점증 손님 호출 · 상한 · 아침 초기화
+        require("tools.SmokeUpgradeTree").run(log)                                            -- 개조 설계도 19노드 · 57단계 · 새 효과
         require("tools.SmokeContracts").run(log, _context.shots)
         require("tools.SmokeGuild").run(log, _context.shots)
         require("tools.SmokeQuests").run(log)

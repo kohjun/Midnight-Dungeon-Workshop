@@ -1,10 +1,13 @@
 -- ui/GuildModalView.lua
 -- 그레이븐 던전 관리 길드 창 (ui/RunOverlays 의 menu — 열려 있는 동안 게임 정지, 좌표 LAYOUT.guild).
 --   왼쪽 카운터(약 33%): 접수원 엘리나 + 이름표 + 말풍선 (ui/GuildClerkView)
---   오른쪽 업무 구역: 큰 탭 3개 [길드 의뢰] [길드 상점] [공방 개조] (의뢰 탭에는 할 일 수 배지) → 보유 골드 · 연마석 · "N일 / M일" ·
---   다음 결계 유지비 줄 → 탭 내용 (ui/GuildQuestTab · GuildShopTab · GuildUpgradeTab)
---   상단 [길드] = 의뢰 탭 · [의뢰] = 의뢰 탭 · [공방 개조] = 개조 탭으로 열고, 밤이 끝나 아침이 오면 RunState 가 고를 의뢰 · 받을 보상이
---   있을 때 의뢰 탭으로 스스로 연다. ESC · 오른쪽 위 [X] 한 번으로 닫는다. 탭을 바꾸면 엘리나가 그 탭 안내 대사.
+--   오른쪽 업무 구역: 큰 탭 2개 [길드 의뢰] [길드 상점] (의뢰 탭에는 고를 의뢰가 있으면 배지 1) → 탭 내용
+--   (ui/GuildQuestTab — 맨 위 DAY 갱신 패널 + 카드 3장 · ui/GuildShopTab — 보유 골드 · 연마석 · 날짜 · 유지비 줄 + 진열 선반)
+--   상단 [길드]가 의뢰 탭으로 열고, 밤이 끝나 아침이 오면 RunState 가 고를 의뢰 · 받을 보상이 있을 때 의뢰 탭으로 스스로 연다
+--   ([의뢰] = 수락한 의뢰 핀 게시판 ui/AcceptedQuestBoardView · [공방 개조] = 설계도 창 ui/UpgradeTreeModal 은 길드를 거치지 않는다).
+--   ESC · 오른쪽 위 [닫기] 한 번으로 닫는다 — 단 갱신일 아침에 스스로 열린 창(opts.must_pick)은 새 후보 셋 중 하나를 수락할 때까지
+--   닫히지 않는다 ([닫기]는 어둡게 · ESC 는 엘리나의 재촉 대사, 고를 수 없게 되면(가득 · 후보 없음) 풀린다).
+--   엘리나는 클릭에만 반응한다 — 탭을 누르면 그 탭 안내 대사.
 --   좌표(스모크 테스트): GuildModalView.tab_rect(i) · close_rect(), view:tab_view() (지금 탭 객체), view.clerk
 
 local Class = require("lib.classic")
@@ -20,13 +23,12 @@ local CalendarText = require("ui.CalendarText")
 local GuildClerkView = require("ui.GuildClerkView")
 local GuildQuestTab = require("ui.GuildQuestTab")
 local GuildShopTab = require("ui.GuildShopTab")
-local GuildUpgradeTab = require("ui.GuildUpgradeTab")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
 local GuildModalView = Class:extend()
 
-GuildModalView.TABS = { "quests", "shop", "upgrades" }
+GuildModalView.TABS = { "quests", "shop" }
 local LG = love.graphics
 local L = LAYOUT.guild
 local C = UI.color
@@ -43,13 +45,14 @@ function GuildModalView.close_rect()
     return L.close
 end
 
-function GuildModalView.open(workshop, tab)
-    return GuildModalView(workshop, tab)
+function GuildModalView.open(workshop, tab, opts)
+    return GuildModalView(workshop, tab, opts)
 end
 
-function GuildModalView:new(workshop, tab)
+function GuildModalView:new(workshop, tab, opts)
     self._workshop = workshop
     self.closed, self.kind = false, "guild"
+    self.must_pick = opts ~= nil and opts.must_pick == true
     self._time, self._pointer = 0, { x = 0, y = 0 }
     self._anim = { scale = 0.95, alpha = 0 }
     self._tweens = Tween.Group()
@@ -57,12 +60,20 @@ function GuildModalView:new(workshop, tab)
     self.clerk = GuildClerkView(workshop)
     self._views = {
         quests = GuildQuestTab(workshop, self.clerk), shop = GuildShopTab(workshop, self.clerk),
-        upgrades = GuildUpgradeTab(workshop, self.clerk),
     }
-    self.tab = tab or "quests"
+    self.tab = self._views[tab] ~= nil and tab or "quests"
     self._close = Button(GuildModalView.close_rect(), function() return I18n.t("guild_ui.close") end, {
         key_hint = "Esc", on_click = function() self.closed = true end,
+        enabled = function() return not self:locked() end,
+        disabled_message = function()
+            self.clerk:say("pick_required")
+            return I18n.t("guild_ui.must_pick")
+        end,
     })
+    if self.must_pick then
+        self.clerk:say("greet_pick")
+    end
+    self._views.quests.locked = self:locked()
 end
 
 function GuildModalView:tab_view()
@@ -82,6 +93,7 @@ function GuildModalView:update(dt, pointer_x, pointer_y)
     self._tweens:update(dt)
     self.clerk:update(dt)
     self._close:update(dt, pointer_x, pointer_y)
+    self._views.quests.locked = self:locked()
     self:tab_view():update(dt, pointer_x, pointer_y)
 end
 
@@ -102,18 +114,27 @@ function GuildModalView:mousepressed(x, y)
     return true
 end
 
+-- 갱신일 아침 창: 아직 고를 수 있는 새 후보가 남아 있으면 닫을 수 없다
+function GuildModalView:locked()
+    return self.must_pick and self._workshop.quests:selectable_count() > 0
+end
+
 function GuildModalView:keypressed(key)
     if Input.is_action(key, "back") then
+        if self:locked() then
+            self._close:press()           -- 어두운 [닫기]: 엘리나의 재촉 + 사유 토스트
+            return
+        end
         self.closed = true
     end
 end
 
 function GuildModalView:can_cancel()
-    return true
+    return not self:locked()
 end
 
 function GuildModalView:_tabs()
-    local badge = self._workshop.quests:pending_total()
+    local badge = self._workshop.quests:selectable_count() > 0 and 1 or 0
     for i, tab in ipairs(GuildModalView.TABS) do
         local r, active = GuildModalView.tab_rect(i), tab == self.tab
         local p = self._pointer
@@ -126,7 +147,7 @@ function GuildModalView:_tabs()
         local label = I18n.t("guild_ui.tabs." .. tab)
         Draw.label_text(label, r.x, r.y + (r.h - Draw.font("button"):getHeight()) / 2, r.w, "center",
             Draw.fit_size(label, r.w - 20, { "button", SIZE.small }), active and GOLD or C.text)
-        if tab == "quests" and badge > 0 then                  -- 할 일 수 배지 (고를 의뢰 · 받을 보상 · 암시장 제안)
+        if tab == "quests" and badge > 0 then                  -- 고를 의뢰가 있으면 배지 (보상 수령은 [의뢰] 핀 게시판)
             Draw.set_color(C.danger)
             LG.circle("fill", r.x + r.w - 14, r.y + 12, 10, 20)
             Draw.text(tostring(badge), r.x + r.w - 24, r.y + 3, 20, "center", "label", { 1, 1, 1 })
@@ -158,8 +179,10 @@ function GuildModalView:draw()
     Lettering.draw(I18n.t("guild_ui.title"), L.x, L.title_y, L.w, "center", "title", "gold")
     self.clerk:draw(L.counter)
     self:_tabs()
-    self:_header()
-    self:tab_view():draw()
+    if self.tab == "shop" then                -- 의뢰 탭은 골드 · 일수 · 유지비 대신 DAY 갱신 패널
+        self:_header()
+    end
+    self:tab_view():draw()                    -- 갱신일 아침 잠금 안내는 의뢰 탭 갱신 패널이 붉게 맥동한다
     self._close:draw()
     LG.pop()
 end

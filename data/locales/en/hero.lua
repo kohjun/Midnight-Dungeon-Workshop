@@ -48,7 +48,7 @@ return {
             crack = "Crack — value -40%, wears 1.6x faster",
         },
         tooltip = {
-            title = "{address} · resonance gauntlet & hammer",
+            title = "You · resonance gauntlet & hammer",
             vital = "HP {hp} · Attack {attack} · Defense {defense}",
             offense = "Crit {crit}% (x{mult}) · Move speed {speed}% · Roll {roll}s",
             utility = "Curse & status resist {resist}% · Skill cooldown -{cooldown}%",

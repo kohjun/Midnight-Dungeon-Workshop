@@ -133,7 +133,7 @@ function SmokeMenuScenario.build(S, ctx)
         S.press("escape"), S.wait(5), S.check("ESC resumes the game", function() return menu() == nil end),
 
         -- 영어 HUD · 밤 배속 · 일시 정지
-        S.button("new_customer"), S.expect_event("appraisal:customer_arrived"), S.wait_seconds(0.9), S.shot("hud_en"),
+        S.button("summon"), S.expect_event("appraisal:customer_arrived"), S.wait_seconds(0.9), S.shot("hud_en"),
         S.call("stock a weapon for the night", function()
             local item = require("entities.Item")("lightning_orb", { grade = "rare" })
             item.owned = true

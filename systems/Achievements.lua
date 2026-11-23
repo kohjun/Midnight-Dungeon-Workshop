@@ -25,9 +25,6 @@ function Achievements:new(workshop)
     on("forge:succeeded", function(p)
         self:_check("forge_level", function(spec) return (p.level or 0) >= spec.level end)
     end)
-    on("blackmarket:blood_moon_cleared", function()
-        self:_check("blood_moon_survived")
-    end)
     on("economy:gold_changed", function(p)
         local gold = p.gold or 0
         self:_check("gold_held", function(spec) return gold >= spec.gold end)
@@ -89,6 +86,7 @@ function Achievements:_boss_killed(monster)
         stats.final_boss_share = math.max(stats.final_boss_share or 0, total > 0 and cursed / total or 0)
     end
     self:_check("boss_killed", function(spec) return spec.boss == monster.type_id end)
+    self:_check("boss_untouched", function() return (workshop.night_damage or 0) <= 0 end)      -- 그 밤 방벽 무피해
     self:_check("boss_killed_cursed", function(spec) return cursed >= spec.cursed end)
 end
 

@@ -11,7 +11,7 @@ local ENEMIES = require("data.enemies")
 
 local Monster = Class:extend()
 
--- hp_scale: 일차별 HP 배율, phase: 걷기 애니메이션 위상, speed_mult: 핏빛 달 등 속도 배율,
+-- hp_scale: 일차별 HP 배율, phase: 걷기 애니메이션 위상, speed_mult: 속도 배율,
 -- field_scale: 전투 필드 배율 (밤 레인이 넓어진 만큼 크기·속도를 키운다, 생략하면 1)
 function Monster:new(type_id, x, y, hp_scale, phase, speed_mult, field_scale)
     local spec = ENEMIES.monsters[type_id]

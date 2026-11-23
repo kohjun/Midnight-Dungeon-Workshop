@@ -53,7 +53,7 @@ function Combat:new(workshop)
     self.roles = MidRoles(workshop, self)       -- 중간급 역할: 포격술사 충전 · 균열탄
 end
 
--- modifiers: 핏빛 달·계절 { hp_mult, speed_mult, defense, blood_moon } (없으면 nil)
+-- modifiers: 계절 · 포탈 간섭 { hp_mult, defense, interference } (없으면 nil)
 function Combat:start(day, modifiers)
     self.active = true
     self.modifiers = modifiers

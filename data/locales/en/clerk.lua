@@ -33,8 +33,18 @@ return {
             "You're going into the portal tonight…? Promise me you'll come back.",
             "Expedition day. Check your gear's durability first — please.",
         },
+        greet_pick = {
+            "New requests are in! Please pick one of the three.",
+            "It's refresh day, {address}. You need to take one request.",
+            "Guild rules: one request must be taken today. Take your time!",
+        },
+        pick_required = {
+            "Not yet! Pick a request and I'll open the door.",
+            "Just choose one card and you're free to go.",
+            "No leaving empty-handed on refresh day. One request, please!",
+        },
         tab_quests = {
-            "Today's requests. You can take only one a day, so choose carefully.",
+            "This batch of requests changes every 3 days, and you can take only one, so choose carefully.",
             "When you finish a request, collect your reward right here.",
             "Miss a deadline and there's a fine. Pick one you can handle.",
         },
@@ -43,33 +53,26 @@ return {
             "Grab UV batteries and purifying water before you run dry.",
             "Only one tempering stone is released per day. Use it well.",
         },
-        tab_upgrades = {
-            "Workshop blueprints. Open one branch at a time and new paths will appear.",
-            "Finish the earlier upgrade and the next blueprint is revealed. Guild rules.",
-            "Which way to grow is your call, {address}. I'll be cheering!",
+        pick_uv_pack = {
+            "A concentrated UV battery pack. Keeps your lens lit for a long sweep.",
+            "Essential for catching forged seals. Shall I set one aside?",
         },
-        hover_quest = {
+        pick_water_barrel = {
+            "A barrel of blessed water, fresh from the temple well.",
+            "Grimy relics drink a lot of water. Keep plenty on hand.",
+        },
+        pick_repair_kit = {
+            "A wall repair kit. It fills the cracks in your ward stones.",
+            "Rough night? Shore up the wall with this first.",
+        },
+        pick_tempering_stone = {
+            "Only one tempering stone a day. You need it from +2 on.",
+            "Planning a big gamble at the forge? Then you need this whetstone.",
+        },
+        pick_quest = {
             "Read the conditions on this one carefully.",
             "Nice reward, right? Just keep to the deadline.",
             "I think this one suits you, {address}.",
-        },
-        hover_shop = {
-            "Looking for this? I'll fetch it right away.",
-            "Buy only what you need. The rest is just weight.",
-            "This one has been selling fast this week.",
-        },
-        hover_node = {
-            "This upgrade will be a big help to the workshop.",
-            "Quite a lot of work on this blueprint. Worth it, though.",
-            "Finish this and I'll show you the next blueprint.",
-        },
-        hover_locked = {
-            "That's still a secret. Finish the earlier upgrade first.",
-            "A sealed blueprint. Even the guild hands them out step by step.",
-        },
-        hover_claim = {
-            "All done! Your reward is right here.",
-            "Great work. Come and take it!",
         },
         thanks_buy = {
             "Thank you! Drop by anytime.",
@@ -89,12 +92,6 @@ return {
             "Flawless work. I'll count on you next time too.",
             "People like you are why Graven still stands.",
         },
-        thanks_upgrade = {
-            "Upgrade complete! The workshop feels sturdier already.",
-            "A new blueprint just opened. Want to take a look?",
-            "The engineers are thrilled. Thank you!",
-            "Your workshop is getting wonderful, {address}.",
-        },
         thanks_deliver = {
             "Goods checked. Very tidy!",
             "Delivered! Press collect reward.",
@@ -106,9 +103,9 @@ return {
             "No credit, I'm afraid — guild rules. Sorry.",
         },
         sorry_closed = {
-            "You already chose today's request. New ones arrive tomorrow morning.",
-            "Only one request a day. Don't overdo it!",
-            "The rest go to someone else tomorrow. A shame, but rules are rules.",
+            "You already picked this round's request. New ones arrive every 3 days.",
+            "Only one request per refresh. Don't overdo it!",
+            "The rest go to someone else. See you at the next refresh!",
         },
         sorry_full = {
             "You already have two requests in progress. Finish one first.",

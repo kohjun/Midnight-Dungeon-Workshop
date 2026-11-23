@@ -2,7 +2,7 @@
 -- 결계 유지비(상납금): 매달 말일(data/balance.lua 의 tribute.every 일마다) 밤이 끝난 새벽에 징수한다.
 -- 금액 = tribute.amounts[달] × 난이도 tribute_mult × 그 날 계절의 tribute_mult(겨울, systems/Calendar) − 할인 + 가산.
 -- 모자라면 징수하지 않고 false → DayCycle 이 즉시 파산 처리.
--- 할인: 핏빛 달(discount_next) · 길드 의뢰 보상(discount_ratio_next) / 가산: 의뢰 위약금 중 골드로 못 낸 몫(surcharge_next).
+-- 할인: 길드 의뢰 보상(discount_ratio_next → discount_next) / 가산: 의뢰 위약금 중 골드로 못 낸 몫(surcharge_next).
 
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
@@ -75,7 +75,7 @@ function Tribute:warning(day)
     return { due = due, amount = amount, days_left = due - day, shortfall = math.max(0, amount - self._workshop.gold) }
 end
 
--- 다음 상납 목표액 차감 (핏빛 달 보상). 차감한 징수일 반환
+-- 다음 상납 목표액 차감 (골드 액수). 차감한 징수일 반환
 function Tribute:discount_next(day, amount)
     local due = self:next_due(day)
     if due ~= nil then

@@ -1,9 +1,11 @@
 -- data/quests.lua
--- 던전 관리 길드 의뢰 (systems/GuildQuests · 길드 창 [길드 의뢰] 탭 ui/GuildQuestTab). first_day 부터 매일 아침 서로 다른 후보
--- daily_offers 개가 갱신되고, 낮에 그중 하나만 수락할 수 있다 (나머지는 그날 마감). 맡은 의뢰는 max_active 개까지.
---   고르지 않은 후보는 그날 밤이 시작되면 내려간다 (벌칙 없음). 달성하면 [보상 수령]으로 보상을 받는다.
---   수락한 의뢰는 deadline(게시일 + days - 1) 일차의 밤이 끝나는 새벽까지 달성해야 한다 — 못 하면 실패:
---     위약금 = 보상 골드 × penalty_ratio 를 즉시 차감, 골드가 모자라면 남은 몫은 다음 결계 유지비에 더해진다.
+-- 던전 관리 길드 의뢰 (systems/GuildQuests · 길드 창 [길드 의뢰] 탭 ui/GuildQuestTab). 1일차에는 의뢰가 없고, first_day(2일차)부터
+-- refresh_every 일마다(2 · 5 · 8 · 11 …일) 아침에 서로 다른 후보 offer_count 개가 갱신된다 — 그날 아침 길드 창이 스스로 열리고
+-- 셋 중 하나를 반드시 골라야 닫힌다 (ui/MorningGuild · GuildModalView 의 must_pick). 나머지 둘은 그 주기 마감.
+-- 맡은 의뢰(진행 중 + 보상 대기)는 max_active 개까지 — 한 주기에 하나씩이라 넉넉해서 지난 주기의 의뢰가 진행 중이어도 계속 받는다.
+--   달성하면 [보상 수령]으로 보상을 받는다. 수락한 의뢰는 deadline(수락한 날 + days - 1, 보스 토벌은 그 보스 밤) 일차의 밤이
+--   끝나는 새벽까지 달성해야 한다 — 못 하면 실패: 위약금 = 보상 골드 × penalty_ratio 를 즉시 내고(모자란 몫은 다음 결계 유지비에
+--   가산) 목록에서 사라진다.
 -- 4분야 (category): forge = 단조 유물 납품 · appraisal = 감정 적발 · combat = 과부하 시험·보스 토벌 · purify = 정화 납품
 --   kind  : "deliver_forged"(강화 levels · 등급 grades 이상 유물 [납품]) | "expose"(위조 인장·숨은 저주 적발 targets 번)
 --           | "overclock"(하룻밤 과부하 targets 초 유지 + 생존) | "boss"(within 일 안의 월 중순·월말 보스 처치)
@@ -14,11 +16,12 @@
 
 return {
     first_day = 2,
-    daily_offers = 3,           -- 매일 아침 후보 수 (서로 다른 의뢰) — 그중 하루 하나만 수락
-    max_active = 2,             -- 동시에 맡을 수 있는 의뢰 (진행 중 + 보상 대기)
+    refresh_every = 3,          -- 후보 갱신 주기(일): 2 · 5 · 8 · 11 …일 아침 (1일차에는 의뢰가 없다)
+    offer_count = 3,            -- 갱신 때 후보 수 (서로 다른 의뢰) — 그 주기에 하나만 수락
+    max_active = 3,             -- 동시에 맡을 수 있는 의뢰 (진행 중 + 보상 대기)
     discount_cap = 0.12,        -- 의뢰 보상의 결계 유지비 할인은 한 번의 징수에 합쳐서 이 비율까지만
     reward_growth = 0.15,
-    penalty_ratio = 0.5,
+    penalty_ratio = 0.5,        -- 기한 초과 위약금 = 보상 골드 × 이 비율
     order = { "forge_delivery", "expose_fraud", "overclock_trial", "boss_hunt", "purify_delivery" },
     category_order = { "forge", "appraisal", "combat", "purify" },
 

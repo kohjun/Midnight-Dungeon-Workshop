@@ -11,8 +11,9 @@ local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
 local CalendarText = require("ui.CalendarText")
 local TooltipBox = require("ui.TooltipBox")
+local Drops = require("systems.Drops")
 local BALANCE = require("data.balance")
-local TRACE = require("data.master_trace")
+local SHOP = require("data.shop")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -33,7 +34,6 @@ local function header(rect)
     return { x = rect.x, y = rect.y, w = rect.w, h = HEADER }
 end
 
-local PURSE = HUD.purse
 local HERO_NIGHT = (function()                      -- 밤 레인의 주인공 스프라이트 둘레
     local x, ground_y, height = LaneHero.anchor()
     return { x = x - height * 0.36, y = ground_y - height - 4, w = height * 0.72, h = height + 8 }
@@ -41,13 +41,13 @@ end)()
 -- { id, rect, phase = nil(둘 다) | "day" | "night", trace = true('스승의 흔적' 런에서만) } — 앞에 있는 영역이 먼저
 local REGIONS = {
     { id = "badge", rect = HUD.badge }, { id = "ward", rect = HUD.ward }, { id = "tribute", rect = HUD.tribute },
-    { id = "gold", rect = { x = PURSE.x, y = PURSE.y, w = 92, h = PURSE.h } },
-    { id = "stones", rect = { x = PURSE.x + 92, y = PURSE.y, w = PURSE.w - 92, h = PURSE.h } },
+    { id = "gold", rect = HUD.gold }, { id = "stones", rect = HUD.stones },
     { id = "guild", rect = B.guild }, { id = "quests", rect = B.quests }, { id = "compendium", rect = B.compendium },
     { id = "upgrades", rect = B.upgrades }, { id = "settings", rect = B.settings },
     { id = "journal", rect = B.journal, phase = "day", trace = true },
     { id = "journal", rect = B.journal_night, phase = "night", trace = true },
     { id = "uv", rect = B.uv, phase = "day" }, { id = "brush", rect = B.brush, phase = "day" },
+    { id = "summon", rect = B.summon, phase = "day", when = function(w) return w.appraisal:bench_item() == nil end },
     { id = "furnace", rect = DAY.furnace_info, phase = "day" },
     { id = "hero", rect = DAY.hero_title, phase = "day" }, { id = "hero", rect = DAY.hero_stats, phase = "day" },
     { id = "hero", rect = HERO_NIGHT, phase = "night" },
@@ -61,28 +61,35 @@ local function percent(v)
     return math.floor(v * 100 + 0.5)
 end
 
+-- [손님 호출]: 다음 비용 · 호출마다 오르는 폭 · 상한 · 아침 초기화 (data/balance.lua 의 workshop.summon)
+local function summon_content(w)
+    local S = BALANCE.workshop.summon
+    return I18n.t("hover.summon.title", { cost = w.appraisal:summon_cost() }), { { I18n.t("hover.summon.body") },
+        { I18n.t("hover.summon.rule", { step = S.step_cost, max = S.max_cost, base = w.appraisal:summon_cost(0) }), C.gold },
+        { I18n.t("hover.summon.today", { count = w.summons_today }), nil, "hint" } }
+end
+
+-- UV 배터리 · 정화수 보충 경로: 기본은 [길드] 상점뿐 · 공방 개조(보급 창고 · 전리품 수습)가 연 아침 보충 · 처치 드랍 (실제 값)
+local function refill(w, kind, lines)
+    local offer = SHOP.offers[kind == "uv" and "uv_pack" or "water_barrel"]
+    lines[#lines + 1] = { I18n.t("hover.supply_shop", { price = offer.price, amount = offer.amount }), C.gold, "refill" }
+    local morning = w.supplies:morning_amount()
+    local chance, boss = Drops.supply_odds(w)
+    if morning <= 0 and chance <= 0 and boss <= 0 then
+        lines[#lines + 1] = { I18n.t("hover.supply_locked"), nil, "hint" }
+        return lines
+    end
+    lines[#lines + 1] = { I18n.t("hover.supply_upgrades", { morning = morning, chance = math.floor(chance * 100 + 0.5),
+        drop = BALANCE.supplies.drop_amount, boss = boss }), C.good, "refill" }
+    return lines
+end
+
 -- 툴팁 내용: 제목 + 본문 줄들 { 문구, 색 }
 local CONTENT = {
-    badge = function(w)
-        local night = w.phase == "night"
-        local line = night and I18n.t("hover.badge.night", { seconds = math.ceil(w.combat:time_left()) })
-            or I18n.t("hover.badge.day", { count = w.customers_left })
-        local lines = { { line }, { I18n.t("hover.badge.contract", { date = CalendarText.date(w.day), day = w.day, max = w.max_days }),
-            C.accent } }
-        local season = w:season()
-        if season ~= nil then
-            lines[3] = { I18n.t("hover.badge.season", { season = CalendarText.season_name(season),
-                effect = CalendarText.season_effect(w.rules, w.day) }), C.link_boost }
-        end
-        local level = w:interference()
-        if level ~= nil then                -- '스승의 흔적': 포탈 간섭 단계 + 지금 효과 (실제 수정자 값)
-            local mods = w:season_mods()
-            lines[#lines + 1] = { I18n.t("trace.interference.level", { level = level }), TRACE.interference.color }
-            lines[#lines + 1] = { I18n.t("trace.interference.hover_body", { max = TRACE.interference.months,
-                hp = CalendarText.percent(mods.monster_hp_mult - 1), def = CalendarText.percent(mods.monster_defense),
-                heat = CalendarText.percent(mods.overheat_add), honest = CalendarText.percent(1 - mods.honest_mult) }) }
-        end
-        return I18n.t("hover.badge.title"), lines
+    badge = function(w)                -- 달력 칩: 일수 / 총 일수 · 낮/밤 (계절 · 간섭 · 호출비 · 타이머는 칩에도 툴팁에도 없다)
+        local line = I18n.t(w.phase == "night" and "hover.badge.night" or "hover.badge.day")
+        return I18n.t("hover.badge.title", { day = w.day, max = w.max_days }), { { line },
+            { I18n.t("hover.badge.contract", { day = w.day, max = w.max_days }), C.accent } }
     end,
     ward = function(w)
         return I18n.t("hover.ward.title", { hp = math.ceil(w.hp), max = w.max_hp }), { { I18n.t("hover.ward.body") } }
@@ -104,28 +111,37 @@ local CONTENT = {
     gold = function(w)
         return I18n.t("hover.gold.title", { gold = w.gold }), { { I18n.t("hover.gold.body") } }
     end,
-    stones = function(w)
-        return I18n.t("hover.stones.title", { count = w.tempering_stones }), { { I18n.t("hover.stones.body") } }
+    stones = function(w)                -- 쓰임 · 단계별 개수 · 얻는 곳 (줄마다 한 가지)
+        local lines = { { I18n.t("hover.stones.body") } }
+        for _, line in ipairs(I18n.list("hover.stones.costs")) do
+            lines[#lines + 1] = { line, C.gold }
+        end
+        lines[#lines + 1] = { I18n.t("hover.stones.sources_title"), C.accent, "sources" }
+        for _, line in ipairs(I18n.list("hover.stones.sources")) do
+            lines[#lines + 1] = { "· " .. line, nil, "sources" }
+        end
+        return I18n.t("hover.stones.title", { count = w.tempering_stones }), lines
     end,
     settings = function()
         return I18n.t("hover.settings.title"), { { I18n.t("hover.settings.body") }, { I18n.t("hover.settings.pause"), C.accent, "hint" } }
     end,
     uv = function(w)
         local rate = CalendarText.percent(w.appraisal:lens_drain_per_second() / 100)        -- 실제 소모량 (난이도·개조·영구 강화 반영)
-        return I18n.t("hover.uv.title"), { { I18n.t("hover.uv.body") }, { I18n.t("hover.uv.cost", { rate = rate,
-            value = math.floor(w.supplies.uv), low = BALANCE.supplies.low_warning }), C.uv } }
+        return I18n.t("hover.uv.title"), refill(w, "uv", { { I18n.t("hover.uv.body") }, { I18n.t("hover.uv.cost", { rate = rate,
+            value = math.floor(w.supplies.uv), low = BALANCE.supplies.low_warning }), C.uv } })
     end,
     brush = function(w)
-        return I18n.t("hover.brush.title"), { { I18n.t("hover.brush.body") },
+        return I18n.t("hover.brush.title"), refill(w, "water", { { I18n.t("hover.brush.body") },
             { I18n.t("hover.brush.cost", { cost = CalendarText.percent(w.appraisal:water_per_point() / 10),
                 full = CalendarText.percent(w.appraisal:water_per_point()), value = math.floor(w.supplies.water),
-                low = BALANCE.supplies.low_warning }), C.link_boost } }
+                low = BALANCE.supplies.low_warning }), C.link_boost } })
     end,
     furnace = function(w)
         local chances = w.forge:chances()
-        return I18n.t("hover.furnace.title"), { { I18n.t("hover.furnace.body", { c2 = percent(chances[2]), c5 = percent(chances[5]),
-            c8 = percent(chances[8]), c10 = percent(chances[10]) }) },
-            { I18n.t("hover.furnace.risk"), C.danger }, { I18n.t("hover.furnace.durability"), C.link_boost } }
+        return I18n.t("hover.furnace.title"), { { I18n.t("hover.furnace.body") },
+            { I18n.t("hover.furnace.odds", { c2 = percent(chances[2]), c5 = percent(chances[5]), c8 = percent(chances[8]),
+                c10 = percent(chances[10]) }), C.gold }, { I18n.t("hover.furnace.power"), C.gold },
+            { I18n.t("hover.furnace.risk"), C.danger, "rules" }, { I18n.t("hover.furnace.durability"), C.link_boost, "rules" } }
     end,
     journal = function(w)
         local status = w.master_trace:status()
@@ -141,9 +157,23 @@ local function static(id)
     end
 end
 
-for _, id in ipairs({ "guild", "quests", "compendium", "upgrades", "storage" }) do
-    CONTENT[id] = static(id)
+-- 메뉴 버튼: 한 가지씩 줄을 나눈 본문 + 조작 힌트 (로케일 hover.<id>.lines · hint)
+local function listed(id)
+    return function()
+        local lines = {}
+        for _, line in ipairs(I18n.list("hover." .. id .. ".lines")) do
+            lines[#lines + 1] = { line }
+        end
+        lines[#lines + 1] = { I18n.t("hover." .. id .. ".hint"), nil, "hint" }
+        return I18n.t("hover." .. id .. ".title"), lines
+    end
 end
+
+for _, id in ipairs({ "guild", "quests", "compendium", "upgrades" }) do
+    CONTENT[id] = listed(id)
+end
+CONTENT.storage = static("storage")
+CONTENT.summon = summon_content
 
 -- 포탈 원정 낮의 예고 띠: 상대 · 적용 규칙 · 주인공 스탯 · 봉인진 · 보상 (ui/PortalNotice)
 CONTENT.portal = function(w)
@@ -209,7 +239,7 @@ function HoverTooltip:draw()
     end
     local rows = { { text = title, color = C.gold, size = "button", section = "head" } }
     for _, line in ipairs(lines) do
-        rows[#rows + 1] = { text = line[1], color = line[2], section = line[3] }
+        rows[#rows + 1] = line.chips ~= nil and line or { text = line[1], color = line[2], section = line[3] }    -- 심볼 칩 줄은 그대로
     end
     TooltipBox.draw(TooltipBox.group(rows), self._x, self._y, WIDTH, PAD, "parchment")
 end

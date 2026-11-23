@@ -19,6 +19,9 @@ return {
         unlock_condition = "Unlock: {condition}",
         unlocked_by = "Unlocked by achievement '{name}'",
         endings_title = "Endings",
+        got = "Got",
+        not_got = "Not yet",
+        sealed_banner = "Complete the Nightmare contract to reveal it — two endings and the true-ending medal",
         ending_unknown = "???",
         ending_target = "This contract: {gold} G+ · wall {hp}%",
         ending_target_master = "This contract: {gold} G+ (+{level} relic discount) · wall {hp}%",
@@ -35,7 +38,7 @@ return {
     achievements = {
         unlocked_toast = "Achievement: {name} — special relic '{relic}' unlocked!",
         forge_master = { name = "Legendary Smith", condition = "Succeed at the forge gamble up to +{level} on one relic." },
-        blood_moon = { name = "Under the Blood Moon", condition = "Accept the black market's Blood Moon pact and survive that night." },
+        blood_moon = { name = "Flawless Full Moon", condition = "Slay a great boss (days 10, 20, 30…) without the wall taking damage that night (curse tolls excluded)." },
         cursed_quartet = { name = "Cursed Quartet", condition = "Defeat a great boss with {cursed} or more cursed relics on display." },
         tycoon = { name = "Graven's Big Spender", condition = "Hold {gold} G or more within one contract." },
         golem_slayer = { name = "Gatekeeper Dismantled", condition = "Defeat the great boss, the Gatekeeper Golem." },
@@ -67,7 +70,7 @@ return {
                 "Even after the ward upkeep, the vault overflowed.",
                 "The move never happened. Instead, you bought the land around the portal.",
                 "Every adventurer now passes through this workshop before the dungeon.",
-                "Not even the guild signs an appraisal without {address}'s approval.",
+                "Not even the guild signs an appraisal without your approval.",
             },
         },
         true_dawn = {
@@ -76,7 +79,7 @@ return {
             title = "Dawn of the Perfect Seal — The Master's Last Appraisal",
             lines = {
                 "As the four seals blazed silver-blue, the shade's hammer froze in midair.",
-                "\"Well appraised, {address}. That was a fake.\" — your master's voice rang through the workshop one last time.",
+                "\"Well appraised, my apprentice. That was a fake.\" — your master's voice rang through the workshop one last time.",
                 "The rift was stitched shut like a seam, leaving only rune-carved stones on the cliff.",
                 "Morning light found the signboard. No upkeep collector will ever knock again.",
                 "Your master's old loupe lies on the workbench. Today, too, it waits for the first customer.",
@@ -88,8 +91,8 @@ return {
             title = "The New Gatekeeper — Before a Gate That Would Not Close",
             lines = {
                 "The last night passed, but a dark seal array could not close the gate.",
-                "The rift breathed in and drew {address}'s shadow toward it.",
-                "As your master once did, {address} now holds the gate from the inside.",
+                "The rift breathed in and drew your shadow toward it.",
+                "As your master once did, you now hold the gate from the inside.",
                 "A new apprentice keeps the workshop, and customers' relics arrive with an unfamiliar silver seal.",
             },
         },
@@ -100,7 +103,7 @@ return {
             lines = {
                 "On the last night, the cursed relics wailed crimson as one.",
                 "Beyond the portal, the fallen lord's throne stood empty.",
-                "{address} walked into the rift, the showcase keys in hand.",
+                "You walked into the rift, the showcase keys in hand.",
                 "Now the Dungeon Guild comes to this workshop to pay its upkeep.",
             },
         },
