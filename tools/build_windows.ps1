@@ -4,8 +4,10 @@
 
 .DESCRIPTION
     1. Collects the runtime whitelist: main.lua, conf.lua and the folders core/ lib/ data/ entities/ systems/ states/ ui/
-       shaders/ assets/ - minus dev/test/temp files (tools/, raw art sheets assets/sheets/, loose web-prototype files in
-       the assets/ root, *.py, *.md except assets/LICENSE.md, saves, smoke screenshots, hidden placeholder files ...).
+       shaders/ assets/ - minus dev/test/temp files (tools/, the --tune panel ui/TunePanel*.lua, raw art sheets
+       assets/sheets/, loose web-prototype files in the assets/ root, *.py, *.md except assets/LICENSE.md, saves, smoke
+       screenshots, hidden placeholder files ...). Optional user folders ship when they hold files: assets/ui/ (9-slice
+       skin PNGs) and assets/sfx_custom/ (replacement sounds); data/tune_overrides.lua (human-tuned values) always ships.
     2. Validates the manifest: main.lua, conf.lua, data/version.lua, every require() target, state modules, shaders,
        fonts + OFL licence texts, and every asset path written in the Lua code that exists on disk.
        Prints "[BUILD] MANIFEST OK (<n> files, <size> MB)" or "[BUILD] MANIFEST FAIL: ..." (exit code 1).
@@ -57,7 +59,9 @@ $ExcludedExtensions = @(".py", ".pyc", ".md", ".love", ".zip", ".ps1", ".bak", "
 $ExcludedNames = @("save_run.lua", "save_meta.lua", "save_settings.lua", "progress.txt", "thumbs.db", "desktop.ini")
 $KeepFiles = @("assets/LICENSE.md")                                              # exceptions to the rules above
 $StoredExtensions = @(".png", ".jpg", ".jpeg", ".mp3", ".ogg", ".ogv")            # already compressed: store in the zip
-$RequiredFiles = @("main.lua", "conf.lua", "data/version.lua", "assets/LICENSE.md")
+$RequiredFiles = @("main.lua", "conf.lua", "data/version.lua", "data/tune_overrides.lua", "assets/LICENSE.md")
+# developer-only Lua files inside shipped code folders (the --tune panel - only tools/DevTune requires them)
+$DevOnlyPrefixes = @("ui/TunePanel")
 # require() targets that are not project files: LuaJIT / LOVE built-ins and the optional Steam binary module
 # (luasteam.dll next to the exe, found through package.cpath "!\?.dll" - loaded with pcall by systems/SteamBridge)
 $BuiltinModules = @("bit", "utf8", "ffi", "jit", "string.buffer", "table.new", "table.clear", "luasteam")
@@ -72,6 +76,9 @@ function Get-ExcludeReason([string]$rel) {
         if ($ExcludedSegments -contains $parts[$i]) { return "dev folder " + $parts[$i] + "/" }
     }
     if ($rel.ToLowerInvariant().StartsWith("assets/sheets/")) { return "raw art sheets assets/sheets/ (tools/extract_sprites.py input)" }
+    foreach ($prefix in $DevOnlyPrefixes) {
+        if ($rel.StartsWith($prefix)) { return "developer-only --tune panel (" + $prefix + "*)" }
+    }
     if ($KeepFiles -contains $rel) { return $null }
     if ($name.StartsWith(".")) { return "hidden / placeholder file (.gitkeep ...)" }
     if ($ExcludedNames -contains $nameLower) { return "save / OS file" }
@@ -247,7 +254,9 @@ foreach ($entry in $Manifest) {
                 # folder prefix ("assets/sprites/", "assets/voices"): something must ship from it if it has files on disk
                 $prefix = $rel.TrimEnd('/') + "/"
                 $diskDir = Join-Path $ProjectRoot $prefix.TrimEnd('/')
-                $onDisk = (Test-Path -LiteralPath $diskDir -PathType Container) -and (@(Get-ChildItem -LiteralPath $diskDir -Recurse -File).Count -gt 0)
+                # only files the whitelist would ship count (a README.md or .gitkeep in an empty user folder is fine)
+                $onDisk = (Test-Path -LiteralPath $diskDir -PathType Container) -and (@(Get-ChildItem -LiteralPath $diskDir -Recurse -File |
+                    Where-Object { $null -eq (Get-ExcludeReason (Get-RelativePath $_.FullName)) }).Count -gt 0)
                 $shipped = @($Manifest | Where-Object { $_.Rel.StartsWith($prefix) }).Count
                 if ($onDisk -and $shipped -eq 0) { $Problems.Add($where + ": folder " + $prefix + " has files but none are shipped") }
                 continue

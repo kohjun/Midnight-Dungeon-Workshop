@@ -162,7 +162,11 @@ function SmokeTest.install_if_requested(raw_args)
     if require("tools.BalanceSim").install_if_requested(raw_args) then   -- --balance-sim [runs]
         return true
     end
+    local tuning = require("tools.DevTune").install_if_requested(raw_args)    -- --tune (손맛 · 효과음 · UI 스킨 패널 — --portal 과 함께 가능)
     if require("tools.DevPortal").install_if_requested(raw_args) then    -- --portal [warden|master] (개발용 결투 바로 열기)
+        return true
+    end
+    if tuning then
         return true
     end
     if not has_flag(raw_args, FLAG) then
@@ -238,6 +242,8 @@ function SmokeTest.install_if_requested(raw_args)
         require("tools.SmokeSteam").run(log, _context.shots)                                 -- 도전과제 · 스팀 어댑터
         require("tools.SmokeBuild").run(log, _context.shots, _context.missing_assets)        -- 버전 · Windows 빌드 매니페스트
         require("tools.SmokeLocaleAudit").run(log, _context.shots)                           -- 영문 로케일 전수 감사 · 영문 화면
+        require("tools.SmokePolishTools").run(log, _context.shots, _context.missing_assets)   -- 9-슬라이스 스킨 · 효과음 지터 · 교체 소리
+        require("tools.SmokePolishPanel").run(log, _context.shots)                           -- --tune 패널 · 메모리 세이브 · 오버라이드
         require("tools.SmokeTransitions").run(log)
         require("tools.SmokeAnimation").run(log, _context.shots)
         require("tools.SmokeCursor").run(log, _context.shots)

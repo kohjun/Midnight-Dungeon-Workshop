@@ -143,6 +143,18 @@ function StateManager.set_top_layer(layer)
     _top = layer
 end
 
+-- 개발 도구 층 (tools/DevTune 의 --tune 패널 — 배포 게임에서는 늘 nil): { update(dt), draw(), input(callback, ...) }
+-- 모든 상태 · 화면 전환 위(커서 아래)에 논리 좌표로 그리고, 입력을 상태보다 먼저 받는다 — input 이 true 면 그 입력을 먹는다
+local _dev = nil
+
+function StateManager.set_dev_layer(layer)
+    _dev = layer
+end
+
+function StateManager.dev_layer()
+    return _dev
+end
+
 -- 화면 상태와 상관없이 매 프레임 도는 배경 서비스 { update(dt), quit() } (예: systems/SteamBridge 의 콜백 처리).
 -- 같은 표를 두 번 등록하지 않는다
 local _services = {}
@@ -173,6 +185,9 @@ function StateManager.update(dt)
     if _top ~= nil then
         _top.update(dt)
     end
+    if _dev ~= nil then
+        _dev.update(dt)
+    end
     for _, service in ipairs(_services) do
         service.update(dt)
     end
@@ -190,6 +205,9 @@ function StateManager.draw()
     if _overlay ~= nil then
         _overlay.pop_transform()
         _overlay.draw()
+    end
+    if _dev ~= nil then
+        _dev.draw()
     end
     Viewport.pop()
     if _top ~= nil then
@@ -214,6 +232,17 @@ function StateManager.dispatch(callback, ...)
             _top.input(callback, to_logical_args(callback, ...))
         else
             _top.input(callback, ...)
+        end
+    end
+    if _dev ~= nil and callback ~= "resize" then
+        local consumed
+        if POINTER_CALLBACKS[callback] then
+            consumed = _dev.input(callback, to_logical_args(callback, ...))
+        else
+            consumed = _dev.input(callback, ...)
+        end
+        if consumed then
+            return nil
         end
     end
     local entry = top_entry()

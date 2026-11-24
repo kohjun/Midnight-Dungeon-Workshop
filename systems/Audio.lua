@@ -1,19 +1,23 @@
 -- systems/Audio.lua
 -- 효과음·루프·배경음 재생. 목록과 이벤트 매핑은 data/audio.lua, 파일은 tools/generate_audio.py 가 만든 .wav.
 --   Audio.init()               : 한 번만 로드 + EventBus 구독 + 배경음 시작 (타이틀 진입 시 호출, 여러 번 불러도 안전)
---   Audio.play(name)           : 효과음 1회 — 재생할 때마다 0.92~1.08 범위의 무작위 피치 변조
+--   Audio.play(name)           : 효과음 1회 — 재생할 때마다 분류별 미세 지터(음높이 · 음량, systems/AudioJitter — core/RNG 와 분리)
+--   Audio.preview(name)        : --tune 효과음 탭 — 간격 제한 없이 지금 설정으로 한 번 (루프는 잠깐 맛보기)
+--   Audio.reload()             : 모든 소스를 다시 읽는다 (assets/sfx_custom 교체 파일 포함 — systems/AudioBank), 장면 음악은 이어진다
 --   Audio.set_loop(name, on)   : 누르고 있는 동안만 이어지는 루프 (UV 홀드 스캔 · 세척). 음량이 부드럽게 오르내린다
 --   Audio.set_scene(name)      : 장면 배경음·앰비언스 크로스페이드 (title · menu · day · night — data/audio.lua 의 scenes)
 --   Audio.set_intensity(0~2)   : 밤 보스 긴장감 1 = 대보스(boss_pitch · boss_gain) · 2 = 최종 보스(final_*) — 지금 값 Audio.intensity()
 --   Audio.update(dt)           : 루프 페이드 진행 (모든 화면 상태가 매 프레임 호출)
 -- 음량은 Settings 의 master / sfx / bgm / mute 를 따른다. 파일이 없거나 오디오 장치가 없으면 조용히 건너뛴다 (크래시 금지).
 
-local EventBus = require("core.EventBus")
-local RNG = require("core.RNG")
 local Settings = require("systems.Settings")
 local VoiceOver = require("systems.VoiceOver")
+local AudioBank = require("systems.AudioBank")
+local AudioJitter = require("systems.AudioJitter")
+local AudioEvents = require("systems.AudioEvents")
 local AUDIO = require("data.audio")
 local MAX_INTENSITY = 2     -- 보스 긴장감 단계: 0 평소 · 1 대보스(boss_*) · 2 최종 보스(final_*)
+local PREVIEW_TIME = 2.5    -- 루프 맛보기 길이(초)
 
 local Audio = {}
 
@@ -22,22 +26,11 @@ local _sfx = {}         -- name -> { spec, voices = { Source, ... }, last = 마�
 local _loops = {}       -- name -> { spec, source, target = 0|1, level = 0~1, tense = boss_* · final_* 가 있는 루프 }
 local _scene = nil
 local _intensity = 0
-local _stats = { loaded = 0, missing = {}, played = {} }
+local _stats = { loaded = 0, missing = {}, custom = {}, played = {} }
+local _previews = {}    -- { source, left } 루프 맛보기
 
 local function available()
     return love.audio ~= nil
-end
-
-local function new_source(spec, kind)
-    if not available() or love.filesystem.getInfo(spec.file) == nil then
-        return nil
-    end
-    local ok, source = pcall(love.audio.newSource, spec.file, kind)
-    if not ok then
-        print("[Audio] failed to load " .. spec.file .. ": " .. tostring(source))
-        return nil
-    end
-    return source
 end
 
 local function sfx_volume()
@@ -71,57 +64,15 @@ local function apply_volumes()
     end
 end
 
-local function sorted_keys(map)
-    local keys = {}
-    for key in pairs(map) do
-        keys[#keys + 1] = key
-    end
-    table.sort(keys)
-    return keys
-end
+local sorted_keys = AudioBank.sorted_keys
 
-local function note_load(name, loaded)
-    if loaded then
-        _stats.loaded = _stats.loaded + 1
-    else
-        _stats.missing[#_stats.missing + 1] = name
-    end
-end
-
-local function load_all()
-    for _, name in ipairs(sorted_keys(AUDIO.sfx)) do
-        local spec = AUDIO.sfx[name]
-        local source = new_source(spec, "static")
-        if source ~= nil then
-            _sfx[name] = { spec = spec, voices = { source }, last = -math.huge }
-        end
-        note_load(name, source ~= nil)
-    end
-    for _, name in ipairs(sorted_keys(AUDIO.loops)) do
-        local spec = AUDIO.loops[name]
-        local source = new_source(spec, spec.stream and "stream" or "static")
-        if source ~= nil then
-            source:setLooping(true)
-            local tense = (spec.boss_pitch or spec.boss_gain or spec.final_pitch or spec.final_gain) ~= nil
-            _loops[name] = { spec = spec, source = source, target = 0, level = 0, tense = tense }
-        end
-        note_load(name, source ~= nil)
-    end
-end
-
--- 재생 중이 아닌 보이스를 찾거나 (voices 한도 안에서) 복제한다
-local function free_voice(entry)
-    for _, voice in ipairs(entry.voices) do
-        if not voice:isPlaying() then
-            return voice
-        end
-    end
-    if #entry.voices < (entry.spec.voices or 1) then
-        local voice = entry.voices[1]:clone()
-        entry.voices[#entry.voices + 1] = voice
-        return voice
-    end
-    return nil
+local function start(name, entry, voice)
+    local pitch, volume = AudioJitter.roll(entry.spec)
+    voice:setPitch(pitch)
+    voice:setVolume(entry.spec.volume * volume * sfx_volume())
+    voice:play()
+    _stats.played[name] = (_stats.played[name] or 0) + 1
+    return true
 end
 
 function Audio.play(name)
@@ -134,16 +85,34 @@ function Audio.play(name)
     if now - entry.last < (entry.spec.min_interval or 0) then
         return false
     end
-    local voice = free_voice(entry)
+    local voice = AudioBank.free_voice(entry)
     if voice == nil then
         return false
     end
     entry.last = now
-    voice:setPitch(RNG.stream("audio"):float(AUDIO.pitch.min, AUDIO.pitch.max))
-    voice:setVolume(entry.spec.volume * sfx_volume())
-    voice:play()
-    _stats.played[name] = (_stats.played[name] or 0) + 1
-    return true
+    return start(name, entry, voice)
+end
+
+-- 효과음 = 간격 제한 없이 한 번 / 루프 = PREVIEW_TIME 초 맛보기 (장면 음악과 따로). 없는 소리면 false
+function Audio.preview(name)
+    local entry, loop = _sfx[name], _loops[name]
+    if entry ~= nil then
+        local voice = AudioBank.free_voice(entry) or entry.voices[1]
+        voice:stop()
+        entry.last = love.timer.getTime()
+        return start(name, entry, voice)
+    elseif loop ~= nil then
+        local ok, source = pcall(loop.source.clone, loop.source)
+        if not ok then
+            return false
+        end
+        source:setLooping(false)
+        source:setVolume(loop.spec.volume * loop_bus_volume(loop.spec))
+        source:play()
+        _previews[#_previews + 1] = { source = source, left = PREVIEW_TIME }
+        return true
+    end
+    return false
 end
 
 function Audio.set_loop(name, on)
@@ -208,6 +177,14 @@ function Audio.intensity() return _intensity end
 -- 루프 음량을 목표로 부드럽게 수렴시킨다. 0 에 닿으면 정지
 function Audio.update(dt)
     VoiceOver.update(dt)
+    for i = #_previews, 1, -1 do
+        local preview = _previews[i]
+        preview.left = preview.left - dt
+        if preview.left <= 0 then
+            preview.source:stop()
+            table.remove(_previews, i)
+        end
+    end
     for _, loop in pairs(_loops) do
         if loop.level ~= loop.target then
             local step = (loop.spec.fade or AUDIO.loop_fade) * dt
@@ -230,41 +207,13 @@ function Audio.update(dt)
     end
 end
 
-local function subscribe()
-    local function on(event, handler)
-        EventBus.subscribe(event, handler, { owner = Audio, priority = -150 })
-    end
-    for _, event in ipairs(sorted_keys(AUDIO.events)) do
-        local name = AUDIO.events[event]
-        on(event, function() Audio.play(name) end)
-    end
-    on("ui:button_pressed", function() Audio.play("ui_click") end)
-    on("combat:fired", function(payload)
-        Audio.play(payload.item.proto.projectile == "laser" and "shoot_laser" or "shoot_bullet")
-    end)
-    on("forge:started", function(p) Audio.play(p.overclock and "forge_heat" or "forge_charge") end)     -- +1 / +2 이상 가열
-    on("forge:succeeded", function(p)     -- 묵직한 타격 + 성공(+1) · 대성공(연마석) · 구간 돌파(+5 · +8 · +10) 차등
-        Audio.play("forge_strike")
-        Audio.play(p.breakthrough and "forge_breakthrough" or (p.overclock and "forge_overclock_ok" or "forge_success"))
-    end)
-    on("forge:failed", function(p)       -- 파괴 = 파쇄음 · 단계 유지·하락 = 둔탁한 쇳소리 · 모두 균열음
-        Audio.play(p.outcome == "destroyed" and (p.overclock and "forge_shatter" or "forge_fail") or "forge_dud")
-        Audio.play("forge_crack") end)
-    on("combat:overclock_changed", function(payload)
-        if payload.enabled then
-            Audio.play("overclock_on")
-        end
-    end)
-    on("settings:changed", apply_volumes)
-end
-
 function Audio.init()
     if _initialized then
         return
     end
     _initialized = true
-    load_all()
-    subscribe()
+    _sfx, _loops = AudioBank.load(_stats)
+    AudioEvents.install(Audio, apply_volumes)
     VoiceOver.install(Audio.play)               -- 손님 더빙 · 매입 뒤 발걸음
     apply_volumes()
     Audio.set_scene(AUDIO.default_scene)
@@ -273,6 +222,37 @@ end
 
 -- { loaded = n, missing = { 이름, ... }, played = { [이름] = 횟수 } } (스모크 테스트 검증용)
 function Audio.stats()
+    return _stats
+end
+
+-- 모든 소스를 다시 읽는다 (교체 파일 · 수정한 .wav 를 재시작 없이 듣기). 장면 루프는 같은 음량에서 이어진다. 반환: stats
+function Audio.reload()
+    if not _initialized then
+        Audio.init()
+        return _stats
+    end
+    local levels = {}
+    for name, loop in pairs(_loops) do
+        levels[name] = { target = loop.target, level = loop.level }
+    end
+    for _, preview in ipairs(_previews) do
+        preview.source:stop()
+    end
+    _previews = {}
+    AudioBank.release(_sfx, _loops)
+    _sfx, _loops = AudioBank.load(_stats)
+    for name, loop in pairs(_loops) do
+        local before = levels[name]
+        if before ~= nil then                       -- 막 켜진(음량 0 에서 오르는 중) 장면 루프도 그대로 이어 간다
+            loop.target, loop.level = before.target, before.level
+            if loop.level > 0 or loop.target > 0 then
+                loop.source:setVolume(loop_volume(loop))
+                loop.source:play()
+            end
+        end
+    end
+    apply_volumes()
+    print(string.format("[Audio] reloaded: %d sounds, %d custom, %d missing", _stats.loaded, #_stats.custom, #_stats.missing))
     return _stats
 end
 

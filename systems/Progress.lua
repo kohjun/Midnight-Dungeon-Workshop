@@ -97,9 +97,11 @@ local function save()
 end
 
 -- 테스트용: 디스크를 읽지도 쓰지도 않는다
-function Progress.use_memory_only()
+-- keep = true 면 지금 디스크 진행도를 한 번 읽어 메모리로 옮긴 뒤 다시는 쓰지 않는다 (--tune 개발 실행 — 실제 세이브는 그대로)
+function Progress.use_memory_only(keep)
+    local data = keep and load() or defaults()
     _persist = false
-    _data = defaults()
+    _data = data
 end
 
 function Progress.is_cleared(id)

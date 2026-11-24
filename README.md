@@ -66,6 +66,7 @@ lovec . --smoke-test --missing-assets   # 에셋 없는 상태 검증 (assets �
 lovec . --smoke-test --only SmokeForge  # 모듈 하나만
 lovec . --balance-sim 100               # 난이도별 밸런스 시뮬레이션 (예: ... 60 veteran)
 lovec . --smoke-test --only SmokeLocaleAudit,SmokeEndless,SmokeSteam   # 영문 로케일 감사 · 무한 모드 · 도전과제
+lovec . --smoke-test --only SmokePolishTools,SmokePolishPanel --shots  # 9-슬라이스 스킨 · 효과음 지터 · --tune 패널
 ```
 
 | 폴더 | 내용 |
@@ -89,6 +90,43 @@ python tools/generate_audio.py      # 효과음 · 배경음 합성
 python tools/generate_voices.py     # 모험가 더빙 (edge-tts, 네트워크 필요 — --procedural 이면 오프라인 합성)
 ```
 
+## 마감 도구 — 손맛 튜닝 · UI 스킨 · 효과음 교체
+
+손맛 · 시각 · 타이밍 값은 사람이 게임을 켠 채로 고릅니다 (AI 가 반복 조정하지 않습니다 — `CLAUDE.md` 의 마감 원칙).
+
+### `--tune` 튜닝 패널
+
+```
+love . --tune                      # 타이틀부터 평소처럼 플레이 + 튜닝 패널
+love . --portal master --tune      # 포탈 최종 결전 바로 열기와 함께 (warden = 30일차 정찰)
+```
+
+- `F9` 또는 오른쪽 위 `[TUNE]` 으로 반투명 패널을 켜고 끕니다. 패널 밖은 그대로 플레이됩니다.
+- **[손맛]** 용광로(모으기 · 가열 시간 · 흔들림 · 불꽃 수) · 밤 레인(주인공 이동 · 교전 반경 · 경직) · 포탈(주인공 이동 · 구르기 거리/시간/무적 · 저스트 가드 창 · 슬로모션 시간/배속 · 줌 · 공명 정지) 슬라이더. 그룹마다 `[테스트]` — 낮 공방에서 망치 타격, 밤 레인에서 고블린 3마리, 포탈 결투에서 저스트 가드 / 공명 필살기.
+- **[효과음]** 44개를 지터 분류별로 — 줄을 누르면 지금 설정으로 재생, 아래에서 볼륨 · 지터 배율. `[오디오 파일 다시 읽기]` 는 재시작 없이 교체 파일을 읽습니다.
+- **[UI]** 스킨 슬롯 10개의 인식 상태 · 여백 L/R/T/B 실시간 조절 · 미리보기 · `[스킨 다시 읽기]` · 이미지 스킨 ↔ 코드 폴백 토글.
+- `[현재 값 저장]` 은 기본값과 다른 항목만 `data/tune_overrides.lua` 에 씁니다(게임이 부팅 때 덮어쓰고, 배포 빌드에도 들어갑니다). `[초기화]` 는 모든 기본값으로.
+- 진행도 · 메타 · 이어하기 · 설정은 지금 값을 한 번 읽어 **메모리로만** 씁니다 — 실제 세이브 파일은 바뀌지 않습니다. 패널(`ui/TunePanel*.lua`)과 `tools/DevTune.lua` 는 배포 빌드에 들어가지 않습니다.
+
+### 9-슬라이스 UI 스킨 — `assets/ui/`
+
+아래 PNG 를 넣으면 게임 전체의 공용 패널 · 버튼 · 칸 · 바 · 툴팁이 그 그림으로 바뀌고, 없으면(또는 `--missing-assets`) 지금의 코드 그림 그대로입니다. 여백(원본 픽셀)은 `data/ui_skin.lua` · `--tune` 의 UI 탭에서 정합니다.
+
+| 파일 | 쓰는 곳 | 기본 여백 L/R/T/B |
+|---|---|---|
+| `panel_frame.png` | 패널 · 모달 · 결과 창 (`Frame.panel`) · 포탈 HUD 패널 | 24 / 24 / 24 / 24 |
+| `parchment_card.png` | 툴팁 상자 · 계약서 카드 | 18 / 18 / 18 / 18 |
+| `btn_normal.png` · `btn_hover.png` · `btn_pressed.png` · `btn_disabled.png` | 버튼 4상태 (없는 상태는 `btn_normal`) | 12 / 12 / 12 / 12 |
+| `slot_frame.png` | 진열장 · 장비창 · 거치대 칸 · 오목한 칸 · 포탈 스킬 칸 | 10 / 10 / 10 / 10 |
+| `bar_frame.png` · `bar_fill.png` | 진행 바 (보스 HP · 게이지) · 새벽 막대 — 가로 3-슬라이스 | 8 / 8 / 0 / 0 · 6 / 6 / 0 / 0 |
+| `divider.png` | 툴팁 영역 구분선 — 가로 3-슬라이스 | 12 / 12 / 0 / 0 |
+
+모서리는 원본 크기 그대로, 변은 한 방향으로, 가운데는 양쪽으로 늘어납니다. 고해상도(2배) 원본이면 `scale = 0.5`.
+
+### 효과음 교체 — `assets/sfx_custom/`
+
+`assets/sfx_custom/<소리 이름>.ogg` 또는 `.wav`(예: `forge_strike.ogg`)를 두면 기본 `assets/sfx/` 파일보다 먼저 읽습니다 (루프 · 배경음도 같은 이름 규칙). 소리 이름 · 볼륨 · 분류는 `data/audio.lua`. 재생마다 음높이 · 음량을 살짝 흔드는 지터는 분류별입니다 — 타격 · 망치 · 패링 · 동전 · UI 클릭 = 음높이 0.94~1.06 · 음량 0.93~1.00, 팡파르 · 종 · 목소리 · 루프 = 흔들지 않음 (게임 난수와 분리된 오디오 전용 난수).
+
 ## 스팀 배포용 Windows 실행 파일 빌드
 
 LÖVE 를 설치하지 않은 사용자도 실행할 수 있게, 게임 데이터(`.love`)를 LÖVE 런타임과 이어 붙인(fused) 실행 파일을 만듭니다.
@@ -108,8 +146,8 @@ powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1 -LovePath "D:\l
 ```
 
 - `-DryRun` 은 포함 목록과 검증만 합니다 — 마지막 줄 `[BUILD] MANIFEST OK (… files, … MB)`. 파일 하나하나를 보려면 `-ListFiles`.
-- **포함**: `main.lua` · `conf.lua` + `core/ lib/ data/ entities/ systems/ states/ ui/`(.lua) · `shaders/` · `assets/`.
-  **제외**: `tools/` · `assets/sheets/`(원화 시트 — 추출 도구 입력) · `assets/` 바로 아래의 웹 프로토타입 파일 · `*.py` · `*.md`(`assets/LICENSE.md` 만 남김) · 세이브 · 스모크 스크린샷 · `node_modules/ dist/ src/ scripts/ index.html package*.json vite.config.js`.
+- **포함**: `main.lua` · `conf.lua` + `core/ lib/ data/ entities/ systems/ states/ ui/`(.lua) · `shaders/` · `assets/` (파일이 있으면 `assets/ui/` 스킨 · `assets/sfx_custom/` 교체 소리도) · `data/tune_overrides.lua`(사람이 고른 튜닝 값 — 늘 포함).
+  **제외**: `tools/` · `ui/TunePanel*.lua`(개발용 `--tune` 패널) · `assets/sheets/`(원화 시트 — 추출 도구 입력) · `assets/` 바로 아래의 웹 프로토타입 파일 · `*.py` · `*.md`(`assets/LICENSE.md` 만 남김) · 세이브 · 스모크 스크린샷 · `node_modules/ dist/ src/ scripts/ index.html package*.json vite.config.js`.
 - **검증**: 모든 `require` 대상 · 상태 모듈 · 셰이더 · 글꼴 4종과 OFL 원문 · 코드에 적힌 에셋 경로가 빌드에 들어갔는지(zip 안은 대소문자를 가립니다). 실패하면 `[BUILD] MANIFEST FAIL: …` 과 종료 코드 1, 게임이 켜져 있어 실행 파일이 잠겨 있으면 아무것도 지우지 않고 멈춥니다.
 
 **결과물** (`dist/` 의 다른 파일 — 웹 빌드 — 은 건드리지 않습니다)
@@ -150,5 +188,7 @@ dist/
 **Midnight Dungeon Workshop** is a 2D roguelike made with LÖVE 11.5 (LuaJIT). By day you appraise relics brought by adventurers (UV lens, cleaning, a +1~+10 forge gamble); by night the weapons on your 5x5 resonance showcase hold off the portal's monsters. Miss a monthly guild ward fee and you are evicted.
 
 Win any contract to continue the same workshop into the **Endless Abyss** (monsters grow sharply stronger every night, optional elite portal duels every 20 days, best day recorded). 24 achievements map 1:1 to Steam achievements (`systems/SteamBridge.lua` — local-only without Steamworks). A standalone Windows build: `powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1` (`-DryRun` to only validate the manifest).
+
+Finishing tools: `love . --tune` (optionally with `--portal master`) opens an in-game tuning panel (F9) for hit-feel, SFX and UI-skin values — `[Save values]` writes only the changed entries to `data/tune_overrides.lua`, saves stay in memory. Drop 9-slice PNGs into `assets/ui/` (slots in `data/ui_skin.lua`) to reskin every shared panel, button, slot and bar; drop `assets/sfx_custom/<sound>.ogg|wav` to replace a sound.
 
 Install [LÖVE 11.5](https://love2d.org/) and run `love .` in this folder. The game supports Korean and English (Settings). Source code is MIT; assets are not covered by that license (see `assets/LICENSE.md`). Development rules and the test workflow are in [`CLAUDE.md`](CLAUDE.md) (Korean).

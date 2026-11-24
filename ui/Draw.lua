@@ -7,6 +7,7 @@
 
 local Viewport = require("core.Viewport")
 local FontCache = require("ui.FontCache")
+local UiSkin = require("ui.UiSkin")
 local UI = require("data.ui")
 
 local utf8 = require("utf8")
@@ -140,6 +141,9 @@ end
 
 -- 진행 막대 (ratio 0~1)
 function Draw.bar(x, y, w, h, ratio, fill, back)
+    if UiSkin.bar(x, y, w, h, ratio, fill) then           -- assets/ui 의 bar_frame · bar_fill 이 있으면 이미지
+        return
+    end
     Draw.set_color(back or { 0, 0, 0, 0.45 })
     love.graphics.rectangle("fill", x, y, w, h, h / 2, h / 2)
     ratio = math.max(0, math.min(1, ratio))

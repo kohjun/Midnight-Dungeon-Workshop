@@ -20,5 +20,6 @@ return {
         require("data.locales.ko.clerk"),
         require("data.locales.ko.progression"),
         require("data.locales.ko.endless"),
+        require("data.locales.ko.tune"),
     },
 }

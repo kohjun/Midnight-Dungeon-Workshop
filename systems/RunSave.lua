@@ -256,8 +256,13 @@ function RunSave.deserialize(text)
     return migrate(data)
 end
 
-function RunSave.use_memory_only()
-    _persist, _memory = false, nil
+-- keep = true 면 지금 저장된 런을 한 번 읽어 메모리로 옮긴 뒤 다시는 디스크에 쓰지 않는다 (--tune 개발 실행 — [이어하기]는 된다)
+function RunSave.use_memory_only(keep)
+    local text = keep and _memory or nil
+    if keep and _persist and love.filesystem.getInfo(FILE) ~= nil then
+        text = love.filesystem.read(FILE)
+    end
+    _persist, _memory = false, text
 end
 
 function RunSave.write(data)

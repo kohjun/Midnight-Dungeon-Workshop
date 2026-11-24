@@ -1,0 +1,57 @@
+-- ui/TunePanelFeel.lua
+-- --tune [손맛] 탭 (개발 도구 — 배포 빌드에서 빠진다): data/tune_schema.lua 의 feel 그룹(용광로 · 밤 레인 · 포탈 결투)마다
+-- 머리줄 + [테스트] 데모 버튼, 항목마다 슬라이더(기본값 눈금 · 바뀐 값은 호박색). 끌면 그 값이 data 표에 바로 들어간다.
+
+local I18n = require("systems.I18n")
+local TuneOverrides = require("systems.TuneOverrides")
+local W = require("ui.TunePanelWidgets")
+local SCHEMA = require("data.tune_schema")
+
+local Feel = {}
+
+local TEST_W = 78
+local GAP = 4
+
+function Feel.rows(area)
+    local rows, y = {}, area.y
+    for _, group in ipairs(SCHEMA.feel) do
+        rows[#rows + 1] = { kind = "group", group = group, rect = W.rect(area.x, y, area.w, W.ROW),
+            test = W.rect(area.x + area.w - TEST_W, y, TEST_W, W.ROW - 3) }
+        y = y + W.ROW
+        for _, item in ipairs(group.items) do
+            rows[#rows + 1] = { kind = "item", item = item, rect = W.rect(area.x, y, area.w, W.ROW) }
+            y = y + W.ROW
+        end
+        y = y + GAP
+    end
+    return rows
+end
+
+function Feel.draw(panel, area)
+    for _, row in ipairs(Feel.rows(area)) do
+        if row.kind == "group" then
+            W.heading(row.rect.x, row.rect.y, row.rect.w - TEST_W - 8, I18n.t("tune.groups." .. row.group.id))
+            W.button(row.test, I18n.t("tune.test"), { hot = W.inside(row.test, panel.px, panel.py) })
+        else
+            local item = row.item
+            local hot = panel:dragging(item.path) or W.inside(row.rect, panel.px, panel.py)
+            W.slider(row.rect, I18n.t("tune.item." .. item.label), TuneOverrides.get(item.path),
+                TuneOverrides.default(item.path), item, hot)
+        end
+    end
+end
+
+function Feel.press(panel, area, x, y)
+    for _, row in ipairs(Feel.rows(area)) do
+        if row.kind == "group" and W.inside(row.test, x, y) then
+            panel:demo(row.group.demo)
+            return true
+        elseif row.kind == "item" and W.inside(row.rect, x, y) then
+            panel:start_drag(row.item.path, row.rect, row.item, x)
+            return true
+        end
+    end
+    return false
+end
+
+return Feel

@@ -8,6 +8,7 @@
 
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
+local UiSkin = require("ui.UiSkin")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -71,9 +72,11 @@ function DawnBar.draw(combat, time)
     local duration = math.max(1, combat.duration)
     local progress = math.min(1, combat.elapsed / duration)
     local overtime = combat:in_overtime()
-    Draw.panel(x - 4, y - 4, w + 8, h + 8, IRON, RIM, 4)              -- 철제 틀
-    Draw.set_color({ 0.05, 0.04, 0.07 })
-    LG.rectangle("fill", x, y, w, h)
+    if not UiSkin.draw("bar_frame", x - 4, y - 4, w + 8, h + 8) then     -- 철제 틀 (assets/ui 스킨이 없을 때)
+        Draw.panel(x - 4, y - 4, w + 8, h + 8, IRON, RIM, 4)
+        Draw.set_color({ 0.05, 0.04, 0.07 })
+        LG.rectangle("fill", x, y, w, h)
+    end
     local filled = overtime and SEGMENTS or math.floor(SEGMENTS * progress + 0.5)
     for i = 0, filled - 1 do
         local color = gradient(i / (SEGMENTS - 1))

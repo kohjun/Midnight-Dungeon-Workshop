@@ -3,6 +3,9 @@
 -- 파일은 tools/generate_audio.py(+ tools/audio_scenes.py · tools/audio_trace.py)가 assets/sfx · assets/bgm 에 생성한다.
 -- 없으면 그 소리만 조용히 건너뛴다.
 -- volume: 기본 음량(0~1), min_interval: 같은 효과음 최소 재생 간격(초), voices: 동시에 겹칠 수 있는 수
+-- category: 지터 분류(categories — 재생마다 음높이 · 음량을 살짝 흔든다, 팡파르 · 종 · 목소리는 흔들지 않는다)
+--   jitter: 그 소리만의 지터 폭 배율(없으면 1, 0 = 끔 — --tune 의 효과음 탭이 바꾼다)
+-- 교체: assets/sfx_custom/<이름>.ogg|wav 가 있으면 그 파일을 먼저 읽는다 (custom — 루프도 같다, Audio.reload() 로 다시 읽기)
 -- 장면 배경음·앰비언스(loops 의 scene = true)는 Audio.set_scene(이름)이 scenes 목록대로 크로스페이드한다 (fade = 1초당 음량 변화).
 --   bus = "bgm" 은 배경음 볼륨, 그 밖(앰비언스·입력 루프)은 효과음 볼륨을 따른다. 마스터·음소거는 전부 따른다
 
@@ -13,72 +16,88 @@ return {
     voice = { dir = "assets/voices", volume = 0.95, delay = 0.62, footsteps_after_buy = 0.35,
         keys = { "greet_1", "greet_2", "caught_forgery", "caught_curse", "caught_crack" } },
 
-    pitch = { min = 0.92, max = 1.08 },     -- 효과음마다 무작위 피치 변조
+    custom = { dir = "assets/sfx_custom", extensions = { "ogg", "wav" } },
+
+    -- 지터 분류 (systems/AudioJitter — core/RNG 와 분리된 오디오 전용 난수): pitch · volume = 재생마다 고르는 배율 범위
+    --   jitter = false 면 늘 그대로 (팡파르 · 중요한 종 · 목소리 — 같은 소리가 늘 같아야 하는 신호)
+    categories = {
+        impact = { pitch = { 0.94, 1.06 }, volume = { 0.93, 1.0 } },     -- 타격 · 피격 · 발사 · 둔탁한 쇳소리
+        hammer = { pitch = { 0.94, 1.06 }, volume = { 0.93, 1.0 } },     -- 망치 · 모루 · 가열
+        parry = { pitch = { 0.94, 1.06 }, volume = { 0.93, 1.0 } },      -- 저스트 가드 금속음
+        coin = { pitch = { 0.94, 1.06 }, volume = { 0.93, 1.0 } },       -- 동전 · 정산
+        ui = { pitch = { 0.94, 1.06 }, volume = { 0.93, 1.0 } },         -- 클릭 · 감정 적발 · 경고음
+        world = { pitch = { 0.97, 1.03 }, volume = { 0.95, 1.0 } },      -- 화면 전환 · 천둥 · 발걸음 (살짝만)
+        fanfare = { jitter = false },                                     -- 강화 성공 · 돌파 · 필살기 · 보스 등장
+        bell = { jitter = false },                                        -- 문 종소리 · 은빛 인장 · 최종 보스 조종
+        voice = { jitter = false },                                       -- 손님 더빙 (systems/VoiceOver)
+        loop = { jitter = false },                                        -- 루프 · 배경음
+    },
+    category_order = { "impact", "hammer", "parry", "coin", "ui", "world", "fanfare", "bell", "loop" },
     loop_fade = 9,                          -- 루프 음량이 목표로 수렴하는 속도(1/초)
 
     sfx = {
-        ui_click = { file = "assets/sfx/ui_click.wav", volume = 0.55, min_interval = 0.03, voices = 3 },
-        flaw_found = { file = "assets/sfx/flaw_found.wav", volume = 0.8, min_interval = 0.1, voices = 2 },
-        coin_buy = { file = "assets/sfx/coin_buy.wav", volume = 0.7, min_interval = 0.06, voices = 3 },
-        forge_charge = { file = "assets/sfx/forge_charge.wav", volume = 0.75, min_interval = 0.2, voices = 1 },
-        forge_success = { file = "assets/sfx/forge_success.wav", volume = 0.85, min_interval = 0.2, voices = 1 },
-        forge_fail = { file = "assets/sfx/forge_fail.wav", volume = 0.9, min_interval = 0.2, voices = 1 },
+        ui_click = { file = "assets/sfx/ui_click.wav", category = "ui", volume = 0.55, min_interval = 0.03, voices = 3 },
+        flaw_found = { file = "assets/sfx/flaw_found.wav", category = "ui", volume = 0.8, min_interval = 0.1, voices = 2 },
+        coin_buy = { file = "assets/sfx/coin_buy.wav", category = "coin", volume = 0.7, min_interval = 0.06, voices = 3 },
+        forge_charge = { file = "assets/sfx/forge_charge.wav", category = "hammer", volume = 0.75, min_interval = 0.2, voices = 1 },
+        forge_success = { file = "assets/sfx/forge_success.wav", category = "fanfare", volume = 0.85, min_interval = 0.2, voices = 1 },
+        forge_fail = { file = "assets/sfx/forge_fail.wav", category = "impact", volume = 0.9, min_interval = 0.2, voices = 1 },
         -- 용광로 오버클럭(+2 이상, ui/ForgeDrama): 상승하는 금속 공명 → 웅장한 모루 타격 / 둔탁한 파쇄
-        forge_heat = { file = "assets/sfx/forge_heat.wav", volume = 0.8, min_interval = 0.2, voices = 1 },
-        forge_overclock_ok = { file = "assets/sfx/forge_overclock_ok.wav", volume = 0.95, min_interval = 0.2, voices = 1 },
-        forge_shatter = { file = "assets/sfx/forge_shatter.wav", volume = 1.0, min_interval = 0.2, voices = 1 },
+        forge_heat = { file = "assets/sfx/forge_heat.wav", category = "hammer", volume = 0.8, min_interval = 0.2, voices = 1 },
+        forge_overclock_ok = { file = "assets/sfx/forge_overclock_ok.wav", category = "fanfare", volume = 0.95, min_interval = 0.2, voices = 1 },
+        forge_shatter = { file = "assets/sfx/forge_shatter.wav", category = "impact", volume = 1.0, min_interval = 0.2, voices = 1 },
         -- 용광로 타격 손맛 (ui/ForgeStrike): 망치 내려찍기 · 구간 돌파(+5 · +8 · +10) · 실패 균열
-        forge_strike = { file = "assets/sfx/forge_strike.wav", volume = 0.9, min_interval = 0.15, voices = 1 },
-        forge_breakthrough = { file = "assets/sfx/forge_breakthrough.wav", volume = 0.95, min_interval = 0.4, voices = 1 },
-        forge_crack = { file = "assets/sfx/forge_crack.wav", volume = 0.8, min_interval = 0.15, voices = 1 },
+        forge_strike = { file = "assets/sfx/forge_strike.wav", category = "hammer", volume = 0.9, min_interval = 0.15, voices = 1 },
+        forge_breakthrough = { file = "assets/sfx/forge_breakthrough.wav", category = "fanfare", volume = 0.95, min_interval = 0.4, voices = 1 },
+        forge_crack = { file = "assets/sfx/forge_crack.wav", category = "impact", volume = 0.8, min_interval = 0.15, voices = 1 },
         -- 포탈 결투 클라이맥스: 저스트 가드 패링(맑고 묵직한 금속) · 진열장 공명 필살기
-        parry_clang = { file = "assets/sfx/parry_clang.wav", volume = 0.95, min_interval = 0.08, voices = 2 },
-        resonance_burst = { file = "assets/sfx/resonance_burst.wav", volume = 0.95, min_interval = 0.5, voices = 1 },
+        parry_clang = { file = "assets/sfx/parry_clang.wav", category = "parry", volume = 0.95, min_interval = 0.08, voices = 2 },
+        resonance_burst = { file = "assets/sfx/resonance_burst.wav", category = "fanfare", volume = 0.95, min_interval = 0.5, voices = 1 },
         -- UV 감정 결함·위조 적발 (날카로운 감정 적발음)
-        uv_defect_reveal = { file = "assets/sfx/uv_defect_reveal.wav", volume = 0.85, min_interval = 0.15, voices = 2 },
+        uv_defect_reveal = { file = "assets/sfx/uv_defect_reveal.wav", category = "ui", volume = 0.85, min_interval = 0.15, voices = 2 },
         -- 망치 커서 클릭 (ui/CursorManager — 버튼 위가 아닌 곳을 누를 때만, 낮은 볼륨 · 짧은 쿨타임 · 재생마다 미세 피치 랜덤)
-        cursor_tap = { file = "assets/sfx/cursor_tap.wav", volume = 0.32, min_interval = 0.07, voices = 2 },
-        coin_tally = { file = "assets/sfx/coin_tally.wav", volume = 0.7, min_interval = 0.3, voices = 1 },       -- 새벽 정산 카운트업
-        shop_door_bell = { file = "assets/sfx/shop_door_bell.wav", volume = 0.6, min_interval = 0.3, voices = 1 },   -- 새 손님 입장
-        guest_footsteps_out = { file = "assets/sfx/guest_footsteps_out.wav", volume = 0.55, min_interval = 0.3, voices = 1 },
-        supply_low = { file = "assets/sfx/supply_low.wav", volume = 0.6, min_interval = 0.8, voices = 1 },   -- UV·정화수 25% 미만 경고
-        forge_dud = { file = "assets/sfx/forge_dud.wav", volume = 0.85, min_interval = 0.2, voices = 1 },     -- 강화 실패: 단계 유지·하락
-        midboss_horn = { file = "assets/sfx/midboss_horn.wav", volume = 0.85, min_interval = 1.0, voices = 1 }, -- 중간 보스 출현
-        shoot_bullet = { file = "assets/sfx/shoot_bullet.wav", volume = 0.32, min_interval = 0.06, voices = 4 },
-        shoot_laser = { file = "assets/sfx/shoot_laser.wav", volume = 0.3, min_interval = 0.07, voices = 4 },
-        monster_hit = { file = "assets/sfx/monster_hit.wav", volume = 0.34, min_interval = 0.05, voices = 4 },
-        overclock_on = { file = "assets/sfx/overclock_on.wav", volume = 0.85, min_interval = 0.3, voices = 1 },
-        intro_thunder = { file = "assets/sfx/intro_thunder.wav", volume = 0.9, min_interval = 0.5, voices = 1 },
+        cursor_tap = { file = "assets/sfx/cursor_tap.wav", category = "hammer", volume = 0.32, min_interval = 0.07, voices = 2 },
+        coin_tally = { file = "assets/sfx/coin_tally.wav", category = "coin", volume = 0.7, min_interval = 0.3, voices = 1 },       -- 새벽 정산 카운트업
+        shop_door_bell = { file = "assets/sfx/shop_door_bell.wav", category = "bell", volume = 0.6, min_interval = 0.3, voices = 1 },   -- 새 손님 입장
+        guest_footsteps_out = { file = "assets/sfx/guest_footsteps_out.wav", category = "world", volume = 0.55, min_interval = 0.3, voices = 1 },
+        supply_low = { file = "assets/sfx/supply_low.wav", category = "ui", volume = 0.6, min_interval = 0.8, voices = 1 },   -- UV·정화수 25% 미만 경고
+        forge_dud = { file = "assets/sfx/forge_dud.wav", category = "impact", volume = 0.85, min_interval = 0.2, voices = 1 },     -- 강화 실패: 단계 유지·하락
+        midboss_horn = { file = "assets/sfx/midboss_horn.wav", category = "fanfare", volume = 0.85, min_interval = 1.0, voices = 1 }, -- 중간 보스 출현
+        shoot_bullet = { file = "assets/sfx/shoot_bullet.wav", category = "impact", volume = 0.32, min_interval = 0.06, voices = 4 },
+        shoot_laser = { file = "assets/sfx/shoot_laser.wav", category = "impact", volume = 0.3, min_interval = 0.07, voices = 4 },
+        monster_hit = { file = "assets/sfx/monster_hit.wav", category = "impact", volume = 0.34, min_interval = 0.05, voices = 4 },
+        overclock_on = { file = "assets/sfx/overclock_on.wav", category = "impact", volume = 0.85, min_interval = 0.3, voices = 1 },
+        intro_thunder = { file = "assets/sfx/intro_thunder.wav", category = "world", volume = 0.9, min_interval = 0.5, voices = 1 },
         -- 화면 전환 (ui/TransitionManager)
-        seal_stamp = { file = "assets/sfx/seal_stamp.wav", volume = 0.9, min_interval = 0.3, voices = 1 },
-        iris_brass = { file = "assets/sfx/iris_brass.wav", volume = 0.7, min_interval = 0.2, voices = 2 },
-        shutter_slam = { file = "assets/sfx/shutter_slam.wav", volume = 0.9, min_interval = 0.3, voices = 1 },
-        bolt_unlock = { file = "assets/sfx/bolt_unlock.wav", volume = 0.8, min_interval = 0.3, voices = 1 },
+        seal_stamp = { file = "assets/sfx/seal_stamp.wav", category = "impact", volume = 0.9, min_interval = 0.3, voices = 1 },
+        iris_brass = { file = "assets/sfx/iris_brass.wav", category = "world", volume = 0.7, min_interval = 0.2, voices = 2 },
+        shutter_slam = { file = "assets/sfx/shutter_slam.wav", category = "impact", volume = 0.9, min_interval = 0.3, voices = 1 },
+        bolt_unlock = { file = "assets/sfx/bolt_unlock.wav", category = "world", volume = 0.8, min_interval = 0.3, voices = 1 },
         -- 타이틀 2.5D 배경 연출 (ui/TitleScene · ui/TitleWeather)
-        title_thunder = { file = "assets/sfx/title_thunder.wav", volume = 0.78, min_interval = 0.6, voices = 2 },
-        sign_creak = { file = "assets/sfx/sign_creak.wav", volume = 0.55, min_interval = 0.4, voices = 2 },
+        title_thunder = { file = "assets/sfx/title_thunder.wav", category = "world", volume = 0.78, min_interval = 0.6, voices = 2 },
+        sign_creak = { file = "assets/sfx/sign_creak.wav", category = "world", volume = 0.55, min_interval = 0.4, voices = 2 },
         -- '스승의 흔적' 캠페인 (tools/audio_trace.py): UV 로 찾은 스승의 은빛 인장 · 최종 보스 등장 조종 · 균열 아이기스 파훼
-        seal_clue_found = { file = "assets/sfx/seal_clue_found.wav", volume = 0.7, min_interval = 0.2, voices = 1 },
-        master_toll = { file = "assets/sfx/master_toll.wav", volume = 1.0, min_interval = 1.0, voices = 1 },
-        aegis_break = { file = "assets/sfx/aegis_break.wav", volume = 0.95, min_interval = 0.3, voices = 1 },
+        seal_clue_found = { file = "assets/sfx/seal_clue_found.wav", category = "bell", volume = 0.7, min_interval = 0.2, voices = 1 },
+        master_toll = { file = "assets/sfx/master_toll.wav", category = "bell", volume = 1.0, min_interval = 1.0, voices = 1 },
+        aegis_break = { file = "assets/sfx/aegis_break.wav", category = "impact", volume = 0.95, min_interval = 0.3, voices = 1 },
     },
 
     -- 누르고 있는 동안만 이어지는 입력 루프(UV · 세척)와 장면 배경음·앰비언스(scene = true — scenes 목록)
     loops = {
-        uv_hum = { file = "assets/sfx/uv_hum.wav", volume = 0.5 },
-        scrub = { file = "assets/sfx/scrub.wav", volume = 0.6 },
-        title_ambience = { file = "assets/bgm/title_ambience.wav", volume = 0.48, bus = "bgm", fade = 0.8, stream = true, scene = true },
+        uv_hum = { file = "assets/sfx/uv_hum.wav", category = "loop", volume = 0.5 },
+        scrub = { file = "assets/sfx/scrub.wav", category = "loop", volume = 0.6 },
+        title_ambience = { file = "assets/bgm/title_ambience.wav", category = "loop", volume = 0.48, bus = "bgm", fade = 0.8, stream = true, scene = true },
         -- 타이틀 밖 메뉴·인트로·엔딩·결과 화면의 어두운 공방 드론
-        workshop_ambient = { file = "assets/bgm/workshop_ambient.wav", volume = 0.5, bus = "bgm", fade = 0.8, stream = true, scene = true },
+        workshop_ambient = { file = "assets/bgm/workshop_ambient.wav", category = "loop", volume = 0.5, bus = "bgm", fade = 0.8, stream = true, scene = true },
         -- 낮 공방: 음울한 류트·현악 + 벽난로 장작 앰비언스
-        day_bgm = { file = "assets/bgm/day_bgm.wav", volume = 0.5, bus = "bgm", fade = 0.8, stream = true, scene = true },
-        day_ambience = { file = "assets/bgm/day_ambience.wav", volume = 0.42, fade = 0.8, stream = true, scene = true },
+        day_bgm = { file = "assets/bgm/day_bgm.wav", category = "loop", volume = 0.5, bus = "bgm", fade = 0.8, stream = true, scene = true },
+        day_ambience = { file = "assets/bgm/day_ambience.wav", category = "loop", volume = 0.42, fade = 0.8, stream = true, scene = true },
         -- 밤 전투: 긴박한 저음 타악 + 포탈 저주파 앰비언스. 보스 긴장감(Audio.set_intensity — ui/RunAudio)에 따라
         --   1 = 대보스가 살아 있음 → boss_pitch · boss_gain, 2 = '스승의 흔적' 포탈 최종 결전(states/PortalBattleState) → final_pitch · final_gain
         --   (음높이 = 템포도 함께 빨라진다, 없는 값은 한 단계 아래 값 그대로 · 사이 값은 보간)
-        night_bgm = { file = "assets/bgm/night_bgm.wav", volume = 0.55, bus = "bgm", fade = 0.8, stream = true, scene = true,
+        night_bgm = { file = "assets/bgm/night_bgm.wav", category = "loop", volume = 0.55, bus = "bgm", fade = 0.8, stream = true, scene = true,
             boss_pitch = 1.06, boss_gain = 1.2, final_pitch = 1.12, final_gain = 1.4 },
-        night_ambience = { file = "assets/bgm/night_ambience.wav", volume = 0.45, fade = 0.8, stream = true, scene = true,
+        night_ambience = { file = "assets/bgm/night_ambience.wav", category = "loop", volume = 0.45, fade = 0.8, stream = true, scene = true,
             final_gain = 1.35 },                -- 최종 결전에서는 포탈 저주파도 부풀어 오른다
     },
 

@@ -10,6 +10,7 @@
 local Class = require("lib.classic")
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
+local UiSkin = require("ui.UiSkin")
 local Icons = require("ui.Icons")
 local Tooltip = require("ui.Tooltip")
 local Lettering = require("ui.Lettering")
@@ -106,7 +107,9 @@ end
 
 function PortalHudView:_hero_panel(time)
     local p, hero = L.hero_panel, self._combat.hero
-    Draw.panel(p.x, p.y, p.w, p.h, PANEL, BORDER, 8, 0.88)
+    if not UiSkin.draw("panel_frame", p.x, p.y, p.w, p.h, { alpha = 0.92 }) then
+        Draw.panel(p.x, p.y, p.w, p.h, PANEL, BORDER, 8, 0.88)
+    end
     Draw.text(I18n.t("portal.hud.hero"), p.x + 12, p.y + 6, 120, "left", "item_name", C.gold)
     local max_hp = math.floor(hero.max_hp + 0.5)
     Draw.text(I18n.t("portal.hud.hp", { hp = math.min(math.ceil(hero.hp), max_hp), max = max_hp }), p.x + 12, p.y + 6, p.w - 24,
@@ -139,7 +142,9 @@ end
 
 function PortalHudView:_boss_bar(time)
     local b, boss = L.boss_bar, self._combat.boss
-    Draw.panel(b.x, b.y, b.w, b.h, PANEL, BORDER, 8, 0.88)
+    if not UiSkin.draw("panel_frame", b.x, b.y, b.w, b.h, { alpha = 0.92 }) then
+        Draw.panel(b.x, b.y, b.w, b.h, PANEL, BORDER, 8, 0.88)
+    end
     local name = PortalText.boss_name(boss.id)
     Lettering.draw(name, b.x + 12, b.y + 4, b.w - 24, "left", Draw.fit_size(name, b.w * 0.6, { "item_name", SIZE.body }), "silver")
     local date = PortalText.date(self._combat)
@@ -178,7 +183,9 @@ function PortalHudView:_skill_bar()
         if slot.id == "ultimate" then
             active = combat.resonance:ready()
         end
-        Draw.panel(x, y, w, h, PANEL, active and C.gold or BORDER, 7, 0.9)
+        if not UiSkin.draw("slot_frame", x, y, w, h, { alpha = 0.95 }) then
+            Draw.panel(x, y, w, h, PANEL, active and C.gold or BORDER, 7, 0.9)
+        end
         local ratio = slot.id == "ultimate" and combat.resonance:ratio() or 0
         if slot.id == "ultimate" then                     -- 공명 게이지: 아래에서 위로 차오르고 100% 면 황금 맥동
             Draw.set_color(active and C.gold or { 0.55, 0.42, 0.22 }, active and 0.45 + 0.3 * math.sin(self._time * 7) or 0.55)

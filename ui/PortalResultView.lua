@@ -7,6 +7,7 @@
 
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
+local UiSkin = require("ui.UiSkin")
 local Lettering = require("ui.Lettering")
 local PortalStyleBadge = require("ui.PortalStyleBadge")
 local LAYOUT = require("data.layout")
@@ -92,7 +93,9 @@ function PortalResultView.draw(result, time)
     local alpha = math.min(1, result.timer * 2)
     Draw.set_color({ 0, 0, 0 }, 0.5 * alpha)
     LG.rectangle("fill", 0, 0, LAYOUT.screen.w, LAYOUT.screen.h)
-    Draw.panel(box.x, box.y, box.w, box.h, { 0.06, 0.04, 0.08 }, { 0.62, 0.46, 0.82 }, 10, 0.95 * alpha)
+    if not UiSkin.draw("panel_frame", box.x - 3, box.y - 3, box.w + 6, box.h + 6, { alpha = alpha }) then
+        Draw.panel(box.x, box.y, box.w, box.h, { 0.06, 0.04, 0.08 }, { 0.62, 0.46, 0.82 }, 10, 0.95 * alpha)
+    end
     local won = result.outcome == "won"
     local title = I18n.t(won and (result.final and "portal.result.final_won" or "portal.result.won") or "portal.result.lost")
     Lettering.draw(title, box.x, box.y + 22, box.w, "center", "headline", won and "gold" or "blood", alpha)

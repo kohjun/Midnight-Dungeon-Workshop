@@ -105,9 +105,11 @@ local function save()
     end
 end
 
-function MetaProgression.use_memory_only()
+-- keep = true 면 지금 디스크 값을 한 번 읽어 메모리로 옮긴 뒤 다시는 쓰지 않는다 (--tune 개발 실행)
+function MetaProgression.use_memory_only(keep)
+    local data = keep and load() or sanitize(nil)
     _persist = false
-    _data = sanitize(nil)
+    _data = data
 end
 
 function MetaProgression.rp()

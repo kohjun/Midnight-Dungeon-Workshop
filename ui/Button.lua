@@ -20,6 +20,7 @@ local Draw = require("ui.Draw")
 local CursorManager = require("ui.CursorManager")
 local Icons = require("ui.Icons")
 local ButtonDecor = require("ui.ButtonDecor")
+local UiSkin = require("ui.UiSkin")
 local UI = require("data.ui")
 
 local Button = Class:extend()
@@ -226,7 +227,12 @@ function Button:draw()
     love.graphics.push()
     love.graphics.translate(r.x + r.w / 2 + offset_x, r.y + r.h / 2 + self._anim.press * 1.5)
     love.graphics.scale(self:scale())
-    draw_body(r, fill, active and colors.accent or colors.panel_border, active and 0.6 or self._anim.press, enabled or active)
+    local state = not (enabled or active) and "disabled" or ((active or self._anim.press > 0.3) and "pressed"
+        or (self._anim.hover > 0.5 and "hover" or "normal"))
+    local skinned = UiSkin.button(state, -r.w / 2, -r.h / 2, r.w, r.h)       -- assets/ui 의 btn_* 4상태 (없으면 코드 몸체)
+    if not skinned then
+        draw_body(r, fill, active and colors.accent or colors.panel_border, active and 0.6 or self._anim.press, enabled or active)
+    end
     local text_color = (enabled or active) and colors.text or colors.text_disabled
     local alpha = (enabled or active) and 1 or 0.55
     if self._opts.layout == "tile" then
@@ -234,7 +240,7 @@ function Button:draw()
     else
         self:_draw_row(r, text_color, alpha)
     end
-    if not enabled and not active then
+    if not enabled and not active and not skinned then
         love.graphics.setColor(0, 0, 0, DISABLED_SHADE)
         love.graphics.rectangle("fill", -r.w / 2, -r.h / 2, r.w, r.h, CORNER, CORNER)
     end

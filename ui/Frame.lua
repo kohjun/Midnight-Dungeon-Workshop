@@ -3,10 +3,12 @@
 --   Frame.panel(x, y, w, h, { style = "wood"|"iron"|"ember"|"dark", title, texture, texture_alpha, alpha })
 --   Frame.plate(text, cx, y, { style, min_w })    — 위 테두리에 걸친 이름표 (가운데 x 기준)
 --   Frame.inset(x, y, w, h, radius, fill)          — 오목하게 파인 칸 (슬롯·게이지 홈)
+-- panel · inset 은 먼저 공용 9-슬라이스 스킨(ui/UiSkin — panel_frame · slot_frame)을 쓰고, assets/ui 에 이미지가 없을 때만 아래 코드 그림.
 
 local Draw = require("ui.Draw")
 local Lettering = require("ui.Lettering")
 local SpriteBank = require("ui.SpriteBank")
+local UiSkin = require("ui.UiSkin")
 local UI = require("data.ui")
 
 local Frame = {}
@@ -49,6 +51,12 @@ function Frame.panel(x, y, w, h, opts)
     opts = opts or {}
     local style = style_of(opts.style)
     local alpha = opts.alpha or 1
+    if UiSkin.draw("panel_frame", x - 3, y - 3, w + 6, h + 6, { alpha = alpha }) then     -- assets/ui 스킨
+        if opts.title ~= nil then
+            Frame.plate(opts.title, x + (opts.title_cx or w / 2), y - PLATE_H + 9, { style = opts.style, alpha = alpha })
+        end
+        return
+    end
     Draw.set_color({ 0, 0, 0 }, 0.45 * alpha)                         -- 그림자
     LG.rectangle("fill", x + 4, y + 6, w, h, RADIUS, RADIUS)
     Draw.set_color(INK, alpha)                                        -- 굵은 먹칠 외곽선
@@ -114,6 +122,9 @@ end
 function Frame.inset(x, y, w, h, radius, fill, alpha)
     radius = radius or 6
     alpha = alpha or 1
+    if UiSkin.draw("slot_frame", x, y, w, h, { alpha = alpha }) then
+        return
+    end
     Draw.set_color(fill or C.slot, alpha)
     LG.rectangle("fill", x, y, w, h, radius, radius)
     Draw.set_color({ 0, 0, 0 }, 0.45 * alpha)

@@ -9,6 +9,7 @@
 --   심볼 칩 줄: { chips = { { symbol, text, color }, … }, section } — 심볼(ui/StatSymbols) + 숫자를 한 줄에 나란히 (넘치면 다음 행).
 
 local Draw = require("ui.Draw")
+local UiSkin = require("ui.UiSkin")
 local StatSymbols = require("ui.StatSymbols")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
@@ -95,6 +96,9 @@ end
 
 -- 얇은 가로 구분선 (영역 사이)
 function TooltipBox.divider(x, y, w, color, alpha)
+    if UiSkin.divider(x, y + 0.5, w, color, alpha) then
+        return
+    end
     Draw.set_color(color, (alpha or 1) * BOX.divider_alpha)
     LG.setLineWidth(1)
     LG.line(x, y + 0.5, x + w, y + 0.5)
@@ -134,6 +138,14 @@ function TooltipBox.place(pointer_x, pointer_y, width, height, offset)
 end
 
 local function frame(theme, x, y, w, h, accent)
+    if UiSkin.draw("parchment_card", x - 2, y - 2, w + 4, h + 4) then        -- assets/ui 스킨 (유물 툴팁은 등급색 테두리만 더)
+        if accent ~= nil then
+            Draw.set_color(accent)
+            LG.setLineWidth(1.5)
+            LG.rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1, 8, 8)
+        end
+        return
+    end
     Draw.set_color({ 0, 0, 0 }, 0.45)
     LG.rectangle("fill", x + 4, y + 6, w, h, 8, 8)
     if theme.rim ~= nil then

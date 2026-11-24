@@ -15,6 +15,7 @@ local Draw = require("ui.Draw")
 local AwakenText = require("ui.AwakenText")
 local SpriteBank = require("ui.SpriteBank")
 local ART = require("data.art")
+local FORGE = require("data.forge")
 local UI = require("data.ui")
 
 local ForgeStrike = Class:extend()
@@ -26,6 +27,7 @@ local SPARKS = { C.gold, { 1, 1, 1 }, FIRE }
 local ASH = { { 0.55, 0.52, 0.52 }, { 0.35, 0.33, 0.34 }, { 0.8, 0.3, 0.2 } }
 local REST, RAISED, DOWN = -0.9, -1.55, -0.1     -- 망치 각도 (라디안)
 local SLAM_TIME = 0.16
+local STRIKE = FORGE.strike         -- 흔들림 · 스파크 수 (쓸 때마다 읽는다 — --tune 이 실시간으로 바꾼다)
 
 function ForgeStrike:new(fx)
     self._fx = fx
@@ -53,8 +55,8 @@ function ForgeStrike:_impact(p)
     local fx, x, y = self._fx, p.x, p.y + 12
     if p.success then
         local big = p.overclock or p.breakthrough
-        fx:shake(p.breakthrough and 0.75 or (big and 0.45 or 0.28))
-        fx:burst(x, y, { count = big and 70 or 36, colors = SPARKS, speed_min = 140, speed_max = big and 560 or 380, shape = "spark",
+        fx:shake(p.breakthrough and STRIKE.shake_break or (big and STRIKE.shake_big or STRIKE.shake))
+        fx:burst(x, y, { count = math.floor(big and STRIKE.sparks_big or STRIKE.sparks), colors = SPARKS, speed_min = 140, speed_max = big and 560 or 380, shape = "spark",
             angle = -math.pi / 2, spread = 2.4, gravity = 520, life_max = 0.9 })
         fx:burst(x, y, { count = 18, colors = { FIRE, C.gold }, speed_max = 160, gravity = -90, angle = -math.pi / 2, spread = 1.0,
             life_max = 0.7, size_max = 5 })
@@ -65,7 +67,7 @@ function ForgeStrike:_impact(p)
             fx:ring(x, y, C.gold, { from = 10, to = 320, life = 0.8, width = 4 })
         end
     elseif p.outcome ~= "destroyed" then          -- 유지 · 하락 (파괴는 ui/ForgeDrama 의 균열 연출)
-        fx:shake(0.3)
+        fx:shake(STRIKE.shake_fail)
         fx:flash({ 0.7, 0.08, 0.06 }, 0.32, 0.22)
         fx:burst(x, y, { count = 26, colors = ASH, speed_min = 80, speed_max = 300, gravity = 600, shape = "square", size_max = 4,
             life_max = 0.7 })

@@ -29,6 +29,9 @@ return {
 
     anticipation = 0.22,        -- +1 기본 제련: 망치를 들어 올린 짧은 정적 뒤 내려찍는다 (ui/ForgeStrike)
     risky_anticipation = 0.42,  -- 연마석을 쓰는 +2 이상: 짧고 날카로운 가열 맥동 뒤 결과 (ui/ForgeDrama)
+    -- 내려찍는 순간의 손맛 (ui/ForgeStrike — 그리기 전용, 규칙과 무관 · --tune 의 손맛 탭): 화면 흔들림 세기 · 금빛 스파크 수
+    --   shake = +1 성공 · shake_big = 연마석 대성공 · shake_break = 구간 돌파(+5 · +8 · +10) · shake_fail = 유지 · 하락
+    strike = { shake = 0.28, shake_big = 0.45, shake_break = 0.75, shake_fail = 0.3, sparks = 36, sparks_big = 70 },
     scrap_ratio = 0.15,         -- 파괴 시 고철 회수 = 판매가 × 비율 (공방 개조 용광로 안정화로 증가)
     scrap_min = 5,
 

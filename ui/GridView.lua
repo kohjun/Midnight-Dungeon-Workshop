@@ -17,6 +17,7 @@ local ForgeTier = require("ui.ForgeTier")
 local AmbientEffects = require("ui.AmbientEffects")
 local ResonanceView = require("ui.ResonanceView")
 local SpriteBank = require("ui.SpriteBank")
+local UiSkin = require("ui.UiSkin")
 local ConduitView = require("ui.ConduitView")
 local ART = require("data.art")
 local Grid = require("systems.Grid")
@@ -32,6 +33,9 @@ local WEB_COLOR = { 0.88, 0.88, 0.92 }
 
 -- 칸 바탕: 보관함 = 목재 상자 타일(ui_storage_slot), 진열장 = 철제·황동 소켓 타일(ui_grid_slot). 원화가 없으면 오목한 칸
 local function draw_tile(area, x, y, w, h, shade)
+    if UiSkin.draw("slot_frame", x, y, w, h, shade and { color = { shade, shade, shade } } or nil) then     -- assets/ui 스킨 우선
+        return
+    end
     local name = ART.slot_tiles[area]
     local image = name and SpriteBank.image(name)
     if image == nil then

@@ -11,6 +11,7 @@
 --                판 그림 · 호버 · 눌림만 여기서). 토글이면 왼쪽에 밀랍 체크 인장 (켜짐 = 붉은 밀랍 + 체크)
 
 local Draw = require("ui.Draw")
+local UiSkin = require("ui.UiSkin")
 local Icons = require("ui.Icons")
 local HudSymbols = require("ui.HudSymbols")
 local ButtonDecor = require("ui.ButtonDecor")
@@ -66,6 +67,14 @@ function ContractVellum.paper(x, y, w, h, kind, hover, alpha)
             LG.rectangle("fill", x - i * 3, y - i * 3, w + i * 6, h + i * 6, CORNER + i * 3, CORNER + i * 3)
         end
         LG.setBlendMode("alpha")
+    end
+    if kind == nil and UiSkin.draw("parchment_card", x - 2.5, y - 2.5, w + 5, h + 5, { alpha = alpha }) then    -- assets/ui 스킨
+        if hover > 0.01 then
+            Draw.set_color(glow, hover)
+            LG.setLineWidth(2.5)
+            LG.rectangle("line", x - 1, y - 1, w + 2, h + 2, CORNER + 1, CORNER + 1)
+        end
+        return
     end
     Draw.set_color(INK, alpha)                                          -- 먹선 테두리
     LG.rectangle("fill", x - 2.5, y - 2.5, w + 5, h + 5, CORNER + 2, CORNER + 2)

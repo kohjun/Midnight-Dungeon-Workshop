@@ -5,7 +5,8 @@
 local SmokeI18n = {}
 
 local SOURCE_DIRECTORIES = { "core", "data", "entities", "states", "systems", "ui" }
-local SKIPPED_SOURCES = { ["data/locales"] = true }
+-- 튜닝 경로("hero.lane.speed" — data 표 경로)는 문구 키가 아니다 (data/tune_schema · data/tune_overrides)
+local SKIPPED_SOURCES = { ["data/locales"] = true, ["data/tune_schema.lua"] = true, ["data/tune_overrides.lua"] = true }
 
 local function check(condition, message)
     assert(condition, "SmokeI18n: " .. message)
@@ -17,7 +18,7 @@ local function collect_sources(directory, out)
         local info = love.filesystem.getInfo(path)
         if info.type == "directory" and not SKIPPED_SOURCES[path] then
             collect_sources(path, out)
-        elseif info.type == "file" and name:match("%.lua$") then
+        elseif info.type == "file" and name:match("%.lua$") and not SKIPPED_SOURCES[path] then
             out[#out + 1] = path
         end
     end
