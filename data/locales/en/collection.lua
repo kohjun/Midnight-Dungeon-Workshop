@@ -36,6 +36,23 @@ return {
 
     -- {level} · {cursed} · {percent} in the conditions come from data/achievements.lua (systems/Achievements.condition_vars)
     achievements = {
+        unlocked_plain = "Achievement unlocked: {name}",
+        first_clear = { name = "First Contract Fulfilled", condition = "See any contract through to the end." },
+        broker_clear = { name = "Midnight Dealings", condition = "Fulfill the tier 2 'Midnight Broker' contract." },
+        veteran_clear = { name = "Four Seasons of Graven", condition = "Fulfill the tier 3 'Veteran of Graven' contract." },
+        abyss_clear = { name = "Across the Abyss", condition = "Fulfill the tier 4 'Fence of the Abyss' contract." },
+        monopoly_ending = { name = "Golden Street", condition = "See the 'Dungeon Market Monopoly' ending." },
+        true_dawn_ending = { name = "The Sealed Dawn", condition = "See the true ending 'Dawn of the Perfect Seal'." },
+        gatekeeper_ending = { name = "The New Gatekeeper", condition = "See the hidden ending 'The New Gatekeeper'." },
+        awaken_5 = { name = "First Breakthrough", condition = "Forge a relic to +{level} and choose its awakening." },
+        awaken_10 = { name = "Immortal Awakening", condition = "Forge a relic to +{level} and choose its final awakening." },
+        all_upgrades = { name = "Master Workshop", condition = "Raise every node of the workshop blueprint to its last rank." },
+        portal_s_warden = { name = "Dance Before the Warden", condition = "Win the Rift Warden duel with style rank {rank}." },
+        portal_s_master = { name = "The Student Surpasses", condition = "Win the Rift Echo duel with style rank {rank}." },
+        portal_parry = { name = "Return to Sender", condition = "Hit a portal boss with a shot you reflected with a Just Guard." },
+        portal_resonance = { name = "Resonant Volley", condition = "Finish a portal boss with the Resonance volley." },
+        endless_70 = { name = "Seventy Abyssal Nights", condition = "Reach the morning of day {day} in the Endless Abyss." },
+        endless_100 = { name = "A Hundred Days Below", condition = "Reach the morning of day {day} in the Endless Abyss." },
         unlocked_toast = "Achievement: {name} — special relic '{relic}' unlocked!",
         forge_master = { name = "Legendary Smith", condition = "Succeed at the forge gamble up to +{level} on one relic." },
         blood_moon = { name = "Flawless Full Moon", condition = "Slay a great boss (days 10, 20, 30…) without the wall taking damage that night (curse tolls excluded)." },

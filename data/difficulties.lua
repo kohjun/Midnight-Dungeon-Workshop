@@ -26,28 +26,28 @@ return {
     modes = {
         apprentice = {
             tier_color = "good", days = 30, start_gold = 200, max_hp = 100, forge_bonus = 0.10, tribute_mult = 0.9,
-            rp_mult = 1.0, pace = 0.90, supply_mult = 1.0, quest_tier = 1,
+            rp_mult = 1.0, pace = 0.85, supply_mult = 1.0, quest_tier = 1,
             night = { bonus = 1, mid_mix = 1.0, variance = 0.8 },
             customer = { honest_chance = 0.7, overclaim_chance = 0.5, flaw_chance = 0.35 },
             overclock = { rate_mult = 1.4, gold_mult = 1.4, overheat_chance = 0 },     -- 마모 가속 없는 대신 순한 과부하
         },
         broker = {
             tier_color = "accent", days = 60, start_gold = 180, max_hp = 100, forge_bonus = 0, tribute_mult = 1.4,
-            rp_mult = 1.5, pace = 0.45, supply_mult = 1.0, quest_tier = 2,
+            rp_mult = 1.5, pace = 0.405, supply_mult = 1.0, quest_tier = 2,
             night = { bonus = 1, mid_mix = 1.0, variance = 1.0 },
             customer = { honest_chance = 0.45, overclaim_chance = 0.8, flaw_chance = 0.4 },
             overclock = { rate_mult = 2.5, gold_mult = 2, overheat_chance = 0.035 },
         },
         veteran = {
             tier_color = "overclock", days = 120, start_gold = 180, max_hp = 100, forge_bonus = 0, tribute_mult = 0.90,
-            rp_mult = 2.0, pace = 0.22, supply_mult = 1.1, quest_tier = 3, seasons = true, season_scale = 1.0,
+            rp_mult = 2.0, pace = 0.19, supply_mult = 1.1, quest_tier = 3, seasons = true, season_scale = 1.0,
             night = { bonus = 2, mid_mix = 1.3, variance = 1.3 },
             customer = { honest_chance = 0.42, overclaim_chance = 0.82, flaw_chance = 0.45 },
             overclock = { rate_mult = 2.5, gold_mult = 2, overheat_chance = 0.06 },
         },
         abyss = {
             tier_color = "danger", unlock_after = { "veteran" }, days = 120, start_gold = 600, max_hp = 100, forge_bonus = 0,
-            tribute_mult = 0.75, rp_mult = 3.0, pace = 0.195, supply_mult = 1.2, quest_tier = 4, seasons = true, season_scale = 1.35,
+            tribute_mult = 0.75, rp_mult = 3.0, pace = 0.175, supply_mult = 1.2, quest_tier = 4, seasons = true, season_scale = 1.35,
             night = { bonus = 3, mid_mix = 1.4, variance = 1.3 },
             customer = { honest_chance = 0.35, overclaim_chance = 0.85, flaw_chance = 0.6, flaw_weights = { crack = 1, curse = 3 },
                 legendary_mult = 2.5, cursed_proto_mult = 3 },
@@ -58,7 +58,7 @@ return {
         -- 사계절 대신 달마다 포탈 균열 간섭. 은빛 인장 → 스승의 수기 6편, 봉인 공명 슬롯 4칸, 마지막 밤 최종 보스 (data/master_trace.lua)
         master_trace = {
             tier_color = "uv", veiled = true, campaign = "master_trace", unlock_after = { "abyss" }, days = 60, start_gold = 280,
-            max_hp = 100, forge_bonus = 0, tribute_mult = 1.0, rp_mult = 3.0, pace = 0.445, supply_mult = 1.1, quest_tier = 3,
+            max_hp = 100, forge_bonus = 0, tribute_mult = 0.9, rp_mult = 3.0, pace = 0.425, supply_mult = 1.1, quest_tier = 3,
             interference = true,
             night = { bonus = 2, mid_mix = 1.4, variance = 1.3 },
             customer = { honest_chance = 0.38, overclaim_chance = 0.85, flaw_chance = 0.5, flaw_weights = { crack = 1, curse = 2 },

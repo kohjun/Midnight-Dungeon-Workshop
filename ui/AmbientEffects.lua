@@ -11,6 +11,8 @@ local RNG = require("core.RNG")
 local Viewport = require("core.Viewport")
 local Draw = require("ui.Draw")
 local ForgeDrama = require("ui.ForgeDrama")
+local ForgeStrike = require("ui.ForgeStrike")
+local FlawHint = require("ui.FlawHint")
 local GuestReaction = require("ui.GuestReaction")
 local ANIM = require("data.animations")
 local LAYOUT = require("data.layout")
@@ -34,6 +36,8 @@ local REACTIONS = {
 function AmbientEffects:new(fx)
     self._fx = fx
     self.forge_drama = ForgeDrama(fx)       -- 용광로 오버클럭(+2 · +3) 가열 → 대성공 / 파괴 연출
+    self.forge_strike = ForgeStrike(fx)     -- 모든 강화: 망치 모으기 → 내려찍기 · 불꽃 · 스파크 · 흔들림 (FurnaceView 가 망치를 그린다)
+    self.flaw_hint = FlawHint()             -- 공방 개조 '자동 판별 보조': 결함 · 위조 의심 표식 (DayLayoutView 가 그린다)
     self.guest = GuestReaction()            -- UV 결함·위조 적발 시 손님 모험가의 대사·움찔·꼬리표 강조
     self._rng = RNG.stream("fx")
     self._time = 0
@@ -54,6 +58,8 @@ end
 function AmbientEffects:destroy()
     EventBus.unsubscribe_owner(self)
     self.forge_drama:destroy()
+    self.forge_strike:destroy()
+    self.flaw_hint:destroy()
     self.guest:destroy()
 end
 
@@ -117,6 +123,8 @@ end
 function AmbientEffects:update(dt, phase)
     self._time = self._time + dt
     self.forge_drama:update(dt)
+    self.forge_strike:update(dt)
+    self.flaw_hint:update(dt)
     self.guest:update(dt)
     if self._reaction ~= nil then
         self._reaction.t = self._reaction.t + dt

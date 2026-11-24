@@ -3,6 +3,8 @@
 -- 승리면 헤드라인이 본 엔딩 이름 (장식 글자·안내 색은 data/endings.lua 의 style — 금 · 은 · 핏빛), 처음 본 엔딩이면 "새 엔딩" 안내,
 -- 진엔딩 훈장을 처음 받았으면(result.medal_new — systems/Progress.record_ending) 해금 줄 아래에 훈장(ui/RuneArt)과 "진엔딩 훈장 획득".
 -- SPACE/ENTER/ESC 또는 빈 곳 클릭 → TitleState(메뉴), R → 같은 시드·난이도로 RunState 재도전. 배경은 타이틀 배경을 어둡게 깐다.
+-- 계약 승리면 [심연 무한 모드 이어하기](E · 클릭 — result.endless_snapshot, systems/EndlessMode)로 같은 공방을 다음 날부터 잇는다.
+-- 심연 무한 모드 런의 결과면 위쪽은 심연 무한 정산(ui/EndlessResultView). 이번에 딴 도전과제는 읽기 판 아래 한 줄.
 
 local Audio = require("systems.Audio")
 local Class = require("lib.classic")
@@ -18,6 +20,7 @@ local Draw = require("ui.Draw")
 local CalendarText = require("ui.CalendarText")
 local Lettering = require("ui.Lettering")
 local RuneArt = require("ui.RuneArt")
+local EndlessResultView = require("ui.EndlessResultView")
 local TitleBackdrop = require("ui.TitleBackdrop")
 local DIFFICULTIES = require("data.difficulties")
 local ENDINGS = require("data.endings")
@@ -48,6 +51,7 @@ local STATS_LINE_HEIGHT = 32
 local RP_Y = 420
 local UNLOCK_Y = 540
 local HINT_Y = 668
+local ACHIEVEMENT_Y = 506
 local READ_PANEL = { x = 300, y = 86, w = 680, h = 410 }
 
 -- result: RunState 가 넘긴 { reason, seed, day, gold, kills, gold_earned, items_lost, days_survived,
@@ -62,9 +66,13 @@ function GameOverState:enter(result)
     self._modal = nil
     local x, y = Viewport.mouse_position()
     self._pointer = { x = x, y = y }
-    self._meta_button = Button(LAYOUT.gameover.meta_button, function()
+    local pair = self._result.endless_snapshot ~= nil      -- 계약 승리: [영구 능력치 강화] 옆에 [심연 무한 모드 이어하기]
+    self._meta_button = Button(pair and LAYOUT.gameover.meta_pair or LAYOUT.gameover.meta_button, function()
         return I18n.t("title.meta_button", { rp = MetaProgression.rp() })
     end, { style = "accent", on_click = function() self._modal = MetaUpgradeView.open() end })
+    self._endless_button = pair and Button(LAYOUT.gameover.endless_button, function() return I18n.t("endless.button") end, {
+        style = "danger", icon = "moon", key_hint = "E", on_click = function() self:_start_endless() end,
+    }) or nil
     self._time = 0
     if self._result.medal_new then
         Audio.play("forge_success")         -- 진엔딩 훈장: 맑은 울림
@@ -75,12 +83,20 @@ function GameOverState:exit()
     self._tweens:clear()
 end
 
+-- 승리 순간의 공방으로 심연 무한 모드 (계약 마지막 날 다음 날 아침)
+function GameOverState:_start_endless()
+    StateManager.switch("RunState", { endless = self._result.endless_snapshot })
+end
+
 function GameOverState:update(dt)
     Audio.update(dt)          -- 배경음 크로스페이드
     self._time = self._time + dt
     self._tweens:update(dt)
     self._backdrop:update(dt)
     self._meta_button:update(dt, self._pointer.x, self._pointer.y)
+    if self._endless_button ~= nil then
+        self._endless_button:update(dt, self._pointer.x, self._pointer.y)
+    end
     if self._modal ~= nil then
         self._modal:update(dt, self._pointer.x, self._pointer.y)
         if self._modal.closed then
@@ -121,6 +137,11 @@ function GameOverState:draw()
 
     local difficulty = result.difficulty or DIFFICULTIES.default
     local mode = DIFFICULTIES.modes[difficulty]
+    if result.endless ~= nil then              -- 심연 무한 정산 (도달 일수 · 신기록 · 처치 · 수익 · 최고 강화 장비)
+        EndlessResultView.draw(result, alpha, self._time)
+        self:_draw_footer(result, alpha)
+        return
+    end
     local headline = HEADLINES[result.reason] or DEFAULT_HEADLINE
     local text, lettering = I18n.t("gameover." .. headline.key), headline.lettering
     if result.ending ~= nil then        -- 승리: 본 엔딩 이름 (처음 본 엔딩이면 표시)
@@ -157,8 +178,29 @@ function GameOverState:draw()
     if result.medal_new then
         self:_draw_medal(UNLOCK_Y + #unlocked * 30, alpha)
     end
+    self:_draw_footer(result, alpha)
+end
+
+-- 이번에 딴 도전과제 한 줄 · RP · 버튼 · 안내 · 모달 (무한 정산과 함께 쓴다)
+function GameOverState:_draw_footer(result, alpha)
+    local C, SIZE = UI.color, UI.font_size
+    if result.endless ~= nil then
+        self:_draw_rp(alpha)
+    end
+    local names = {}
+    for _, id in ipairs(result.achievements_new or {}) do
+        names[#names + 1] = I18n.t("achievements." .. id .. ".name")
+    end
+    if #names > 0 then
+        local line = I18n.t("steam.unlocked_line", { names = table.concat(names, " · ") })
+        Draw.centered_text(line, ACHIEVEMENT_Y, Draw.fit_size(line, 900, { SIZE.body, SIZE.small, SIZE.tiny }), C.gold, alpha)
+    end
     self._meta_button:draw()
-    Draw.centered_text(I18n.t("gameover.hint"), HINT_Y, SIZE.small, C.text_dim, alpha)
+    if self._endless_button ~= nil then
+        self._endless_button:draw()
+    end
+    Draw.centered_text(I18n.t(self._endless_button ~= nil and "gameover.hint_endless" or "gameover.hint"), HINT_Y, SIZE.small,
+        C.text_dim, alpha)
     if self._modal ~= nil then
         self._modal:draw()
     end
@@ -177,6 +219,8 @@ function GameOverState:mousepressed(x, y, button)
         self._modal:mousepressed(x, y)
     elseif self._meta_button:contains(x, y) then
         self._meta_button:press()
+    elseif self._endless_button ~= nil and self._endless_button:contains(x, y) then
+        self._endless_button:press()
     else
         StateManager.switch("TitleState", { menu = true })
     end
@@ -185,8 +229,11 @@ end
 function GameOverState:keypressed(key)
     if self._modal ~= nil then
         self._modal:keypressed(key)
+    elseif key == "e" and self._endless_button ~= nil then
+        self._endless_button:press()
     elseif Input.is_action(key, "retry") and self._result.seed ~= nil then
-        StateManager.switch("RunState", { seed = self._result.seed, difficulty = self._result.difficulty, name = self._result.name })
+        StateManager.switch("RunState", { seed = self._result.seed, difficulty = self._result.difficulty, name = self._result.name,
+            progressive = self._result.progressive })
     elseif Input.is_action(key, "confirm") or Input.is_action(key, "back") then
         StateManager.switch("TitleState", { menu = true })
     end

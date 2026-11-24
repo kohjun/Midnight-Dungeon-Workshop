@@ -175,4 +175,26 @@ function BalanceForge.plan_day(w, record)
     end
 end
 
+-- 강화 돌파 각성 3택1 (systems/ForgeAwaken): 분류별 선호 순서에서 가장 앞선 후보 (화력 · 진열 경제 쪽을 먼저)
+local AWAKEN_PREFERENCE = {
+    "soul_pierce", "doom_blast", "heart_resonance", "twin_shot", "storm_touch", "keen_edge", "quickening", "swift_resonance",
+    "resonant_amp", "titan_frame", "war_rhythm", "hunter_focus", "cinder_touch", "gilded_aura", "merchant_glow", "cool_core",
+    "gold_burst", "mending_strike", "ward_sigil", "arcane_reserve", "skill_surge", "keen_eye", "swift_stride", "bulwark",
+    "thorn_pulse", "iron_skin", "vital_core", "phantom_roll",
+}
+local AWAKEN_RANK = {}
+for i, id in ipairs(AWAKEN_PREFERENCE) do
+    AWAKEN_RANK[id] = i
+end
+
+function BalanceForge.pick_awakening(choices)
+    local best = choices[1]
+    for _, id in ipairs(choices) do
+        if (AWAKEN_RANK[id] or 99) < (AWAKEN_RANK[best] or 99) then
+            best = id
+        end
+    end
+    return best
+end
+
 return BalanceForge

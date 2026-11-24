@@ -30,6 +30,9 @@ local DayCycle = require("systems.DayCycle")
 local MasterTrace = require("systems.MasterTrace")
 local HeroEquip = require("systems.HeroEquip")
 local PortalExpedition = require("systems.PortalExpedition")
+local RunUnlock = require("systems.RunUnlock")
+local ForgeAwaken = require("systems.ForgeAwaken")
+local EndlessMode = require("systems.EndlessMode")
 local HERO = require("data.hero")
 local BALANCE = require("data.balance")
 local COMBAT = require("data.combat")
@@ -44,7 +47,7 @@ HeroEquip.install(Workshop)         -- 주인공 장비창 · 3분류 배치 규
 -- 그리드 스탯 캐시를 무효화하는 이벤트 (언어가 바뀌면 캐시된 보너스 문구도 다시 만든다)
 local INVALIDATING_EVENTS = {
     "inventory:changed", "appraisal:cleaned", "forge:resolved", "combat:item_worn_out", "upgrades:purchased",
-    "i18n:language_changed",
+    "forge:awakened", "i18n:language_changed",
 }
 
 local function merged(base, override)
@@ -59,7 +62,9 @@ local function merged(base, override)
 end
 
 -- options: { difficulty, tutorial = bool, name = 플레이어 이름, meta = MetaProgression.bonuses() 결과,
---            starter = true 면 data/balance.lua 의 시작 지급 유물을 진열장에 둔다 }
+--            starter = true 면 data/balance.lua 의 시작 지급 유물을 진열장에 둔다,
+--            progressive = true 면 1 · 2 · 3일차 점진적 해금 (systems/RunUnlock — 생략하면 처음부터 모두 열림),
+--            endless = true 면 심연 무한 모드 (systems/EndlessMode — 승리한 스냅숏을 되살릴 때) }
 function Workshop:new(options)
     options = options or {}
     local settings = BALANCE.workshop
@@ -92,11 +97,13 @@ function Workshop:new(options)
     for _, spec in ipairs(options.starter and settings.starter_items or {}) do
         self.inventory:place(ItemFactory.make_ready(spec.id, spec.grade, 0), "grid", spec.cell)
     end
+    self.unlock = RunUnlock(self, options.progressive)     -- 1 · 2 · 3일차 점진적 해금 (길드 · 의뢰 · 장비창 · 개조 · 과부하)
     self.effects = ItemEffects(self)
     self.supplies = Supplies(self)
     self.upgrades = WorkshopUpgrades(self, self.meta.grid_stage or 1)
     self.appraisal = Appraisal(self)
     self.forge = Forge(self)
+    self.awaken = ForgeAwaken(self)     -- +5 · +8 · +10 돌파 각성 3택1
     self.combat = Combat(self)
     self.tribute = Tribute(self)
     self.shop = GuildShop(self)
@@ -105,6 +112,7 @@ function Workshop:new(options)
     self.tutorial = options.tutorial and Tutorial(self) or nil
     self.achievements = Achievements(self)
     self.master_trace = self.rules.campaign == "master_trace" and MasterTrace(self) or nil     -- 진엔딩 캠페인 (스승의 흔적)
+    self.endless = options.endless and EndlessMode(self) or nil         -- 심연 무한 모드 (max_days = 안전 상한)
     self._grid_stats = nil
 
     for _, event in ipairs(INVALIDATING_EVENTS) do
@@ -132,11 +140,12 @@ function Workshop:destroy()
     self.quests:destroy()
     self.achievements:destroy()
     self.drops:destroy()
-    if self.master_trace ~= nil then
-        self.master_trace:destroy()
-    end
+    if self.master_trace ~= nil then self.master_trace:destroy() end
+    if self.endless ~= nil then self.endless:destroy() end
     self.effects:destroy()
     self.upgrades:destroy()
+    self.unlock:destroy()
+    self.awaken:destroy()
     EventBus.unsubscribe_owner(self)
 end
 
@@ -228,7 +237,7 @@ function Workshop:start_night()
 end
 
 function Workshop:set_overclock(enabled)
-    if self.phase == "night" and self.result == nil then
+    if self.phase == "night" and self.result == nil and self.unlock:is_open("overclock") then
         self.combat:set_overclock(enabled)
     end
 end
@@ -267,7 +276,7 @@ function Workshop:summary(reason)
     return {
         reason = reason, day = self.day, gold = self.gold, kills = stats.kills, gold_earned = stats.gold_earned,
         items_lost = stats.items_lost, days_survived = stats.days_survived, tributes_paid = stats.tributes_paid,
-        difficulty = self.difficulty_id, name = self.owner_name, unlocked = {},
+        difficulty = self.difficulty_id, name = self.owner_name, unlocked = {}, progressive = self.unlock.progressive,
     }
 end
 

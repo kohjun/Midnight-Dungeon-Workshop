@@ -141,6 +141,13 @@ local function draw_body(r, fill, border, pressed, enabled)
     love.graphics.rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1, CORNER, CORNER)
 end
 
+-- 개발 도구: 한 줄 라벨이 버튼 칸을 넘친 경우를 모은다 (tools/SmokeLocaleAudit — 목록을 주면 켜지고 nil 이면 끈다)
+local _overflow_log = nil
+
+function Button.watch_overflow(list)
+    _overflow_log = list
+end
+
 function Button:_draw_row(r, text_color, alpha)
     local spec = self._opts.text or "button"
     local font = Draw.font(spec)
@@ -165,6 +172,9 @@ function Button:_draw_row(r, text_color, alpha)
         text_w = font:getWidth(label)
     end
     local content = text_w + icon_w + gap
+    if _overflow_log ~= nil and content > avail - 4 then
+        _overflow_log[#_overflow_log + 1] = { label = label, need = content, have = avail - 4 }
+    end
     local zone_left = -r.w / 2 + 5
     local zone_right = r.w / 2 - reserve - 2
     local center = (zone_left + zone_right) / 2

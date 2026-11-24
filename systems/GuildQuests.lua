@@ -1,6 +1,6 @@
 -- systems/GuildQuests.lua
 -- 던전 관리 길드 의뢰 — 3일 주기 3택1 (data/quests.lua · 규칙 systems/QuestRules · 화면 ui/GuildQuestTab · ui/AcceptedQuestBoardView).
---   offers : first_day 부터 refresh_every 일마다(1 · 4 · 7 …일) 아침에 서로 다른 후보 offer_count 개("quests" 난수, 진행 중인 id
+--   offers : first_day(2일차) 아침, 그 뒤 cycle_start(4일차)부터 refresh_every 일마다(2 · 4 · 7 · 10 …일) 아침에 서로 다른 후보 offer_count 개("quests" 난수, 진행 중인 id
 --            제외 · 보스 토벌은 가까운 보스 밤이 있을 때만) → "quest:offers_posted". 그 주기 안에 하나만 수락 — 나머지는 그 주기
 --            마감("closed"). 후보는 다음 갱신까지 남는다 (보스 토벌 후보는 그 보스 밤이 지나면 내려간다).
 --            맡은 의뢰(accepted · done)가 max_active 개면 더 고를 수 없다 (한 주기에 하나씩이라 보통 막히지 않는다).
@@ -66,6 +66,7 @@ end
 function GuildQuests.cycle(_, day) return QuestRules.cycle(day) end
 function GuildQuests.is_refresh_day(_, day) return QuestRules.is_refresh_day(day) end
 function GuildQuests.next_refresh(_, day) return QuestRules.next_refresh(day) end
+function GuildQuests.last_refresh(_, day) return QuestRules.last_refresh(day) end
 
 function GuildQuests:has(id)
     for _, quest in ipairs(self.board) do

@@ -18,5 +18,7 @@ return {
         require("data.locales.ko.hero"),
         require("data.locales.ko.portal"),
         require("data.locales.ko.clerk"),
+        require("data.locales.ko.progression"),
+        require("data.locales.ko.endless"),
     },
 }

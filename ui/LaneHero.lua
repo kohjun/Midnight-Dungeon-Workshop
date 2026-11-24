@@ -161,9 +161,11 @@ function LaneHero:draw(time)
     local x, ground_y, height, facing = LaneHero.anchor(self._workshop)
     local breathe = self.pose == "idle" and SPEC.breathe.amount * math.sin(time * SPEC.breathe.speed) or 0
     local hop = 0
-    if LaneHero.moving(self._workshop) and self.pose == "idle" then        -- 달리기: 통통 튀는 걸음
-        hop = -math.abs(math.sin(time * SPEC.run.tempo)) * SPEC.run.hop * height
-        breathe = SPEC.run.squash * math.sin(time * SPEC.run.tempo * 2)
+    if LaneHero.moving(self._workshop) and self.pose == "idle" then        -- 달리기: 통통 튀는 걸음 (전진 · 문 나서기는 느린 걸음)
+        local ai = self._workshop.combat.hero.ai
+        local gait = (ai.mode == "advance" or ai.mode == "exit") and SPEC.walk or SPEC.run
+        hop = -math.abs(math.sin(time * gait.tempo)) * gait.hop * height
+        breathe = gait.squash * math.sin(time * gait.tempo * 2)
     end
     LaneHeroArt.figure(self.pose, x, ground_y + hop, height, time, {
         dx = self:_lean() * facing, breathe = breathe, aura = self:color(), flash = self.flash, facing = facing,

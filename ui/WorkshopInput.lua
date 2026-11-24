@@ -120,7 +120,7 @@ function WorkshopInput:is_drop_candidate(area, index)
     if drag == nil or (area == drag.area and index == drag.index) then
         return false
     end
-    if area == "grid" and not self._workshop:is_cell_open(index) then
+    if (area == "grid" and not self._workshop:is_cell_open(index)) or (area == HeroEquip.AREA and not self._workshop:gear_open()) then
         return false
     end
     return (HeroEquip.fits(drag.item, area, index))        -- 3분류: 방어구는 진열장에, 유물은 주인공에게 놓을 수 없다

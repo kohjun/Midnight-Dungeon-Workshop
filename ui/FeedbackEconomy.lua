@@ -26,6 +26,18 @@ function FeedbackEconomy.subscribe(feedback)
         feedback:_on(event, handler)
     end
 
+    on("endless:started", function(p)              -- 심연 무한 모드 (systems/EndlessMode)
+        fx:flash({ 0.42, 0.08, 0.12 }, 0.4, 0.9)
+        hud:toast(I18n.t("endless.started", { day = p.day }), "warn")
+    end)
+    on("endless:elite_toggled", function(p)
+        hud:toast(I18n.t(p.accepted and "endless.elite_on" or "endless.elite_off"), p.accepted and "warn" or "info")
+    end)
+    on("phase:day_started", function(p)
+        if workshop.endless ~= nil and workshop.endless:elite_offer(p.day) ~= nil then
+            hud:toast(I18n.t("endless.elite_offer"), "warn")
+        end
+    end)
     on("economy:tribute_paid", function(p)
         feedback:_coins(GOLD.cx, GOLD.cy + 4, 24)
         fx:float_text(GOLD.cx, GOLD.cy + 40, I18n.t("fx.tribute_float", { amount = p.amount }), C.gold, { size = SIZE.large, life = 1.4 })
@@ -111,9 +123,9 @@ function FeedbackEconomy.subscribe(feedback)
         fx:flash(C.gold, 0.3, 0.6)
         fx:ring(cx, cy, C.gold, { from = 10, to = 220, life = 0.7, width = 6 })
         fx:burst(cx, cy, { count = 40, colors = { C.gold, { 1, 1, 1 } }, speed_max = 320, life_max = 1.0 })
-        hud:toast(I18n.t("achievements.unlocked_toast", {
-            name = I18n.t("achievements." .. p.id .. ".name"), relic = I18n.t("items." .. p.relic .. ".name"),
-        }), "good")
+        local name = I18n.t("achievements." .. p.id .. ".name")         -- 특수 유물이 없는 도전과제는 이름만
+        hud:toast(p.relic ~= nil and I18n.t("achievements.unlocked_toast", { name = name, relic = I18n.t("items." .. p.relic .. ".name") })
+            or I18n.t("achievements.unlocked_plain", { name = name }), "good")
     end)
     on("workshop:healed", function(p)
         if p.reason ~= "shop" then

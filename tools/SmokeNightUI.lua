@@ -106,6 +106,30 @@ local function check_lane(w, ui, shots)
     combat.monsters, combat.roles.bolts = {}, {}
 end
 
+-- 날마다 강해지는 마물: 위협이 찬 고블린은 발밑 붉은 기운 · 붉은 색조 · 툴팁 위협도 줄 · 새벽 막대 "위협도 N%" (systems/WaveCrowd.threat)
+local function check_threat(w, ui, shots)
+    local MonsterTooltip, I18n, LAYOUT = require("ui.MonsterTooltip"), require("systems.I18n"), require("data.layout")
+    local combat = w.combat
+    combat.monsters = {}
+    local y = LAYOUT.night.field.y + LAYOUT.night.field.h * 0.55
+    local plain, grown = place(combat, "goblin", 760, y), place(combat, "goblin", 1000, y)
+    grown.threat, grown.threat_percent = 1, 380
+    for _, monster in ipairs(combat.monsters) do
+        monster.speed = 0
+    end
+    local data = kit().render("smoke_night_threat.png", shots, function()
+        require("ui.NightLayoutView").draw(w, ui.input, 4.0, { attacks = ui.attacks, motion = ui.motion })
+    end)
+    local red = function(r, g, b) return r > 0.35 and r > g * 1.8 and r > b * 1.8 end
+    local foot = plain.radius * LAYOUT.night.sprite_scale
+    check(count(data, grown.x, grown.y + foot, foot * 1.2, red) > count(data, plain.x, plain.y + foot, foot * 1.2, red) + 10,
+        "a high-threat monster glows red at its feet")
+    check(MonsterTooltip.traits(grown)[1] == I18n.t("monster_tip.trait_threat", { percent = 380 })
+        and MonsterTooltip.traits(plain)[1] ~= MonsterTooltip.traits(grown)[1], "the tooltip names the threat only when it has grown")
+    check(combat.threat ~= nil and combat.threat.percent >= 100, "the night carries its threat (dawn bar label)")
+    combat.monsters = {}
+end
+
 local function check_portal(shots)
     local PortalFigures, PortalBoss = require("ui.PortalFigures"), require("systems.PortalBoss")
     for _, id in ipairs({ "warden", "master" }) do
@@ -166,13 +190,14 @@ function SmokeNightUI.run(log, shots)
     local ui = kit().attach_ui(w)
     ui.step(0.5)
     check_lane(w, ui, shots)
+    check_threat(w, ui, shots)
     check_speed_and_dawn(w, ui, shots)
     ui.destroy()
     w:destroy()
     check_portal(shots)
     log("night UI ok (tier outlines: none / mid orange / boss magenta pulsing on the lane and in the portal arena, mid-tier "
         .. "tooltip tier/traits/charge/stagger, x1/x2/x3 segments by click and Tab with a gold active border, dawn bar between the "
-        .. "wall and the speed group with wave marks, indigo night and amber sun)")
+        .. "wall and the speed group with wave marks, indigo night and amber sun; daily threat glow, tooltip and dawn-bar label)")
 end
 
 return SmokeNightUI

@@ -70,7 +70,7 @@ return {
         furnace = {
             title = "Alchemy Furnace (4)",
             body = "Forge +1 to +10 — gold, plus stones from +2.",
-            odds = "Success  +2 {c2}%  ·  +5 {c5}%  ·  +8 {c8}%  ·  +10 {c10}%",
+            odds = "Odds  +2 {c2}% · +5 {c5}% · +8 {c8}% · +10 {c10}%",
             power = "Power · synergy multiplier: x4.8 at +10",
             risk = "Failure: +2~3 keep · +4~5 -1\n+6 and up drop or break",
             durability = "Success = 100% durability  ·  +10 = immortal (no wear)",
@@ -79,6 +79,7 @@ return {
         grid = {
             title = "5x5 Resonance Showcase",
             body = "Twenty-five sockets wired side to side and top to bottom by mana conduits. Weapons set here fire through the circuit at night. Amplifiers boost the weapons wired next to them; sealed cells open via [Upgrades].",
+            income = "Showcase income: the top {full} earners pay in full · the rest pay {tail}%",
             core = "Resonance circuit core (3,3): the heart of the circuit — the relic here tints the hero's aura at the door. The weapon the hero actually swings is equipped in the weapon slot of the gear panel.",
         },
     },

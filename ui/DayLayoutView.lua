@@ -45,6 +45,7 @@ end
 function DayLayoutView.draw(workshop, input, time, ambient)
     WorkbenchView.draw(workshop, input, time, ambient)
     if ambient ~= nil then
+        ambient.flaw_hint:draw(workshop, time)  -- 공방 개조 '자동 판별 보조' 의심 표식 (ui/FlawHint)
         ambient:draw_forge(time)            -- 용광로 오버클럭 가열·대성공 배너·파괴 균열 (ui/ForgeDrama)
     end
     local panel = DAY.panel

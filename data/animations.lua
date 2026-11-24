@@ -60,6 +60,7 @@ return {
         melee = { range = 95, cooldown = 0.32, pose_time = 0.26, lunge = 12, arc_time = 0.3, arc_radius = 1.5 },
         block = { pose_time = 0.5, recoil = 7, shield_time = 0.6, shield_radius = 62 },
         run = { tempo = 11, hop = 0.045, squash = 0.03 },          -- 돌길을 달릴 때 (키 배율 튀어 오름 · 숨 스쿼시)
+        walk = { tempo = 6, hop = 0.022, squash = 0.018 },         -- 문을 나서거나 포탈 쪽으로 천천히 전진할 때
         default_color = { 1.0, 0.84, 0.36 },
         gold = { 1.0, 0.86, 0.42 },
     },

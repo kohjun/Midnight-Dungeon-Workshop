@@ -18,7 +18,10 @@ local DURABILITY = require("data.durability")
 local RunSave = {}
 
 local FILE = "save_run.lua"
-local VERSION = 8          -- 8: 의뢰 갱신일 2 · 5 · 8 …일 · 기한 초과 위약금 · 암시장 제거 / 7: 길드 의뢰 3일 주기(picked_cycle · posted_day) · 위약금 없는 만료 · 유료 손님 호출 / 6: 길드 통합 — 의뢰 3택1(후보 offers · 보상 대기 done) · 공방 개조 분기 트리(_ranks) /
+local VERSION = 10         -- 10: 심연 무한 모드(하위 시스템 endless — 있으면 무한 모드 공방으로 되살린다, 그 전 저장은 계약 런) /
+                          -- 9: 1 · 2 · 3일차 점진적 해금(unlock 하위 시스템 — 그 전 저장은 모두 열림) · 각성 특성(유물의 awakenings ·
+                          --    awaken_marks · awaken_offer — 평범한 값이라 고칠 것 없음) · 의뢰 갱신일 2 · 4 · 7 · 10 …일(GuildQuests 의 after_restore) /
+                          -- 8: 의뢰 갱신일 2 · 5 · 8 …일 · 기한 초과 위약금 · 암시장 제거 / 7: 길드 의뢰 3일 주기(picked_cycle · posted_day) · 위약금 없는 만료 · 유료 손님 호출 / 6: 길드 통합 — 의뢰 3택1(후보 offers · 보상 대기 done) · 공방 개조 분기 트리(_ranks) /
                           -- 5: 3분류 · 주인공 장비창("hero" 4칸) · 임시 거치대(보관함 4칸 → 3칸) / 4: 스승의 흔적 캠페인 /
                           -- 3: +10 강화 · 0~100% 내구도 / 2: 5단계 난이도 · 장기 달력 · 의뢰 게시판
 local OLDEST = 2           -- 이보다 오래된 저장은 이어하기 목록에서 빠진다
@@ -28,7 +31,7 @@ local AREAS = { "storage", "grid", "bench", "furnace", "hero" }
 local FIELDS = { "day", "gold", "tempering_stones", "max_hp", "hp", "phase", "summons_today", "scrolls",
     "stats", "unlocked_relics", "_pending_income" }
 local SUBSYSTEMS = { "supplies", "upgrades", "tribute", "shop", "quests", "achievements", "appraisal", "forge",
-    "drops", "master_trace" }
+    "drops", "master_trace", "unlock", "endless" }
 local ITEM_SKIP = { proto = true }
 
 local _persist = true
@@ -183,9 +186,11 @@ function RunSave.snapshot(workshop)
 end
 
 -- 저장된 런으로 새 공방을 만든다: RNG 상태를 먼저 되돌려야 하위 시스템이 되돌린 난수 스트림을 잡는다
-function RunSave.resume(data, Workshop)
+-- endless: 승리 스냅숏을 심연 무한 모드로 되살릴 때 true (저장에 무한 모드 하위 시스템이 있으면 저절로)
+function RunSave.resume(data, Workshop, endless)
     RNG.set_state(data.rng)
-    local workshop = Workshop({ difficulty = data.difficulty, name = data.name, meta = data.meta })
+    local workshop = Workshop({ difficulty = data.difficulty, name = data.name, meta = data.meta,
+        endless = endless or (data.systems ~= nil and data.systems.endless ~= nil) })
     RunSave.restore(workshop, data)
     return workshop
 end

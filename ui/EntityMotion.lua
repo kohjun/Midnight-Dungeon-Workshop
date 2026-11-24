@@ -4,7 +4,8 @@
 --   보행     : light = 통통 튀는 빠른 보폭 + 전방(방벽 쪽) 기울기 / heavy = 한 걸음마다 내려앉는 스쿼시 + 발밑 먼지
 --             / float = 걷지 않는다 (float_cape 메시가 8자 부유)
 --   방벽 공격: 닿기 직전 windup 초 동안 제자리에서 몸을 뒤로 젖히며 붉은 기운을 모으고 → lunge 초 만에 방벽으로 돌진.
---             부딪힌 순간(combat:wall_hit) 몬스터는 사라지므로 잔상(ghost)이 타격 스쿼시 → 뒤로 물러나며 사라지는 모습을 맡는다
+--             부딪힌 순간(combat:wall_hit) 사라지는 우두머리는 잔상(ghost)이 타격 스쿼시 → 뒤로 물러나며 사라지는 모습을 맡고,
+--             방벽에 붙어 버티는 마물(systems/WallSiege)은 다음 타격 시각(siege_timer)에 맞춰 다시 젖히고 돌진한다
 --   피격     : combat:damage_dealt → hit.flash 초 흰 점멸 + 공격한 칸에서 먼 쪽으로 밀렸다가 스프링으로 복원
 -- 발밑 먼지는 넘겨받은 ui/Effects 로 뿌린다.
 -- 공방 문 앞의 주인공(ui/LaneHero — 동조 투사 · 근접 내려찍기 · 방어 포즈)도 여기서 만들고(hero) 같은 걸음으로 갱신한다.
@@ -83,11 +84,16 @@ function EntityMotion:_hit(p)
     state.vel_x, state.vel_y = state.vel_x + dx * HIT.impulse, state.vel_y + dy * HIT.impulse * 0.5
 end
 
--- 방벽 타격: 잔상이 돌진 끝 자세에서 스쿼시 → 물러나며 사라진다
+-- 방벽 타격: 사라지는 우두머리는 잔상이 돌진 끝 자세에서 스쿼시 → 물러나며 사라진다.
+-- 방벽에 붙어 버티는 마물(systems/WallSiege)은 그대로 남아 다음 타격까지 다시 젖히고 돌진한다
 function EntityMotion:_wall_hit(p)
     self.wall_hit, self.wall_hit_y = 1, p.y
     local monster = p.monster
     local state = self:state(monster)
+    if not monster.dead then
+        state.phase, state.timer = "walk", 0
+        return
+    end
     self._ghosts[#self._ghosts + 1] = {
         monster = monster, x = monster.x + (state.last_dx or 0), y = monster.y, t = 0, flip = state.flip,
     }
@@ -113,7 +119,7 @@ function EntityMotion:update(dt, combat)
             end
         end
         local speed = monster.speed * (monster.slow_factor or 1)
-        local eta = (monster.x - monster.radius - WALL_X) / math.max(1, speed)
+        local eta = monster.sieging and (monster.siege_timer or 0) or (monster.x - monster.radius - WALL_X) / math.max(1, speed)
         if state.phase == "walk" and eta <= WALL.windup + WALL.lunge then
             state.phase, state.timer, state.anchor_x = "windup", 0, monster.x
         elseif state.phase ~= "walk" then

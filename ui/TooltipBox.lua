@@ -16,6 +16,7 @@ local UI = require("data.ui")
 local TooltipBox = {}
 
 local LG = love.graphics
+local AWAKEN_GOLD = { 1.0, 0.82, 0.38 }
 local C = UI.color
 local BOX = UI.tooltip_box
 local THEMES = {
@@ -168,9 +169,18 @@ function TooltipBox.draw(sections, pointer_x, pointer_y, width, pad, theme_id, a
             TooltipBox.divider(x + pad, ty, inner, accent or theme.divider)
             ty = ty + 1 + BOX.section_gap
         end
+        local start = ty
         for i, line in ipairs(section) do
             ty = TooltipBox.print_line(line, x + pad, ty + (i > 1 and BOX.line_gap or 0), inner,
                 section_of(line) == "hint" and theme.hint or theme.text)
+        end
+        if section_of(section[1]) == "awaken" then           -- 강화 각성: 황금 블록 (옅은 금빛 바탕 + 왼쪽 금 띠)
+            LG.setBlendMode("add")
+            Draw.set_color(AWAKEN_GOLD, 0.09)
+            LG.rectangle("fill", x + pad - 6, start - 3, inner + 12, ty - start + 6, 6, 6)
+            LG.setBlendMode("alpha")
+            Draw.set_color(AWAKEN_GOLD, 0.9)
+            LG.rectangle("fill", x + pad - 7, start - 2, 3, ty - start + 4, 1, 1)
         end
     end
     return x, y, width, h

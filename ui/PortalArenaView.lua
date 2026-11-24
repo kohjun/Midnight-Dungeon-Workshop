@@ -6,12 +6,15 @@
 --            원형 장판(타원 — 안쪽이 차오르고 다 차면 터진다, 주인공을 쫓는 장판은 점선 맥동) · 부채꼴 조준선
 --   몸체   : 주인공 · 보스 · 보스 탄 · 주인공 탄을 발끝 Y 순서로(Y-소팅) — 그림자를 먼저 모두 깔고 몸을 그린다 (ui/PortalFigures)
 --   잔상   : 구르기 중 어두운 먹칠 잔상 / 번쩍임: flash_boss · flash_hero (ui/FeedbackPortal 이 부른다)
+--   공명   : 필살기 발동 순간(freeze)과 영체가 나는 동안 화면을 어둡게(feel.ultimate_dim) 깔고 그 위에 영체(systems/PortalResonance 의
+--            spirits — 등 뒤 줄 → 보스, ui/PortalFigures.spirit)를 그린다. 되받아친 탄은 황금빛 궤적(ui/PortalFigures.bullet)
 
 local Class = require("lib.classic")
 local Draw = require("ui.Draw")
 local PortalFigures = require("ui.PortalFigures")
 local Physics = require("systems.PortalPhysics")
 local ART = require("data.art")
+local PORTAL = require("data.portal_combat")
 local ITEMS = require("data.items")
 local LAYOUT = require("data.layout")
 
@@ -217,6 +220,16 @@ function PortalArenaView:draw(combat, workshop, time)
             PortalFigures.bullet(body.ref, time)
         elseif body.kind == "shot" then
             PortalFigures.shot(body.ref, body.color)
+        end
+    end
+    local resonance = combat.resonance
+    if resonance.freeze > 0 or #resonance.spirits > 0 then       -- 공명 필살기: 암전 위로 영체 일제 사격
+        local dim = resonance.freeze > 0 and 1 or 0.6
+        Draw.set_color(INK, PORTAL.feel.ultimate_dim * dim)
+        LG.rectangle("fill", 0, 0, W, H)
+        for _, spirit in ipairs(resonance.spirits) do
+            local x, y, k = resonance:spirit_position(spirit)
+            PortalFigures.spirit(spirit, x, y, k, time)
         end
     end
 end

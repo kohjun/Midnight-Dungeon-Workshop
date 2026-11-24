@@ -13,12 +13,26 @@
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
 local Lettering = require("ui.Lettering")
+local CalendarText = require("ui.CalendarText")
 local HudSymbols = require("ui.HudSymbols")
 local SpriteBank = require("ui.SpriteBank")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
 local HudStatus = {}
+
+-- 결계 유지비 D-1 / D-Day 경고 문구: text, 부족(골드가 모자람) 여부 — 경고할 날이 아니면 nil (ui/Hud 띠 · ui/PortalNotice 툴팁)
+function HudStatus.tribute_warning(workshop)
+    local warning = workshop.tribute:warning(workshop.day)
+    if warning == nil then
+        return nil
+    end
+    local short = warning.shortfall > 0
+    local when = warning.days_left == 0 and I18n.t("hud.warning_tonight")
+        or I18n.t("hud.warning_days", { days = warning.days_left, date = CalendarText.date(warning.due) })
+    local status = short and I18n.t("hud.warning_short", { shortfall = warning.shortfall }) or I18n.t("hud.warning_ready")
+    return I18n.t("hud.warning", { when = when, amount = warning.amount, gold = workshop.gold, status = status }), short
+end
 
 local C = UI.color
 local Z = LAYOUT.hud
@@ -80,7 +94,8 @@ function HudStatus.badge(workshop)
     local tone_id = night and (workshop.combat:in_overtime() and "overtime" or "night") or "day"
     local tone = TONES[tone_id]
     card(r, tone.fill, tone.edge, 0.95)
-    local day_text = string.format("%d / %d", workshop.day, workshop.max_days)
+    local day_text = workshop.endless ~= nil and I18n.t("endless.hud_day", { day = workshop.day })      -- 심연 무한 모드: "61일 (무한)"
+        or string.format("%d / %d", workshop.day, workshop.max_days)
     local phase_text = I18n.t(night and "hud.night_word" or "hud.day_word")
     local spec, day_w, phase_w, total
     for _, size in ipairs(CLOCK_SIZES) do

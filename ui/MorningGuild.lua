@@ -6,10 +6,14 @@
 --   열지 않을 때: 튜토리얼 진행 중 · '스승의 흔적' 포탈 원정 당일 낮(원정 예고 확인이 먼저) · 런을 시작하거나 이어 한 그날
 --   (단 갱신일 낮에 아직 고르지 않은 후보가 남은 채로 이어 하면 그 자리에서 반드시 고르는 창을 연다 — 종료로 선택을 건너뛰지 않게).
 --   보상만 있어 열린 핀 게시판은 ESC · [닫기] 한 번으로 닫힌다 (ui/AcceptedQuestBoardView).
+-- 그보다 먼저(낮 · 밤 모두, 다른 창 · 화면 전환이 없을 때): 점진적 해금 안내(ui/UnlockNotice — 2 · 3일차 아침 엘리나 · 1일차 밤
+--   과부하 레버) → 강화 각성 3택1(ui/ForgeAwakenModal — +5 · +8 · +10 돌파) 순으로 연다.
 
 local Class = require("lib.classic")
 local PortalExpedition = require("systems.PortalExpedition")
 local TransitionManager = require("ui.TransitionManager")
+local UnlockNotice = require("ui.UnlockNotice")
+local ForgeAwakenModal = require("ui.ForgeAwakenModal")
 
 local MorningGuild = Class:extend()
 
@@ -34,7 +38,17 @@ end
 
 function MorningGuild:update(overlays)
     local w = self._workshop
-    if w.phase ~= "day" or w.result ~= nil or w.day == self.checked_day or TransitionManager.is_active() or overlays:any_open() then
+    if w.result ~= nil or TransitionManager.is_active() or overlays:any_open() then
+        return false
+    end
+    if UnlockNotice.wants(w) then                   -- 해금 안내가 아침 길드 창보다 먼저
+        overlays:open("unlock")
+        return false
+    elseif ForgeAwakenModal.wants(w) then           -- 강화 돌파 각성 3택1
+        overlays:open("awaken")
+        return false
+    end
+    if w.phase ~= "day" or w.day == self.checked_day then
         return false
     end
     self.checked_day = w.day

@@ -88,6 +88,10 @@ end
 local CONTENT = {
     badge = function(w)                -- 달력 칩: 일수 / 총 일수 · 낮/밤 (계절 · 간섭 · 호출비 · 타이머는 칩에도 툴팁에도 없다)
         local line = I18n.t(w.phase == "night" and "hover.badge.night" or "hover.badge.day")
+        if w.endless ~= nil then           -- 심연 무한 모드: 계약 일정 대신 무한 모드 안내
+            return I18n.t("endless.hud_day", { day = w.day }), { { line }, { I18n.t("endless.badge_line", {
+                start = w.endless.start_day, days = w.endless:index() }), C.accent } }
+        end
         return I18n.t("hover.badge.title", { day = w.day, max = w.max_days }), { { line },
             { I18n.t("hover.badge.contract", { day = w.day, max = w.max_days }), C.accent } }
     end,
@@ -157,10 +161,15 @@ local function static(id)
     end
 end
 
--- 메뉴 버튼: 한 가지씩 줄을 나눈 본문 + 조작 힌트 (로케일 hover.<id>.lines · hint)
+-- 메뉴 버튼: 한 가지씩 줄을 나눈 본문 + 조작 힌트 (로케일 hover.<id>.lines · hint). 점진적 해금으로 잠겨 있으면 맨 위에 열리는 날
+local LOCKABLE = { guild = true, quests = true, upgrades = true }
 local function listed(id)
-    return function()
+    return function(w)
         local lines = {}
+        local locked = LOCKABLE[id] and w ~= nil and w.unlock:block(id) or nil
+        if locked ~= nil then
+            lines[1] = { I18n.t(locked, { day = w.unlock.opens_on(id) }), C.danger }
+        end
         for _, line in ipairs(I18n.list("hover." .. id .. ".lines")) do
             lines[#lines + 1] = { line }
         end
@@ -187,7 +196,8 @@ end
 
 -- 공명 진열장: 마력 도선으로 이어진 25칸 + 정중앙 직접 동조 슬롯
 CONTENT.grid = function()
-    return I18n.t("hover.grid.title"), { { I18n.t("hover.grid.body") }, { I18n.t("hover.grid.core"), C.gold } }
+    return I18n.t("hover.grid.title"), { { I18n.t("hover.grid.body") }, { I18n.t("hover.grid.income", { full = BALANCE.economy.income_full,
+        tail = math.floor(BALANCE.economy.income_tail_share * 100 + 0.5) }), C.gold }, { I18n.t("hover.grid.core"), C.gold } }
 end
 
 function HoverTooltip:new(workshop)

@@ -1,6 +1,6 @@
 -- tools/SmokeGuildOverhaul.lua
 -- 3차 길드 통합 검사 (SmokeTest 가 SmokeQuests 다음에 실행 — 그리기는 SmokeTraceBattle 의 kit):
---   ① 아침 자동 오픈(ui/MorningGuild): 갱신일(2 · 5 · 8 …)에 고를 의뢰가 있으면 반드시 고르는 창("guild_pick") · 받을 보상만
+--   ① 아침 자동 오픈(ui/MorningGuild): 갱신일(2 · 4 · 7 · 10 …)에 고를 의뢰가 있으면 반드시 고르는 창("guild_pick") · 받을 보상만
 --      있으면 닫을 수 있는 창("guild") · 하루 한 번 · 튜토리얼 · 포탈 원정일 · 다른 창이 열려 있으면 열지 않음
 --   ② 3택1 화면: 카드 3장 [수락] 클릭 → 그 카드 "오늘 맡은 의뢰" · 나머지 마감 · 다시 눌러도 그대로 · 달성한 의뢰 [보상 수령] 클릭
 --   ③ 엘리나(클릭에만 반응): 3포즈 원화(있으면) · 카드를 가리키기만 하면 그대로 · 카드 클릭 = present + pick_quest · 수락 = thanks →
@@ -51,19 +51,19 @@ local function check_auto_open()
     local overlays = { any_open = function() return opened ~= nil end, open = function(_, kind) opened = kind end }
     local w = Workshop({ difficulty = "broker" })
     local morning = MorningGuild(w)
-    w.day = 5
-    w.quests:roll(5)
+    w.day = 4
+    w.quests:roll(4)
     check(morning:update(overlays) and opened == "guild_pick", "a refresh morning opens the guild window that needs a pick")
     opened = nil
     check(not morning:update(overlays) and opened == nil, "only once per morning")
-    w.day = 6
+    w.day = 5
     w.quests:accept(1)
     w.quests.board[1].state = "done"
     check(morning:update(overlays) and opened == "quests", "a reward waiting to be collected opens the pin board")
     w:destroy()
     local resumed = Workshop({ difficulty = "broker" })            -- 갱신일 낮에 고르지 않은 채 이어 하면 바로 고르는 창
-    resumed.day = 8
-    resumed.quests:roll(8)
+    resumed.day = 7
+    resumed.quests:roll(7)
     opened = nil
     check(MorningGuild(resumed):update(overlays) and opened == "guild_pick", "resuming an unpicked refresh day forces the pick at once")
     resumed:destroy()
@@ -126,9 +126,9 @@ local function check_quest_tab(shots)
     check(view.clerk.pose == "idle", "after thanks_hold Elina returns to idle")
     kit().render("smoke_guild_quests.png", shots, function() view:draw() end)
     local shown = texts(function() view:draw() end)            -- 의뢰 탭: 진행 줄 · 골드/일수/유지비 줄 대신 DAY 갱신 패널
-    check(shown:find(I18n.t("guild_ui.refresh.day", { day = 8 }), 1, true) and not shown:find(I18n.t("guild_ui.in_progress"), 1, true)
+    check(shown:find(I18n.t("guild_ui.refresh.day", { day = 7 }), 1, true) and not shown:find(I18n.t("guild_ui.in_progress"), 1, true)
         and not shown:find(I18n.t("guild_ui.header", { gold = w.gold, stones = w.tempering_stones,
-        date = require("ui.CalendarText").full(w) }), 1, true), "the request tab shows the DAY refresh panel (next DAY 8), no strips/header")
+        date = require("ui.CalendarText").full(w) }), 1, true), "the request tab shows the DAY refresh panel (next DAY 7), no strips/header")
     w:destroy()
 end
 
@@ -227,7 +227,7 @@ local function check_board(shots)
     check(board.kind == "quests" and #board.entries == 0 and texts(function() board:draw() end):find(I18n.t("board.empty"), 1, true),
         "no accepted request: the board shows the empty note (offers are not pinned)")
     kit().render("smoke_quest_board_empty.png", shots, function() board:draw() end)
-    for _, day in ipairs({ 2, 5, 8 }) do                         -- 3일 주기마다 하나씩: 지난 의뢰가 진행 중이어도 계속 받는다
+    for _, day in ipairs({ 2, 4, 7 }) do                         -- 주기마다 하나씩(2 · 4 · 7일): 지난 의뢰가 진행 중이어도 계속 받는다
         w.day = day
         check(q:morning(day) > 0 and q:accept(1), "take a request on refresh day " .. day)
     end

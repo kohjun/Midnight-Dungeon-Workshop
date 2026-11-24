@@ -27,7 +27,7 @@ local function check_tree_effects()
     for _, id in ipairs(UPGRADES.order) do
         ranks = ranks + #UPGRADES.nodes[id].levels
     end
-    check(#UPGRADES.order == 26 and ranks == 77, "the blueprint has 26 nodes / 77 ranks, got " .. #UPGRADES.order .. " / " .. ranks)
+    check(#UPGRADES.order == 28 and ranks == 82, "the blueprint has 28 nodes / 82 ranks, got " .. #UPGRADES.order .. " / " .. ranks)
     local w = Workshop({ difficulty = "broker" })
     w.gold = 100000
     local function max_out(id)
@@ -54,11 +54,10 @@ local function check_tree_effects()
     check(w.upgrades:stat("income_mult", 1) == 1.1 and w.upgrades:stat("synergy_mult", 1) == 1.1, "display lamps x1.1 income · synergy +10%")
     local ai = w.combat.hero.ai
     ai:reset()
-    local gap = LaneHeroAI.detect_range() + 40
-    local monster = { x = ai.x + gap + 10, radius = 10 }
-    check(not ai:in_range(monster), "a monster just past the base detection range is ignored")
+    local monster = { x = ai.x + LaneHeroAI.engage_range() + 30, radius = 10 }
+    check(not ai:in_range(monster), "a monster just past the base engage range is ignored")
     max_out("night_watch")
-    check(ai:in_range(monster), "night watch (+60) widens the hero's detection range")
+    check(ai:in_range(monster), "night watch (+60) widens the hero's engage range")
     check(not w.upgrades:is_revealed("vanguard") and not w.upgrades:is_revealed("resonance_core"), "end nodes wait for both parents")
     for _, id in ipairs({ "furnace", "master_forge", "cooling", "durability" }) do
         max_out(id)
@@ -167,7 +166,7 @@ function SmokeUpgradeTree.run(log)
     check_migration()
     check_v7_ranks()
     log("upgrade tree ok (26 nodes / 77 ranks, end nodes need both parents, morning refill +28%%, request gold x1.3, "
-        .. "income x1.1, detection +60, end nodes override, forge cost x0.85, break x0.4, hero def/hp/speed/attack, "
+        .. "income x1.1, engage +60, end nodes override, forge cost x0.85, break x0.4, hero def/hp/speed/attack, "
         .. "v5 list + v7 tree saves keep their effects)")
 end
 

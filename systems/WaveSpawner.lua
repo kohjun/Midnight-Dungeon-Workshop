@@ -7,8 +7,8 @@
 --   중간급 3역할(tier = "mid")은 난이도 night.mid_mix 배 가중치로 섞이고, 일반 · 무리 몬스터는 variance 만큼 이동속도 · 체력이 흩어진다.
 --   월말(10·20·30…일) 대보스 · 월 중순(5·15·25…일) 중간 보스: 각각 4종을 차례로 돈다. 달이 지날수록 체력·기믹 강도 상승.
 --     (monster.intensity — systems/BossPatterns · MidBossPatterns 가 간격·세기를 조절)
--- 중후반: 실효 일차 late.from 이후 그 밤의 체력 배율(우두머리 포함)이 late.hp 씩, 일반 몬스터(무리·소환 포함)의 방벽 피해가
---   late.damage 씩 오른다. 우두머리는 그 위에 달마다 escalation 체력 배율, 방벽 피해는 달별 배율만 받는다.
+-- 날마다 강해지는 마물 (systems/WaveCrowd.threat): 첫날부터 매 밤 체력 · 방벽 피해 · 이동속도가 오르고(실효 일차 late.from 뒤로는
+--   late 배율까지), 우두머리는 그 밤의 체력 배율 × 달별 escalation 체력 · 방벽 피해는 달별 배율만 · 이동속도는 원래대로.
 -- 하룻밤 상한(systems/WaveCrowd): 일반 스폰 + 돌격 무리가 crowd_cap 을 넘으면 마릿수를 줄이고 정예 비중·개별 체력으로 메운다
 --   (self.crowd = { planned, cap, ratio, elite_mult, hp_mult }, self.spawned 는 상한을 넘지 않는다).
 -- 수정자: 겨울 · 포탈 간섭(체력·방어력 defense = 받는 피해 감소). make(type, x, y) 는 소환(해골·졸개)용.
@@ -88,9 +88,9 @@ function WaveSpawner:new(day, rng, schedule, modifiers, wave_day)
     self._interval = WaveCrowd.interval(wave_day)
     self._timer = WAVES.first_delay
     self._elapsed = 0
-    local late = math.max(0, wave_day - WAVES.late.from)
-    self._hp_scale = (1 + WAVES.hp_growth * (wave_day - 1)) * (1 + WAVES.late.hp * late) * (modifiers.hp_mult or 1)
-    self._damage_scale = (1 + WAVES.late.damage * late) * (modifiers.damage_mult or 1)
+    self.threat = WaveCrowd.threat(wave_day, modifiers.endless)    -- 날마다 강해지는 마물 (밤 시작 알림 · 새벽 막대가 읽는다)
+    self._hp_scale = self.threat.hp * (modifiers.hp_mult or 1)
+    self._damage_scale = self.threat.damage * (modifiers.damage_mult or 1)
     self._speed_mult = modifiers.speed_mult or 1
     self._defense = modifiers.defense or 0
     self._group = WaveCrowd.group(wave_day)
@@ -103,7 +103,7 @@ function WaveSpawner:new(day, rng, schedule, modifiers, wave_day)
     for _, id in ipairs(ENEMIES.monster_order) do
         local spec = ENEMIES.monsters[id]
         if wave_day >= spec.min_day then
-            local mix = spec.tier == "mid" and (difficulty.mid_mix or 1) or 1
+            local mix = spec.tier == "mid" and (difficulty.mid_mix or 1) * (modifiers.endless and modifiers.endless.mid_mix or 1) or 1
             self._entries[#self._entries + 1] = { id = id, weight = (spec.weight + spec.weight_growth * (wave_day - 1)) * mix }
         end
     end
@@ -147,11 +147,12 @@ function WaveSpawner:_armor(monster)
     return monster
 end
 
--- damage_mult: 방벽 피해 배율 (생략하면 그 밤 일반 몬스터 배율, 우두머리는 달별 배율)
+-- damage_mult: 방벽 피해 배율 (생략하면 그 밤 일반 몬스터 배율 · 위협 이동속도, 우두머리는 달별 배율 · 원래 속도)
 function WaveSpawner:_spawn(id, x, y, hp_mult, damage_mult)
-    local monster = Monster(id, x, y, self._hp_scale * (hp_mult or 1), self._rng:float(0, math.pi * 2), self._speed_mult,
-        FIELD_SCALE)
+    local speed = self._speed_mult * (damage_mult and 1 or self.threat.speed)
+    local monster = Monster(id, x, y, self._hp_scale * (hp_mult or 1), self._rng:float(0, math.pi * 2), speed, FIELD_SCALE)
     monster.damage = monster.damage * (damage_mult or self._damage_scale)
+    monster.threat, monster.threat_percent = self.threat.visual, self.threat.percent    -- 위협 연출 · 툴팁 (ui/LaneView · MonsterTooltip)
     return self:_armor(monster)
 end
 

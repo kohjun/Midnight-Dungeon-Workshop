@@ -32,7 +32,8 @@ return {
         dividers = { 782 },            -- 시계 | 메뉴 칸막이
     },
     -- 상납 경고 띠 (상단 바 바로 아래, D-1 / D-Day 낮)
-    tribute_warning = { x = 0, y = 61, w = 548, h = 18 },        -- [영업 마감] 버튼 왼쪽
+    -- [영업 마감] 버튼 오른쪽 (왼쪽은 '나의 작업대' 간판 자리). 포탈 원정 낮에는 이 자리를 원정 예고 띠가 쓰고 경고는 그 툴팁 줄로
+    tribute_warning = { x = 732, y = 61, w = 534, h = 18 },
 
     -- ── 낮 (영업) ──────────────────────────────────────────
     day = {
@@ -106,6 +107,7 @@ return {
         -- 가운데 위쪽 중간 보스 체력 바 상자(ui/MidBossView)보다 아래, 중간 보스 출현 배너보다 위
         journal = { x = 1046, y = 261, w = 198, h = 25 },
         journal_night = { x = 482, y = 152, w = 198, h = 22 },
+        elite_portal = { x = 732, y = 61, w = 548, h = 18 },       -- 심연 무한 모드 정예 결전 띠 (숨은 버튼 = portal.notice 자리)
     },
 
     -- '스승의 흔적' 수기 창 (ui/MasterJournalModal): 양피지 — 왼쪽 위 봉인진 상자 · 그 아래 수기 6편 목록 · 오른쪽 본문
@@ -156,6 +158,14 @@ return {
         tree = { x = 96, y = 150, col = 120, row = 54, radius = 19, tick = 7 },     -- 열 0~6 · 행 0~8 (25노드)
         detail = { x = 906, y = 146, w = 300, h = 508 }, hint_y = 646, button_h = 40 },
 
+    -- 점진적 해금 안내 (ui/UnlockNotice): clerk = 엘리나 안내 창(2 · 3일차 아침 — 왼쪽 counter 에 엘리나) · card = 짧은 카드(1일차 밤)
+    unlock_notice = { clerk = { x = 190, y = 130, w = 900, h = 460 }, counter = { x = 212, y = 152, w = 300, h = 416 },
+        card = { x = 340, y = 200, w = 600, h = 300 }, title_y = 46, confirm = { w = 220, h = 46 } },
+
+    -- 강화 돌파 각성 3택1 (ui/ForgeAwakenModal — +5 · +8 · +10): 다크 판타지 카드 3장 (card 크기 · 간격 · 위쪽 y)
+    awaken = { x = 150, y = 60, w = 980, h = 600, item_y = 52, title_y = 90, sub_y = 134, card = { w = 290, h = 380, gap = 24, y = 162 },
+        hint_y = 560 },
+
     -- 수락한 의뢰 핀 게시판 (ui/AcceptedQuestBoardView — [의뢰] 버튼): 어두운 목재 틀 · 코르크/판자 바탕 · 핀으로 꽂힌 의뢰서
     quest_board = { x = 150, y = 56, w = 980, h = 620, title_y = 66,
         cork = { x = 182, y = 116, w = 916, h = 488 },
@@ -186,6 +196,9 @@ return {
         message_y = 238,
         result = { x = 380, y = 180, w = 520, h = 300 },
         notice = { x = 732, y = 61, w = 548, h = 18 },            -- [영업 마감] 버튼 오른쪽
+        style = { x = 1206, y = 70, radius = 44 },                -- 오른쪽 위 스타일 등급 배지 (ui/PortalStyleBadge)
+        pause_y = 140,                                            -- 배지 아래 "ESC 일시정지"
+        stamp = { x = 872, y = 214, radius = 62, tilt = -0.16, at = 0.35, drop = 0.18 },   -- 결과 창 등급 도장 (ui/PortalResultView)
     },
 
     -- 타이틀: 왼쪽 위 로고 · 그 아래 세로 메뉴 한 줄 (오른쪽은 배경 그림)
@@ -203,14 +216,18 @@ return {
         title_y = 38,
         -- 계약 카드: 줄마다 가운데 정렬 (줄별 카드 수는 data/difficulties.lua 의 rows — 위 3장 · 아래 2장)
         cards = { w = 340, gap = 30, rows = { { y = 118, h = 188 }, { y = 316, h = 188 } } },
+        endless_y = 528,                                    -- 심연 무한 모드 최고 기록 한 줄 (systems/Progress.best_endless_day)
         notice_y = 566,
         hint_y = 594,
         back = { x = 92, y = 622, w = 184, h = 44 },
         replay = { x = 916, y = 622, w = 272, h = 44 },     -- [튜토리얼 다시 보기] 토글 (오른쪽 아래, [뒤로]와 대칭)
+        open_all = { x = 596, y = 622, w = 304, h = 44 },   -- [1일차부터 모든 기능 열기] 토글 (튜토리얼 토글 왼쪽)
     },
 
     -- 결과 화면
     gameover = {
         meta_button = { x = 520, y = 600, w = 240, h = 40 },
+        meta_pair = { x = 330, y = 600, w = 260, h = 40 },        -- 계약 승리: [영구 능력치 강화] · [심연 무한 모드 이어하기] 나란히
+        endless_button = { x = 610, y = 600, w = 340, h = 40 },
     },
 }

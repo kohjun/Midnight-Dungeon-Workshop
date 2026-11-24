@@ -5,9 +5,14 @@
 io.stdout:setvbuf("no")
 
 function love.conf(t)
-    t.identity = "midnight_workshop"  -- 세이브 디렉토리 이름 (%APPDATA%\LOVE\midnight_workshop)
+    -- 세이브 디렉토리 이름: 개발 실행(love .) = %APPDATA%\LOVE\midnight_workshop,
+    -- 퓨즈 배포 빌드(MidnightDungeonWorkshop.exe) = %APPDATA%\midnight_workshop (LÖVE 가 LOVE 폴더를 빼고 쓴다)
+    t.identity = "midnight_workshop"
     t.version = "11.5"
-    t.console = true                  -- Windows 표준 출력 로깅용 콘솔
+    -- Windows 표준 출력 로깅용 콘솔. 퓨즈 배포 빌드에서는 띄우지 않는다 (필요하면 실행 인자 --console 로 연다).
+    -- love.filesystem 은 conf.lua 보다 먼저 초기화되고 퓨즈 여부도 그 전에 정해진다 (LÖVE 11.5 boot.lua)
+    local fused = love.filesystem ~= nil and love.filesystem.isFused ~= nil and love.filesystem.isFused()
+    t.console = not fused
 
     t.window.title = "Midnight Dungeon Workshop"
     t.window.width = 1280

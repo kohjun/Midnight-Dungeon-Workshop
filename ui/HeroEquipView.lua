@@ -5,6 +5,8 @@
 --   오른쪽: 임시 거치대 3칸 (Inventory "storage") — 방어구 교체 · 강화 대기 · 진열장 만석 때 잠시 두는 곳
 -- 칸 그리기(타일 · 유물 · 내구도 게이지 · 놓을 칸 강조)는 ui/GridView.draw_slot 을 그대로 쓴다. 좌표는 ui/Slots.
 -- 주인공 전용 툴팁(스탯 · 4부위 · 스킬)은 ui/HoverTooltip 의 "hero" 영역 (제목 줄 · 스탯 요약 줄).
+-- 점진적 해금(systems/RunUnlock)으로 장비창이 아직 잠겨 있으면(1 · 2일차) 장비 4칸 · 스탯 줄 위를 어두운 덮개 + 자물쇠 +
+-- "3일차 아침에 열립니다"로 덮는다 (임시 거치대는 그대로 쓴다).
 
 local I18n = require("systems.I18n")
 local HeroStats = require("systems.HeroStats")
@@ -12,6 +14,7 @@ local HeroEquip = require("systems.HeroEquip")
 local Draw = require("ui.Draw")
 local Frame = require("ui.Frame")
 local Slots = require("ui.Slots")
+local Icons = require("ui.Icons")
 local GridView = require("ui.GridView")
 local HeroText = require("ui.HeroText")
 local StatSymbols = require("ui.StatSymbols")
@@ -85,6 +88,23 @@ function HeroEquipView.draw(workshop, input, time)
     local size, icon = { role = "ui", size = 15 }, 18
     local w = StatSymbols.width(chips, size, icon, 12)
     StatSymbols.row(chips, box.x + (box.w - w) / 2, box.y + 2, size, icon, C.accent, 1, 12)
+    if not workshop:gear_open() then
+        HeroEquipView.draw_locked(workshop, hero, hero_w, section, time)
+    end
+end
+
+-- 잠긴 장비창 덮개 (3일차 아침에 열린다)
+function HeroEquipView.draw_locked(workshop, hero, hero_w, section, time)
+    local x, y, w = hero.x - 8, section.y + 26, hero_w + 16
+    local h = DAY.hero_stats.y + DAY.hero_stats.h - y
+    Draw.set_color({ 0.03, 0.02, 0.03 }, 0.78)
+    LG.rectangle("fill", x, y, w, h, 8, 8)
+    Draw.set_color(C.panel_border, 0.5 + 0.15 * math.sin(time * 2))
+    LG.setLineWidth(1)
+    LG.rectangle("line", x, y, w, h, 8, 8)
+    Icons.draw("lock", x + w / 2, y + h * 0.36, 30, C.gold, 0.9)
+    local text = I18n.t("unlock.panel_locked", { day = workshop.unlock.opens_on("gear") })
+    Draw.text(text, x + 6, y + h * 0.36 + 24, w - 12, "center", Draw.fit_size(text, w - 12, { SIZE.small, SIZE.tiny }), C.text_dim)
 end
 
 return HeroEquipView

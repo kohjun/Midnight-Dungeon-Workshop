@@ -4,9 +4,10 @@
 --   1.5~2.3배 · 실제 스폰은 하룻밤 상한
 --   (crowd_cap.per_night) 이하 · 돌격 무리(Pack Burst)가 한 프레임에 여러 마리
 --   (하룻밤 상한의 자세한 검사는 tools/SmokeCrowd — 실효 1~59일 상한 이하 · 상한 안의 밤 그대로 · 넘는 밤의 정예·체력 · 레인 전체 상한)
---   중후반 위협(late · escalation, 수치는 전부 data 에서): 소환·일반 몬스터의 방벽 피해는 late.from 일차까지 스펙 그대로,
---     그 뒤 x(1 + late.damage × n) · 체력 비율에 late 체력 배율 포함 / 우두머리(35일 중간 보스)는 그 밤의 체력 배율 × 달별 체력,
---     방벽 피해는 달별 배율만 (late 피해 X)
+--   날마다 강해지는 마물(threat · late · escalation, 수치는 전부 data 에서): 실효 1일 밤은 스펙 그대로, 그 뒤 소환·일반 몬스터의
+--     방벽 피해 x(1 + damage_growth × (일-1)) × (1 + late.damage × n) · 이동속도 x(1 + speed_growth × (일-1), 상한) · 체력 비율에
+--     late 체력 배율 포함 · 위협도 % = 체력 배율 × 100 / 우두머리(35일 중간 보스)는 그 밤의 체력 배율 × 달별 체력,
+--     방벽 피해는 달별 배율만 · 이동속도 그대로
 --   일정: 월 중순 5·15·25·35일 = 선봉장 · 약탈 대장 · 주술사 · 추적자 (45일 다시 선봉장, 기믹 강도 상승) · 월말 = 대보스
 --   기믹: 선봉장 돌파(가속 + 둔화 면역 + 넉백 저항) · 약탈 대장 궁지 돌진 · 주술사 오라(아군 회복) · 추적자 졸개 소환
 --   처치 보상(연마석 · 보너스 골드, combat:midboss_slain) · 툴팁 등급 "중간 보스" · 상단 전용 체력 바 픽셀
@@ -59,12 +60,21 @@ local function check_density()
     end
 end
 
--- 중후반 위협 (data/waves.lua 의 late · escalation): 소환(make)·일반 몬스터는 late 체력·방벽 피해를 받고,
--- 우두머리는 그 밤의 체력 배율(late 포함) × 달별 체력 배율, 방벽 피해는 달별 배율만 받는다
+-- 날마다 강해지는 마물 (data/waves.lua 의 threat · late · escalation): 소환(make)·일반 몬스터는 위협 체력·방벽 피해·이동속도를 받고,
+-- 우두머리는 그 밤의 체력 배율(late 포함) × 달별 체력 배율, 방벽 피해는 달별 배율만 · 이동속도 그대로
 local function check_scaling()
     local WaveSpawner, Calendar, RNG = require("systems.WaveSpawner"), require("systems.Calendar"), require("core.RNG")
+    local WaveCrowd = require("systems.WaveCrowd")
     local WAVES, MONSTERS = require("data.waves"), require("data.enemies").monsters
-    local LATE, ESC = WAVES.late, WAVES.escalation
+    local LATE, ESC, THREAT = WAVES.late, WAVES.escalation, WAVES.threat
+    local first = WaveSpawner(1, RNG.stream("smoke_waves"), nil, nil, 1):make("goblin", 900, 400)
+    check(first.damage == MONSTERS.goblin.damage and WaveCrowd.threat(1).percent == 100, "night 1: spec damage and 100% threat")
+    local previous = 0
+    for wave_day = 1, 30 do                                  -- 위협도는 밤마다 오른다
+        local percent = WaveCrowd.threat(wave_day).percent
+        check(percent > previous, "the threat percent rises every wave day (" .. wave_day .. ": " .. percent .. "%)")
+        previous = percent
+    end
     check(LATE.hp > 0 and LATE.damage > 0 and ESC.hp_per_month > 0 and ESC.damage_per_month > 0,
         "precondition: the late threat and the monthly escalation both scale HP and damage")
     local function hp_scale(wave_day)                       -- 그 밤의 체력 배율 (수정자 없음)
@@ -76,10 +86,14 @@ local function check_scaling()
         return WaveSpawner(wave_day, RNG.stream("smoke_waves"), nil, nil, wave_day):make("goblin", 900, 400)
     end
     local spec, early, late = MONSTERS.goblin, summon(low), summon(high)
-    check(early.damage == spec.damage, string.format("no late damage up to wave day %d: summon hits %s, spec %s",
-        low, tostring(early.damage), tostring(spec.damage)))
-    check(near(late.damage, spec.damage * (1 + LATE.damage * n)), string.format("wave day %d summons hit x%.2f: %s vs %s",
-        high, 1 + LATE.damage * n, tostring(late.damage), tostring(spec.damage * (1 + LATE.damage * n))))
+    local grow_low, grow_high = 1 + THREAT.damage_growth * (low - 1), 1 + THREAT.damage_growth * (high - 1)
+    check(near(early.damage, spec.damage * grow_low), string.format("wave day %d summons hit x%.2f (daily growth, no late yet): %s",
+        low, grow_low, tostring(early.damage)))
+    check(near(late.damage, spec.damage * grow_high * (1 + LATE.damage * n)), string.format("wave day %d summons hit x%.2f: %s",
+        high, grow_high * (1 + LATE.damage * n), tostring(late.damage)))
+    local speed = 1 + math.min(THREAT.speed_max, THREAT.speed_growth * (high - 1))
+    check(near(late.speed / early.speed, speed / (1 + math.min(THREAT.speed_max, THREAT.speed_growth * (low - 1)))),
+        "summons get faster as the nights go on")
     local ratio, growth = late.max_hp / early.max_hp, (1 + WAVES.hp_growth * (high - 1)) / (1 + WAVES.hp_growth * (low - 1))
     check(near(early.max_hp, spec.hp * hp_scale(low)) and near(ratio, hp_scale(high) / hp_scale(low)) and ratio > growth,
         string.format("summon HP x%.3f from wave day %d to %d includes the late HP factor (growth alone x%.3f)", ratio, low, high, growth))

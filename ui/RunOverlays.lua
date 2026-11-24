@@ -19,6 +19,8 @@ local GuildModalView = require("ui.GuildModalView")
 local AcceptedQuestBoardView = require("ui.AcceptedQuestBoardView")
 local UpgradeTreeModal = require("ui.UpgradeTreeModal")
 local MasterJournalModal = require("ui.MasterJournalModal")
+local UnlockNotice = require("ui.UnlockNotice")
+local ForgeAwakenModal = require("ui.ForgeAwakenModal")
 
 local RunOverlays = Class:extend()
 
@@ -33,6 +35,8 @@ local MENU_VIEWS = {
     quests = function(workshop) return AcceptedQuestBoardView.open(workshop) end,
     upgrades = function(workshop) return UpgradeTreeModal.open(workshop) end,
     journal = function(workshop) return MasterJournalModal.open(workshop) end,
+    unlock = function(workshop) return UnlockNotice.open(workshop) end,           -- 점진적 해금 안내 (엘리나 · 과부하 레버)
+    awaken = function(workshop) return ForgeAwakenModal.open(workshop) end,       -- 강화 +5 · +8 · +10 돌파 각성 3택1 (반드시 고른다)
 }
 
 function RunOverlays:new(workshop, input, actions)
@@ -44,7 +48,7 @@ function RunOverlays:new(workshop, input, actions)
     self.locked = false     -- 승패 연출 중: 더 이상 창을 열지 않는다
 end
 
--- kind: "shop" | "menu" | "compendium" | "guild" | "quests" | "upgrades" | "journal"
+-- kind: "shop" | "menu" | "compendium" | "guild" | "quests" | "upgrades" | "journal" | "unlock" | "awaken"
 function RunOverlays:open(kind)
     if self.locked then
         return

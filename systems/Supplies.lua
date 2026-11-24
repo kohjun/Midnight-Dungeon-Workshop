@@ -52,7 +52,12 @@ function Supplies:spend(kind, amount)
     if before <= 0 or amount <= 0 then
         return 0
     end
-    self[kind] = math.max(0, before - amount)
+    local unlock = self._workshop.unlock          -- 길드 상점이 닫힌 1일차: 하한 아래로는 줄지 않는다 (systems/RunUnlock)
+    local floor = math.min(before, unlock ~= nil and unlock:supply_floor() or 0)
+    self[kind] = math.max(floor, before - amount)
+    if self[kind] >= before then
+        return 0
+    end
     local low = BALANCE.supplies.low_warning
     if self[kind] <= 0 then
         EventBus.emit("supplies:depleted", { kind = kind })

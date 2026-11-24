@@ -20,6 +20,7 @@ local DamageRules = require("systems.DamageRules")
 local BossPatterns = require("systems.BossPatterns")
 local CombatArea = require("systems.CombatArea")
 local NightClock = require("systems.NightClock")
+local WallSiege = require("systems.WallSiege")
 local CombatLocks = require("systems.CombatLocks")
 local BALANCE = require("data.balance")
 local WAVES = require("data.waves")
@@ -30,10 +31,10 @@ local LAYOUT = require("data.layout")
 local Combat = Class:extend()
 CombatArea.install(Combat)
 NightClock.install(Combat)
+WallSiege.install(Combat)
 CombatLocks.install(Combat)
 
 local NIGHT = LAYOUT.night
-local WALL_X = NIGHT.wall.x + NIGHT.wall.w
 local TARGET_LIMIT_X = NIGHT.lane.x + NIGHT.lane.w - COMBAT.projectiles.target_margin * NIGHT.field_scale
 
 function Combat:new(workshop)
@@ -67,7 +68,7 @@ function Combat:start(day, modifiers)
     local wave_day = self._workshop.wave_day and self._workshop:wave_day(day) or day     -- 긴 계약은 완만하게 강해진다
     local schedule = { boss = self._workshop.boss_rules, midboss = self._workshop.midboss_rules, rules = self._workshop.rules }
     self._spawner = WaveSpawner(day, RNG.stream("waves"), schedule, modifiers, wave_day)
-    self.duration, self.wave_marks = self._spawner.duration, self._spawner:wave_marks()     -- 새벽 시각 · 웨이브 눈금
+    self.duration, self.wave_marks, self.threat = self._spawner.duration, self._spawner:wave_marks(), self._spawner.threat
     self.roles:reset()
     self._wear:reset()
     self.hero:reset()
@@ -169,8 +170,8 @@ function Combat:_update_monsters(dt)
             if burn > 0 then
                 self:damage_monster(monster, burn, nil, true, "fire")
             end
-            if not monster.dead and monster.x - monster.radius <= WALL_X then
-                self:_hit_wall(monster)
+            if not monster.dead then
+                self:_wall_contact(monster, dt)     -- 방벽에 닿으면 붙어 버티며 친다 (systems/WallSiege)
             end
         end
     end
@@ -229,7 +230,7 @@ function Combat:_fire(item, x, y, target, damage)
     else
         Projectiles.add_bullet(self, item, x, y, target, damage, color)
     end
-    EventBus.emit("combat:fired", { item = item, x = x, y = y, tx = target.x, ty = target.y, color = color, combat = self })
+    EventBus.emit("combat:fired", { item = item, x = x, y = y, tx = target.x, ty = target.y, color = color, combat = self, target = target })
 end
 
 function Combat:_hit(item, monster, damage)
@@ -277,13 +278,6 @@ function Combat:_kill(monster, killer)
     if monster.spec.pattern ~= nil then
         self._bosses:killed(monster)
     end
-end
-
-function Combat:_hit_wall(monster)
-    monster.dead = true
-    local hit = EventBus.emit("combat:wall_hit", { monster = monster, damage = monster.damage, x = WALL_X, y = monster.y, combat = self })
-    local damage = self.hero:guard(monster, hit.damage)        -- 주인공이 방어력만큼 막고 반격한다
-    self._workshop:damage_hp(math.max(1, math.floor(damage + 0.5)), "monster")
 end
 
 function Combat:_remove_dead()

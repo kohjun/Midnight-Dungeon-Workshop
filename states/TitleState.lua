@@ -30,8 +30,11 @@ local CursorManager = require("ui.CursorManager")
 local TransitionManager = require("ui.TransitionManager")
 local Draw = require("ui.Draw")
 local DIFFICULTIES = require("data.difficulties")
+local VERSION = require("data.version")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
+
+local SteamBridge = require("systems.SteamBridge")
 
 local TitleState = Class:extend()
 
@@ -43,6 +46,7 @@ function TitleState:enter(params)
     CursorManager.install()          -- 커스텀 커서 (운영체제 커서를 숨기고 맨 위에 그린다)
     params = params or {}
     Audio.init()
+    SteamBridge.init()               -- 스팀 도전과제 어댑터 (SDK 가 없으면 로컬 기록만 — 한 번만 초기화)
     Audio.set_scene("title")         -- 공방 드론 + 밤비 앰비언스 (다른 화면으로 가면 크로스페이드)
     self._time = 0
     self._tweens = Tween.Group()
@@ -104,8 +108,11 @@ function TitleState:get_modal()
 end
 
 -- [이어하기]: 저장된 런으로 곧장 공방 (확대경 조리개 전환)
--- [이어하기] 옆 날짜: "27일 / 60일" (저장된 계약의 일수)
+-- [이어하기] 옆 날짜: "27일 / 60일" (저장된 계약의 일수) — 심연 무한 모드 저장이면 "61일 (무한)"
 function TitleState:_resume_date()
+    if self._resume.systems ~= nil and self._resume.systems.endless ~= nil then
+        return I18n.t("endless.hud_day", { day = self._resume.fields.day })
+    end
     local mode = DIFFICULTIES.modes[self._resume.difficulty]
     return CalendarText.span(self._resume.fields.day, mode and mode.days or self._resume.fields.day)
 end
@@ -124,7 +131,7 @@ function TitleState:_start()
         return
     end
     local rect = MenuList.item_rect(L.menu, self._menu:index_of("start"))
-    local run = { difficulty = DIFFICULTIES.first_run, tutorial = true }     -- 이름은 RunState 가 저장된 이름 → 기본 호칭 순으로 채운다
+    local run = { difficulty = DIFFICULTIES.first_run, tutorial = true, progressive = true }     -- 이름은 RunState 가 저장된 이름 → 기본 호칭 순으로 채운다
     TransitionManager.start("wax_seal", function()
         StateManager.switch("IntroState", { run = run })
     end, { x = rect.x + rect.w / 2, y = rect.y + rect.h / 2 })
@@ -185,6 +192,8 @@ function TitleState:draw()
         love.graphics.pop()
         Draw.text(I18n.t("title.hint"), 0, L.hint_y, LEFT_W, "center", "label", C.text_dim, self._anim.menu)
     end
+    Draw.text("v" .. VERSION.version, 0, Viewport.height() - 24, Viewport.width() - 14, "right", "label", C.text_dim,
+        0.45 * self._anim.logo)                    -- 오른쪽 아래 구석에 은은한 버전 (data/version.lua)
     if self._modal ~= nil then
         self._modal:draw()
     end

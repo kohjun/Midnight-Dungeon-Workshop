@@ -31,6 +31,7 @@ return {
         traits_title = "특성 · 내성",
         no_status = "없음",
         no_traits = "특별한 내성 없음",
+        trait_threat = "위협도 {percent}% — 날마다 강해진 마물",
         shocked = "감전 — 받는 피해 +{pct}%",
         slowed = "둔화 — 이동 속도 -{pct}%",
         frozen = "빙결 — 이동 속도 -{pct}%",

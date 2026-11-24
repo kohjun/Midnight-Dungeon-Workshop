@@ -117,14 +117,15 @@ end
 -- 보고 두 줄: 주인공의 밤 기여 (밤당 타격 수 · 런당 준 피해 · 런당 막아 낸 방벽 피해 · 런당 장착 횟수) ·
 -- 중간급 포격술사 (밤당 균열탄 · 방벽 명중 비율 · 주인공이 끊은 충전)
 function BalanceHero.report(emit, records)
-    local runs, nights, strikes, damage, blocked, equipped = math.max(1, #records), 0, 0, 0, 0, 0
+    local runs, nights, strikes, damage, blocked, equipped, awakened = math.max(1, #records), 0, 0, 0, 0, 0, 0
     for _, r in ipairs(records) do
         nights = nights + (r.crowd_nights or 0)
         strikes, damage = strikes + (r.hero_strikes or 0), damage + (r.hero_damage or 0)
         blocked, equipped = blocked + (r.hero_blocked or 0), equipped + (r.equipped or 0)
+        awakened = awakened + (r.awakened or 0)                 -- 강화 돌파 각성 (BalanceSim 이 셈)
     end
-    emit("hero: %.1f strikes/night · %.0f damage dealt/run · %.1f wall damage blocked/run · %.1f equips/run",
-        strikes / math.max(1, nights), damage / runs, blocked / runs, equipped / runs)
+    emit("hero: %.1f strikes/night · %.0f damage dealt/run · %.1f wall damage blocked/run · %.1f equips/run · %.2f awakenings/run",
+        strikes / math.max(1, nights), damage / runs, blocked / runs, equipped / runs, awakened / runs)
     local bolts, hit, broken = 0, 0, 0
     for _, r in ipairs(records) do
         bolts, hit, broken = bolts + (r.bolts or 0), hit + (r.bolts_hit or 0), broken + (r.broken or 0)

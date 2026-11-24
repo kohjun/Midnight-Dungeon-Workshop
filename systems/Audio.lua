@@ -204,9 +204,7 @@ end
 function Audio.set_intensity(value)
     _intensity = math.max(0, math.min(MAX_INTENSITY, value))
 end
-
 function Audio.intensity() return _intensity end
-
 -- 루프 음량을 목표로 부드럽게 수렴시킨다. 0 에 닿으면 정지
 function Audio.update(dt)
     VoiceOver.update(dt)
@@ -244,12 +242,14 @@ local function subscribe()
     on("combat:fired", function(payload)
         Audio.play(payload.item.proto.projectile == "laser" and "shoot_laser" or "shoot_bullet")
     end)
-    -- 용광로: +1 기본 제련 / +2 이상 오버클럭은 다른 소리
-    on("forge:started", function(p) Audio.play(p.overclock and "forge_heat" or "forge_charge") end)
-    on("forge:succeeded", function(p) Audio.play(p.overclock and "forge_overclock_ok" or "forge_success") end)
-    on("forge:failed", function(p)       -- 파괴 = 파쇄음 · 단계 유지·하락 = 둔탁한 쇳소리
-        Audio.play(p.outcome == "destroyed" and (p.overclock and "forge_shatter" or "forge_fail") or "forge_dud")
+    on("forge:started", function(p) Audio.play(p.overclock and "forge_heat" or "forge_charge") end)     -- +1 / +2 이상 가열
+    on("forge:succeeded", function(p)     -- 묵직한 타격 + 성공(+1) · 대성공(연마석) · 구간 돌파(+5 · +8 · +10) 차등
+        Audio.play("forge_strike")
+        Audio.play(p.breakthrough and "forge_breakthrough" or (p.overclock and "forge_overclock_ok" or "forge_success"))
     end)
+    on("forge:failed", function(p)       -- 파괴 = 파쇄음 · 단계 유지·하락 = 둔탁한 쇳소리 · 모두 균열음
+        Audio.play(p.outcome == "destroyed" and (p.overclock and "forge_shatter" or "forge_fail") or "forge_dud")
+        Audio.play("forge_crack") end)
     on("combat:overclock_changed", function(payload)
         if payload.enabled then
             Audio.play("overclock_on")

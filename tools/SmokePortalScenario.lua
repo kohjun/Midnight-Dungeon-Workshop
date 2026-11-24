@@ -1,8 +1,8 @@
 -- tools/SmokePortalScenario.lua
 -- 스모크 시나리오 K (SmokeScenario 가 J 다음에 끼워 넣는다 — 타이틀에서 시작해 타이틀로 끝난다): '스승의 흔적' 포탈 원정을 실제 화면
 -- 흐름(RunState → shutter_slam → PortalBattleState push → 결과 → dawn_candle → pop)과 주입한 키 · 마우스 입력으로 끝까지 간다.
---   30일차 낮: 상단 예고 띠 · 호버 툴팁 → Space(포탈 돌입) → 결투 화면(등장 배너) → D 키를 누르고 있기 = 이동 → Space 구르기 →
---   Q · R 스킬 → 좌클릭 공격 → 바닥 예고 장판 → (승리 강제) 결과 창 · 보상(수기 · 연마석) → Space → 공방 (길드 상점이면 다음 날로)
+--   30일차 낮: 상단 예고 띠 · 호버 툴팁 → Space(포탈 돌입) → 결투 화면(등장 배너) → 오른쪽 방향키를 누르고 있기 = 이동 → Space 구르기 →
+--   A 무기 스킬 · D 과부하 각성 → 좌클릭 공격 → 바닥 예고 장판 → (승리 강제) 결과 창 · 보상(수기 · 연마석) → Space → 공방 (길드 상점이면 다음 날로)
 --   60일차 낮: 봉인진 4/4 → 포탈 → 스승 아이기스 → 파훼 · 그로기 → (격파 강제) → 결과 창 → 승리 → 진엔딩 연출(새벽의 완전 봉인) →
 --   결과 화면 → 타이틀
 -- 스크린샷: portal_notice_day30 · portal_enter · portal_skills · portal_telegraph · portal_scout_result · portal_master_aegis ·
@@ -78,14 +78,17 @@ function SmokePortalScenario.build(S, ctx)
         S.move(640, 400), S.press("space"), S.expect_state("PortalBattleState", 20), S.shot("portal_enter"),
         duel_ready(),
         S.call("remember where the hero stands", function() saved.x = combat().hero.x end),
-        hold("d"), S.wait(25), release("d"),
-        S.check("holding D walks the hero right", function() return combat().hero.x > saved.x + 20 end),
+        hold("right"), S.wait(25), release("right"),
+        S.check("holding the right arrow walks the hero right", function() return combat().hero.x > saved.x + 20 end),
         S.press("space"), S.wait(2), S.check("Space rolls", function() return combat().hero.roll_cd > 0 end),
-        S.press("q"), until_true("Q (pressed mid-roll, buffered) fires once the roll ends", function()
+        S.press("a"), until_true("A weapon skill (pressed mid-roll, buffered) fires once the roll ends", function()
             return combat().skills.casts.q == 1
         end, 5),
-        S.press("r"), until_true("R awakens overdrive", function() return combat().hero:is_overdrive() end, 5),
+        S.press("d"), until_true("D awakens overdrive", function() return combat().hero:is_overdrive() end, 5),
         S.click(640, 470, "left click attacks"), S.wait(2), S.shot("portal_skills"),
+        S.call("fill the resonance gauge", function() combat().resonance.gauge = 100 end),
+        S.press("f"), until_true("F fires the showcase resonance volley", function() return combat().resonance.fired == 1 end, 5),
+        S.wait(12), S.shot("portal_volley"),
         until_true("the boss lays a telegraph on the floor", function()
             for _, h in ipairs(combat().hazards) do
                 if h.kind ~= "bullet" then return true end
@@ -129,7 +132,20 @@ function SmokePortalScenario.build(S, ctx)
         S.check("4/4 seals at entry = the true ending", function() return ctx.last["run:ended"].ending == "true_dawn" end),
         S.wait_seconds(3.2), S.check("the ending scene is the true dawn", function() return current():get_ending() == "true_dawn" end),
         S.shot("portal_true_ending"), S.press("space"), S.wait_seconds(0.5), S.press("space"), S.expect_state("GameOverState", 20),
-        S.press("space"), S.expect_state("TitleState", 20)
+        S.wait_seconds(1.0), S.shot("victory_endless_button"),
+        S.press("e"), S.expect_state("RunState", 20),           -- 결과 화면 E = 심연 무한 모드 이어하기 (같은 공방, 61일차 아침)
+        S.check("the endless abyss continues the same workshop on day 61", function()
+            local w = workshop()
+            return w.endless ~= nil and w.day == 61 and w.phase == "day" and w.master_trace:lit_count() == 4
+                and w.inventory:get("hero", 1) ~= nil
+        end), S.wait(20), S.shot("endless_day61"),
+        S.call("back to the title (saves the endless run)", function() current()._actions.to_title() end),
+        S.expect_state("TitleState", 20),
+        S.check("[Continue] shows the endless day", function()
+            local save = require("systems.RunSave").load()
+            return save ~= nil and save.systems.endless ~= nil and current():_resume_date() == "61일 (무한)"
+        end),
+        S.call("clear the endless save", function() require("systems.RunSave").clear() end)
     )
 end
 

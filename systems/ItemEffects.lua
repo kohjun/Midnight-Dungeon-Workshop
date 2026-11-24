@@ -19,6 +19,7 @@ local HANDLER_MODULES = {
     "systems.effects.CurseEffects",
     "systems.effects.GoldEffects",
     "systems.effects.ImpactEffects",
+    "systems.effects.AwakenEffects",
 }
 
 local HANDLERS = {}
@@ -43,6 +44,13 @@ function ItemEffects:new(workshop)
             self:sync()
         end, { owner = self, priority = 100 })
     end
+    EventBus.subscribe("forge:awakened", function(p)   -- 새 각성 특성: 그 유물의 효과를 다시 구독한다
+        if self._active[p.item] then
+            EventBus.unsubscribe_owner(p.item)
+            self._active[p.item] = nil
+        end
+        self:sync()
+    end, { owner = self, priority = 100 })
     self:sync()
 end
 

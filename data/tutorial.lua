@@ -1,8 +1,10 @@
 -- data/tutorial.lua
 -- 첫 런 튜토리얼(낮 → 첫 밤 완전판): 첫 손님 · 단계별 스포트라이트 대상 · 잠금 규칙. 로직 없음.
---   낮: ① 상단 HUD 상태(날짜·방벽·골드·연마석) · 결계 유지비 ② 상단 메뉴 바 · 길드 의뢰 · 길드 상점 ③ 작업대·보관함·진열장 세 구역
+-- 튜토리얼 런은 1 · 2 · 3일차 점진적 해금으로 진행한다 (systems/RunUnlock): 1일차는 핵심 루프만 — 길드 의뢰 · 상점 · [의뢰] 게시판은
+-- 2일차 아침, 방어구 · 주인공 장비창 · 공방 개조는 3일차 아침에 길드 접수원 엘리나의 안내 창(ui/UnlockNotice)이 설명한다.
+--   낮: ① 상단 HUD 상태(날짜·방벽·골드·연마석) · 결계 유지비 ② 상단 메뉴 바(잠긴 버튼이 언제 열리는지) ③ 작업대·거치대·진열장 세 구역
 --       ④ 첫 손님 UV 감정(좋은 발견 / 나쁜 발견) → 할인 매입 ⑤ 브러시 세척 · 에너지(UV 배터리·정화수) 주의 ⑥ 용광로 강화 장단점
---       ⑦ 보관함 → 5x5 진열장 배치 → [영업 마감]
+--       ⑦ [자동 배치] → 5x5 진열장 배치 → [영업 마감]  (모두 15단계)
 --   밤: ⑧ 진열장 배치 전략·무기 속성·시너지 ⑨ 과부하 레버·과열 ⑩ 배속·몬스터 툴팁·설정 일시정지 → 첫 밤 방어 (⑧~⑩ 은 읽는 동안 전투 정지)
 -- highlight: "button:<id>" | "slot:<area>" | "area:grid|workbench|storage|counter|tag|furnace|lever|lane" | "hud:badge|ward|tribute|purse"
 --   ui/TutorialView 가 그 영역만 스포트라이트로 뚫고 나머지 화면은 반투명 암막으로 덮는다 (dim = false 면 암막 없이 테두리만).
@@ -30,9 +32,6 @@ return {
         -- ② 상단 메뉴 바
         { id = "menu_bar", info = true, complete_on = "tutorial:next",
             highlight = { "button:guild", "button:quests", "button:compendium", "button:upgrades", "button:settings" } },
-        -- ②-1 길드 의뢰 (2일차부터 3일마다 · 갱신일 아침 강제 선택 · 위약금) · ②-2 길드 상점 (보급품 · 연마석)
-        { id = "guild_requests", info = true, complete_on = "tutorial:next", highlight = { "button:guild", "button:quests" } },
-        { id = "guild_shop", info = true, complete_on = "tutorial:next", highlight = { "button:guild", "hud:purse" } },
         -- ③ 공방 세 구역
         { id = "areas", info = true, complete_on = "tutorial:next", highlight = { "area:workbench", "area:storage", "area:grid" } },
         -- ④ 첫 손님 · UV 감정 → 할인 매입
@@ -56,11 +55,9 @@ return {
 
     -- 행동별로 잠기는 단계 (튜토리얼이 막히지 않도록 최소한만 잠근다)
     locks = {
-        new_customer = { "hud_status", "hud_tribute", "menu_bar", "guild_requests", "guild_shop", "areas", "scan", "buy", "clean" },
-        sell = { "hud_status", "hud_tribute", "menu_bar", "guild_requests", "guild_shop", "areas", "scan", "buy", "clean", "forge_info",
-            "stash", "place" },
-        forge = { "hud_status", "hud_tribute", "menu_bar", "guild_requests", "guild_shop", "areas", "scan", "buy", "clean" },
-        start_night = { "hud_status", "hud_tribute", "menu_bar", "guild_requests", "guild_shop", "areas", "scan", "buy", "clean",
-            "forge_info", "stash", "place" },
+        new_customer = { "hud_status", "hud_tribute", "menu_bar", "areas", "scan", "buy", "clean" },
+        sell = { "hud_status", "hud_tribute", "menu_bar", "areas", "scan", "buy", "clean", "forge_info", "stash", "place" },
+        forge = { "hud_status", "hud_tribute", "menu_bar", "areas", "scan", "buy", "clean" },
+        start_night = { "hud_status", "hud_tribute", "menu_bar", "areas", "scan", "buy", "clean", "forge_info", "stash", "place" },
     },
 }

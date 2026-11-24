@@ -10,6 +10,7 @@ local ItemStatus = require("ui.ItemStatus")
 local ResonanceView = require("ui.ResonanceView")
 local ConduitView = require("ui.ConduitView")
 local HeroText = require("ui.HeroText")
+local AwakenText = require("ui.AwakenText")
 local TooltipBox = require("ui.TooltipBox")
 local BALANCE = require("data.balance")
 local ITEMS = require("data.items")
@@ -145,6 +146,9 @@ function Tooltip.lines(item, stat, workshop)
     end
     for _, line in ipairs(area == "grid" and ConduitView.core_lines(index) or {}) do
         add(lines, line.text, line.color, line.size, "effects")     -- 정중앙 직접 동조 슬롯 (중앙 코어)
+    end
+    for _, line in ipairs(AwakenText.tooltip_lines(item)) do        -- 강화 돌파 각성 (황금 영역)
+        lines[#lines + 1] = line
     end
     add(lines, HeroText.place_line(item), C.text_dim, nil, "hint")       -- 3분류 배치 안내
     return lines

@@ -14,6 +14,21 @@
 --   erosion     : 균열 침식 — 일부 보스 공격이 남기는 지속 피해(초당 · 초), 저주 · 상태이상 저항이 줄인다
 --   bosses      : hp · 이동 speed · 몸 폭 width · 키 height · 패턴 사이 쉬는 gap(초 범위) · 패턴 목록(가중치 · 예고 시간 · 피해) ·
 --                 aegis(2페이즈 보호막: hp 비율 at 이하에서 한 번 — 받는 피해 x(1 - reduction), 파훼 게이지 1 = 그로기) · reward(승리 보상)
+--                 탄(bullet)에 reflectable = true 면 저스트 가드로 되받아쳐 보스에게 돌려보낸다 (parry)
+--   resonance   : 진열장 공명 필살기 (systems/PortalResonance) — 게이지 full 까지 gain(기본 공격 적중 · 콤보 3타 덤 · 스킬 적중 ·
+--                 저스트 가드 · 반사 적중)으로 차오르고, 가득 차면 F(V · HUD 칸)로 발동: freeze 초 암전 · 정지 뒤 공방 5x5 진열장의
+--                 작동 중인 무기(공격력 순 max_spirits 개)가 주인공 등 뒤에 영체로 떠올라(rise) spacing 초 간격으로 보스에게 날아간다
+--                 (travel). 한 발 피해 = 그 무기 공격력(Item:attack — 등급 · 세척 · 강화) × share, 봉인 공명 슬롯이 점화된 칸 x lit_mult.
+--                 진열장에 무기가 없으면 공방 영체 망치 fallback.count 발(주인공 공격력 × fallback.mult). 발마다 아이기스 파훼 게이지 aegis_gauge
+--   parry       : 반사 — 되돌아가는 탄 speed 배 · 보스 피해 = 주인공 공격력 × attack_mult + 탄 피해 × bullet_mult · 경직 stagger ·
+--                 아이기스 파훼 게이지 aegis_gauge
+--   feel        : 저스트 가드 슬로모션(real 초 동안 시간 배속 scale) · 카메라 미세 줌(zoom 배율, in 초에 들어가 out 초에 돌아온다 —
+--                 ui/PortalCamera) · 공명 발동 암전
+--   style       : 실시간 스타일 등급 (systems/PortalStyle) — 점수가 thresholds 를 넘을 때마다 D → C → B → A → S (max 에서 멈춤).
+--                 gain = 기본 타격(콤보 단계마다 combo 덤) · 스킬 · 저스트 가드 · 반사 · 공명 발동 · 공명 적중 / clean = 마지막 피격 뒤
+--                 after 초부터 초당 덤 / decay = 마지막으로 피해를 준 뒤 after 초부터 초당 감쇠 / hurt = 피격 시 등급 drop 단계 하락
+--                 (최대 HP 의 heavy_ratio 이상이면 heavy 단계) — 그 등급의 바닥 점수로. 결과 = 보스를 쓰러뜨린 순간의 등급,
+--                 reward_mult = 그 등급의 승리 보상(골드 · 연마석) 배율
 
 return {
     expeditions = {
@@ -32,7 +47,7 @@ return {
 
     hero = {
         speed = 255, depth_speed = 0.78, block_speed = 0.4, width = 46, height = 150,
-        roll = { distance = 200, time = 0.32 },
+        roll = { distance = 150, time = 0.22 },         -- Space 짧은 회피: 빠르게 짧게 (무적 · 쿨타임은 data/hero.lua 의 base)
         melee = { reach = 120, swing = 0.36, land = 0.4, combo_window = 0.5, combo = { 1.0, 1.1, 1.7 } },
         ranged = { shapes = { orb = true, rod = true, crossbow = true, musket = true, tome = true },
             interval = 0.46, speed = 640, range = 780, mult = 0.95, radius = 12 },
@@ -60,24 +75,46 @@ return {
 
     erosion = { dps = 4, time = 3 },
 
+    resonance = {
+        full = 100,
+        gain = { attack = 4, combo = 3, skill = 9, just_guard = 25, reflect = 16 },
+        freeze = 0.25, rise = 0.22, spacing = 0.07, travel = 0.3,
+        share = 0.7, lit_mult = 1.6, max_spirits = 12, aegis_gauge = 0.06,
+        fallback = { count = 3, mult = 1.6 },
+    },
+    parry = { speed = 1.6, attack_mult = 2.2, bullet_mult = 1.5, stagger = 0.5, aegis_gauge = 0.22 },
+    feel = { just_slow = { real = 0.2, scale = 0.22 }, zoom = { scale = 1.07, hold = 0.2, out = 0.35 }, ultimate_dim = 0.55 },
+    style = {
+        ranks = { "D", "C", "B", "A", "S" },
+        thresholds = { 0, 100, 230, 390, 580 }, max = 720,
+        gain = { attack = 9, combo = 5, skill = 26, just_guard = 70, reflect = 60, resonance = 80, spirit = 6 },
+        clean = { after = 4, per_second = 7 },
+        decay = { after = 2.5, per_second = 45 },
+        hurt = { drop = 1, heavy = 2, heavy_ratio = 0.15 },
+        reward_mult = { D = 1.0, C = 1.0, B = 1.15, A = 1.35, S = 1.6 },
+    },
+
     bosses = {
         warden = {
             sprite = "gatekeeper_golem", shape = "golem", color = { 0.42, 0.34, 0.60 }, tint = { 0.78, 0.66, 1.0 },
-            hp = 2600, speed = 72, width = 96, height = 176, gap = { 1.0, 1.7 }, keep = 210,
+            hp = 3200, speed = 72, width = 96, height = 176, gap = { 1.0, 1.7 }, keep = 210,
             patterns = {
                 { id = "charge", weight = 3, telegraph = 0.9, half = 40, speed = 900, damage = 36 },
                 { id = "slam", weight = 3, telegraph = 0.75, radius = 170, damage = 40, recover = 0.8 },
-                { id = "fan", weight = 2, telegraph = 0.5, count = 5, spread = 0.9, speed = 330, damage = 13, radius = 14 },
+                { id = "fan", weight = 2, telegraph = 0.5, count = 5, spread = 0.9, speed = 330, damage = 13, radius = 14, reflectable = true },
             },
             reward = { stones = 3, gold = 350, journal = true },
         },
         master = {
             sprite = "boss_master", shape = "master", color = { 0.46, 0.34, 0.66 }, tint = { 1, 1, 1 },
-            hp = 6500, speed = 80, width = 104, height = 196, gap = { 0.9, 1.5 }, keep = 230,
+            hp = 10000, speed = 80, width = 104, height = 196, gap = { 0.9, 1.5 }, keep = 230,
             patterns = {
-                { id = "wave", weight = 3, telegraph = 1.0, half = 70, speed = 520, damage = 38 },
-                { id = "leap", weight = 3, track = 1.0, lock = 0.4, radius = 150, damage = 46, recover = 1.3 },
-                { id = "eruption", weight = 2, count = 3, interval = 0.6, telegraph = 0.7, radius = 80, damage = 26, erosion = true },
+                { id = "wave", weight = 3, telegraph = 1.0, half = 70, speed = 520, damage = 61 },
+                { id = "leap", weight = 3, track = 1.0, lock = 0.4, radius = 150, damage = 74, recover = 1.3 },
+                { id = "eruption", weight = 2, count = 3, interval = 0.6, telegraph = 0.7, radius = 80, damage = 62, erosion = true },
+                -- 보랏빛 균열 구체 연사: 주인공을 노린 구체가 interval 초마다 — 막을 수 있고 저스트 가드로 되받아칠 수 있다
+                { id = "volley", weight = 2, telegraph = 0.55, count = 3, interval = 0.4, speed = 300, damage = 72, radius = 17,
+                    reflectable = true },
             },
             aegis = { at = 0.5, reduction = 0.75, groggy = 4, groggy_mult = 1.5, phase2_gap = 0.75,
                 gauge = { overdrive = 0.12, just_guard = 0.34, skill = 0.2 } },

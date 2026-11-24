@@ -82,6 +82,10 @@ return {
 
     economy = {
         daily_income_ratio = 0.47,  -- 일일 수익 = 기본 판매가(원형 가치 × 감정 등급 × 결함) × 비율 (유료 손님 호출에 맞춰 0.25 → 0.40, 암시장 장물아비 제거 뒤 0.44, 공짜 UV · 정화수 보충을 없앤 뒤 0.47)
+        -- 진열 수익 체감: 수익이 큰 유물 income_full 점까지는 전액, 그 밖의 유물은 income_tail_share 만 (systems/DayCycle —
+        -- 진열장이 5x5 로 넓어진 후반에 골드가 눈덩이처럼 불어나지 않게, 진열품이 적은 초반은 그대로)
+        income_full = 12,
+        income_tail_share = 0.4,
         kill_gold_mult = 0.45,      -- 밤 처치 골드 = 몬스터 gold(data/combat) × 이 배율 × 과부하 골드 배율 (감정·매매가 주 수입)
     },
 }

@@ -23,6 +23,8 @@ local function bench_geometry()
     return slot.x + slot.w / 2, slot.y + slot.h / 2, slot.item_size
 end
 
+Appraisal.bench_geometry = bench_geometry       -- 작업대 유물 중심 · 크기 (ui/FlawHint · 밸런스 AI 의 표식 자리 스캔)
+
 local function inside_bench(x, y)
     local slot = LAYOUT.day.bench_slot
     return x >= slot.x and x <= slot.x + slot.w and y >= slot.y and y <= slot.y + slot.h
@@ -132,8 +134,9 @@ function Appraisal:summon_customer()
     return true
 end
 
-function Appraisal:lens_radius()
-    return BALANCE.appraisal.scan_radius + self._workshop.upgrades:stat("radius_bonus", 0)
+function Appraisal:lens_radius()           -- 공방 개조: 판별 강화 반경 + 감정 가속 배율
+    local up = self._workshop.upgrades
+    return (BALANCE.appraisal.scan_radius + up:stat("radius_bonus", 0)) * up:stat("scan_mult", 1)
 end
 
 function Appraisal:lens_drain_per_second()
@@ -209,7 +212,8 @@ function Appraisal:scrub(x, y, distance)
     if supplies.water <= 0 then
         return "no_water"
     end
-    local removed = math.min(item.contamination, distance * BALANCE.appraisal.scrub_per_pixel)
+    local speed = self._workshop.upgrades:stat("scrub_mult", 1)          -- 공방 개조: 감정 가속 (세척 속도)
+    local removed = math.min(item.contamination, distance * BALANCE.appraisal.scrub_per_pixel * speed)
     if cost_per_point > 0 then
         removed = math.min(removed, supplies.water / cost_per_point)
     end

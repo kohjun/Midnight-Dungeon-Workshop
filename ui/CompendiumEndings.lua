@@ -34,7 +34,7 @@ local SIZE = UI.font_size
 local L = LAYOUT.compendium
 local TARGET_ENDING = "monopoly"            -- 일반 계약: 이번 계약 기준을 위에 보여 줄 엔딩 카드
 local TARGET_SIZES = { SIZE.small, SIZE.tiny, 12 }
-local NAME_SIZES = { "item_name", { role = "display", size = 16 } }
+local NAME_SIZES = { "item_name", { role = "display", size = 16 }, { role = "display", size = 14 }, { role = "ui", size = 12 } }
 local HEADER_TOP = 3                        -- 머리글(plate 17) 줄 안에서 기준 문구의 위 여백
 local NAME_TOP, TEXT_TOP, TEXT_PAD = 7, 31, 10
 local MEDAL_R = 8                           -- 훈장 칸 이름 앞 훈장 원판 반지름
@@ -191,8 +191,8 @@ local function draw_card(entry, time)
         RuneArt.medal(left + MEDAL_R, r.y + NAME_TOP + 14, MEDAL_R, { earned = entry.earned, time = time })
         Draw.text(entry.name, left + MEDAL_R * 2 + 8, r.y + NAME_TOP, tw + 2, "left", "item_name", name_color)
     else
-        local w = r.w - chip_w * 2                       -- 상태 칩을 피해 가운데에
-        Draw.text(entry.name, r.x + chip_w, r.y + NAME_TOP, w, "center", Draw.fit_size(entry.name, w, NAME_SIZES), name_color)
+        local w = r.w - chip_w - 10                      -- 상태 칩 오른쪽 칸의 가운데 (긴 영문 이름도 한 줄 — 글자를 줄인다)
+        Draw.text(entry.name, r.x + chip_w + 2, r.y + NAME_TOP, w, "center", Draw.fit_size(entry.name, w, NAME_SIZES), name_color)
     end
     Draw.text(entry.text, r.x + TEXT_PAD, r.y + TEXT_TOP, r.w - TEXT_PAD * 2, "center", SIZE.tiny, C.text_dim)
     if entry.veiled then                                 -- 봉인된 캠페인: 오른쪽 위 붉은 밀랍 인장 (이름 줄 높이)

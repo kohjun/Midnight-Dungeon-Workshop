@@ -2,7 +2,8 @@
 -- LÖVE 진입점. 모든 콜백을 core/StateManager 에 위임만 한다. 게임 로직 금지.
 
 require("lib.strict").enable()
-require("tools.SmokeTest").install_if_requested(arg) -- `--smoke-test` 플래그가 있을 때만 동작
+-- `--smoke-test` 플래그가 있을 때만 동작. 배포 빌드(tools/build_windows.ps1)에는 tools/ 가 없으므로 있을 때만 부른다
+if love.filesystem.getInfo("tools/SmokeTest.lua") ~= nil then require("tools.SmokeTest").install_if_requested(arg) end
 
 local StateManager = require("core.StateManager")
 

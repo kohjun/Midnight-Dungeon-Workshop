@@ -136,7 +136,8 @@ function QuestRules.delivery_block(workshop, quest)
 end
 
 -- 예전 저장(systems/GuildQuests 의 after_restore): 버전 5 이하(게시판 하나에 대기 · 진행 · 완료) = 진행 중인 의뢰만 ·
--- 버전 7 이하 = 주기를 다시 센다(갱신일 2 · 5 · 8 …), 실패한 의뢰는 내리고 위약금이 없던 의뢰엔 채운다
+-- 버전 7 이하 = 주기를 다시 센다(갱신일 2 · 5 · 8 …), 실패한 의뢰는 내리고 위약금이 없던 의뢰엔 채운다 ·
+-- 버전 8 = 갱신일 2 · 4 · 7 …일의 주기 번호로 (이번 주기에 이미 골랐으면 그대로 골라 둔 상태)
 function QuestRules.migrate(quests, version, today)
     quests.offers = quests.offers or {}
     local kept = {}
@@ -156,22 +157,41 @@ function QuestRules.migrate(quests, version, today)
             quest.penalty = quest.penalty or math.floor((quest.reward and quest.reward.gold or 0) * QUESTS.penalty_ratio + 0.5)
         end
     end
+    if version < 9 and quests.picked_cycle ~= nil then      -- 갱신일이 2 · 4 · 7 …일로 바뀌었다 (9): 이번 주기에 고른 기록만 새 번호로
+        local old = math.floor((today - QUESTS.first_day) / QUESTS.refresh_every)
+        quests.picked_cycle = quests.picked_cycle == old and QuestRules.cycle(today) or nil
+    end
 end
 
--- 3일 주기: 주기 번호 (first_day 부터 refresh_every 일씩) · 갱신일인가 · 다음 갱신일
+-- 주기: 첫 의뢰는 first_day(2일차) 아침 — 그 주기는 cycle_start(4일차) 전날까지, 그 뒤로는 cycle_start 부터 refresh_every 일마다
+-- (2 · 4 · 7 · 10 · 13 …일). 주기 번호 (1일차 -1 · 2~3일차 0 · 4~6일차 1 …) · 갱신일인가 · 다음 갱신일 · 이번 주기가 시작된 날
 function QuestRules.cycle(day)
-    return math.floor((day - QUESTS.first_day) / QUESTS.refresh_every)
+    if day < QUESTS.cycle_start then
+        return day >= QUESTS.first_day and 0 or -1
+    end
+    return 1 + math.floor((day - QUESTS.cycle_start) / QUESTS.refresh_every)
 end
 
 function QuestRules.is_refresh_day(day)
-    return day >= QUESTS.first_day and (day - QUESTS.first_day) % QUESTS.refresh_every == 0
+    return day == QUESTS.first_day or (day >= QUESTS.cycle_start and (day - QUESTS.cycle_start) % QUESTS.refresh_every == 0)
 end
 
 function QuestRules.next_refresh(day)
     if day < QUESTS.first_day then          -- 1일차: 첫 의뢰는 first_day 아침
         return QUESTS.first_day
+    elseif day < QUESTS.cycle_start then    -- 첫 주기(2 · 3일차) 다음은 cycle_start 아침
+        return QUESTS.cycle_start
     end
-    return QUESTS.first_day + (QuestRules.cycle(day) + 1) * QUESTS.refresh_every
+    return QUESTS.cycle_start + QuestRules.cycle(day) * QUESTS.refresh_every
+end
+
+function QuestRules.last_refresh(day)
+    if day < QUESTS.first_day then
+        return nil
+    elseif day < QUESTS.cycle_start then
+        return QUESTS.first_day
+    end
+    return QUESTS.cycle_start + (QuestRules.cycle(day) - 1) * QUESTS.refresh_every
 end
 
 -- 후보를 day 에 수락하면 생기는 기한 (보스 토벌은 게시 때 정한 보스 밤 — 이미 지났으면 nil = 더는 받을 수 없다)

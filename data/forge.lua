@@ -27,7 +27,7 @@ return {
     power = { 1.17, 1.37, 1.60, 1.87, 2.19, 2.56, 3.00, 3.51, 4.10, 4.80 },
     sale_share = 0.5,
 
-    anticipation = 0.9,         -- 결과 발표 전 긴장 연출(초) — +1 기본 제련
+    anticipation = 0.22,        -- +1 기본 제련: 망치를 들어 올린 짧은 정적 뒤 내려찍는다 (ui/ForgeStrike)
     risky_anticipation = 0.42,  -- 연마석을 쓰는 +2 이상: 짧고 날카로운 가열 맥동 뒤 결과 (ui/ForgeDrama)
     scrap_ratio = 0.15,         -- 파괴 시 고철 회수 = 판매가 × 비율 (공방 개조 용광로 안정화로 증가)
     scrap_min = 5,

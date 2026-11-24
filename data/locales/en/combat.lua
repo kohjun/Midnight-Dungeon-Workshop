@@ -31,6 +31,7 @@ return {
         traits_title = "Traits · Resistances",
         no_status = "None",
         no_traits = "No special resistances",
+        trait_threat = "Threat {percent}% — grown stronger by the day",
         shocked = "Shocked — takes +{pct}% damage",
         slowed = "Slowed — move speed -{pct}%",
         frozen = "Frozen — move speed -{pct}%",

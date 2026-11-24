@@ -4,7 +4,8 @@
 --   prepare(w)  : 원정 낮 — 진열장이 꺼지는 밤이므로 가장 강한 진열 무기(봉인 공명 슬롯 제외 — 최종 결전의 점화 스냅숏을 지킨다)를
 --                 주인공 무기와 맞바꿔 들고 간다. restore(w) 가 다음 낮에 되돌린다
 --   intent(...) : 한 틱의 조종 — 위험(원형 장판 안 · 가로 레인 위 · 다가오는 탄)부터 피하고, 없으면 보스와 거리를 맞춰 공격 ·
---                 스킬(R = 아이기스 · 막판, E = 체력이 낮을 때, Q = 사거리 안)
+--                 스킬(R = 아이기스 · 막판, E = 체력이 낮을 때, Q = 사거리 안) · 공명 게이지가 가득 차면 F 공명 필살기(보스가 공중에
+--                 뜨지 않았을 때). 다가오는 탄을 저스트 가드 타이밍에 막으면 되받아치는 탄(reflectable)은 보스에게 되돌아간다(반사)
 --   fight(w, record) : 결투를 끝까지 돌리고 PortalExpedition.finish — 시간 한도(LIMIT 초)를 넘기면 패배로 친다
 
 local RNG = require("core.RNG")
@@ -99,6 +100,7 @@ end
 
 function BalancePortal.intent(combat, brain)
     local intent = { move_x = 0, move_y = 0 }
+    intent.ultimate = combat.resonance:ready() and not combat.boss.airborne and not combat.boss.dead
     if evade(combat, brain, intent) ~= nil then
         return intent
     end
@@ -169,6 +171,7 @@ function BalancePortal.fight(w, record)
         boss_hp = boss.hp / boss.max_hp, just = combat.stats.just_guards, hits = combat.stats.hits_taken,
         attack = hero.stats.attack, max_hp = hero.max_hp, aegis = boss.aegis_done, casts = combat.skills.casts.q + combat.skills.casts.e
             + combat.skills.casts.r, timeout = combat.time >= LIMIT - 1,
+        grade = combat.style:finish(), fired = combat.resonance.fired, parries = combat.stats.parries or 0,
     }
     PortalExpedition.finish(w)
 end
@@ -178,7 +181,12 @@ function BalancePortal.report(emit, records)
     local by = {}
     for _, r in ipairs(records) do
         for _, fight in ipairs(r.portal or {}) do
-            local b = by[fight.boss] or { n = 0, won = 0, time = 0, hp = 0, just = 0, hits = 0, timeout = 0, attack = 0, boss_hp = 0 }
+            local b = by[fight.boss] or { n = 0, won = 0, time = 0, hp = 0, just = 0, hits = 0, timeout = 0, attack = 0, boss_hp = 0,
+                fired = 0, parries = 0, grades = {} }
+            b.fired, b.parries = b.fired + (fight.fired or 0), b.parries + (fight.parries or 0)
+            if fight.outcome == "won" and fight.grade ~= nil then
+                b.grades[fight.grade] = (b.grades[fight.grade] or 0) + 1
+            end
             by[fight.boss] = b
             b.n, b.time, b.just, b.hits, b.attack = b.n + 1, b.time + fight.time, b.just + fight.just, b.hits + fight.hits, b.attack + fight.attack
             b.won = b.won + (fight.outcome == "won" and 1 or 0)
@@ -194,6 +202,12 @@ function BalancePortal.report(emit, records)
                 .. "just guards %.1f · hits taken %.1f · hero attack %.1f · timeouts %d", id, b.n, b.n / #records * 100,
                 b.won / b.n * 100, b.time / b.n, b.hp / math.max(1, b.won) * 100, b.boss_hp / lost * 100, b.just / b.n,
                 b.hits / b.n, b.attack / b.n, b.timeout)
+            local grades = {}
+            for _, rank in ipairs(PORTAL.style.ranks) do
+                grades[#grades + 1] = string.format("%s %.0f%%", rank, (b.grades[rank] or 0) / math.max(1, b.won) * 100)
+            end
+            emit("portal %s climax: resonance %.2f/fight · parries %.2f/fight · style (wins) %s", id, b.fired / b.n, b.parries / b.n,
+                table.concat(grades, " · "))
         end
     end
 end

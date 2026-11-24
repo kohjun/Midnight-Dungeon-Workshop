@@ -51,6 +51,9 @@ end
 BalanceAI.due_soon = BalanceGuild.due_soon
 
 local function sweep(w)
+    if BalanceGuild.hinted_scan(w, SCAN_DT) then             -- 공방 개조 '자동 판별 보조': 표식 자리만 훑는다
+        return
+    end
     local a, s = w.appraisal, LAYOUT.day.bench_slot
     for row = 0, 8 do
         for col = 0, 8 do

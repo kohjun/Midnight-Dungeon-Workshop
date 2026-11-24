@@ -135,12 +135,12 @@ local function check_screens(check, campaign, shots, missing_assets)
     local combat = state:get_combat()
     combat.intro = 0
     check(state:get_arena():kind() == (missing_assets and "code" or "illustration"), "arena backdrop: " .. state:get_arena():kind())
-    state:keypressed("d")
+    state:keypressed("right")                                          -- 방향키 이동 · D = 과부하 각성
     for _ = 1, 40 do
         state:update(DT)
     end
-    state:keyreleased("d")
-    state:keypressed("r")
+    state:keyreleased("right")
+    state:keypressed("d")
     state:mousepressed(640, 400, 1)
     for _ = 1, 4 do
         state:update(DT)

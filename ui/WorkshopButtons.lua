@@ -41,6 +41,15 @@ local function gated(block, opts)
     return opts
 end
 
+-- 점진적 해금으로 아직 잠긴 기능이면 사유 키 · 변수 (systems/RunUnlock — "N일차 아침에 열립니다")
+local function locked(w, feature)
+    local key = w.unlock:block(feature)
+    if key ~= nil then
+        return key, { day = w.unlock.opens_on(feature) }
+    end
+    return nil
+end
+
 -- 도구 선반 타일: 켜져 있는 동안에는 언제든 다시 눌러 끌 수 있어야 한다. 아래쪽에 자원 게이지
 local function tool_button(input, w, tool, kind, color, block)
     local opts = gated(function()
@@ -203,16 +212,24 @@ function WorkshopButtons.build(input, w)
             disabled_message = function() return I18n.t("disabled.cannot_start_night") end,
         } },
         { "guild", label("buttons.guild"), gated(function()
+            local key, vars = locked(w, "guild")
+            if key ~= nil then
+                return key, vars
+            end
             return not w:is_day() and "disabled.guild_day_only" or nil
         end, { icon = "banner", sprite = "icon_guild", on_click = function() input:request_modal("guild") end }) },
-        { "quests", label("buttons.quests"), {
+        { "quests", label("buttons.quests"), gated(function() return locked(w, "quests") end, {
             icon = "quest", sprite = "icon_quest", on_click = function() input:request_modal("quests") end,
             badge = function() return w.quests:pending_total() end,
-        } },
+        }) },
         { "compendium", label("compendium.button"), {
             icon = "gem", sprite = "icon_compendium", on_click = function() input:request_modal("compendium") end,
         } },
         { "upgrades", label("buttons.upgrades"), gated(function()
+            local key, vars = locked(w, "upgrades")
+            if key ~= nil then
+                return key, vars
+            end
             return not w:is_day() and "disabled.upgrades_day_only" or nil
         end, { icon = "hammer", sprite = "icon_upgrade", on_click = function() input:request_modal("upgrades") end }) },
         { "settings", label("buttons.settings"), {

@@ -188,6 +188,7 @@ return {
         day_hint = "No monsters come by day. Arrange your showcase for the night.",
         until_dawn = "Until dawn",
         dawn_in = "Dawn in {seconds}s",
+        threat = "Threat {percent}%",
         next_wave = "Next big wave in {seconds}s",
         last_assault = "Final assault before dawn",
         overtime = "Dawn — defeat the last {count} monsters to close the shutter",

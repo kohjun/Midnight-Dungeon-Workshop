@@ -6,6 +6,7 @@
 --   date(combat)           : 상단 원정 날짜 배지 "M개월 D일 · 원정 이름"
 
 local I18n = require("systems.I18n")
+local KEYS = require("data.controls").portal_keys     -- 스킬 키 표기 (A / S / D)
 local CalendarText = require("ui.CalendarText")
 local HeroText = require("ui.HeroText")
 local UI = require("data.ui")
@@ -34,7 +35,7 @@ end
 
 function PortalText.date(combat)
     return I18n.t("portal.date", { date = CalendarText.full(combat.workshop),
-        title = I18n.t("portal.boss." .. combat.expedition.boss .. ".title") })
+        title = I18n.t(combat.expedition.title_key or ("portal.boss." .. combat.expedition.boss .. ".title")) })
 end
 
 local function gear_line(entry)
@@ -65,18 +66,39 @@ function PortalText.hero_tooltip(combat)
         lines[#lines + 1] = gear_line(entry)
     end
     for _, key in ipairs({ "q", "e", "r" }) do
-        lines[#lines + 1] = line(HeroText.skill(key:upper(), stats.skills[key]), SKILL_COLOR[key])
+        lines[#lines + 1] = line(HeroText.skill(KEYS[key], stats.skills[key]), SKILL_COLOR[key])
     end
     return lines
 end
 
+-- F 공명 필살기 칸: 게이지 · 지금 투영될 진열장 무기 수 · 점화 칸 · 예상 피해 + 규칙
+local function ultimate_tooltip(combat)
+    local resonance = combat.resonance
+    local list = require("systems.PortalResonance").volley(combat.workshop, combat.hero:attack_power())
+    local damage, lit = 0, 0
+    for _, spirit in ipairs(list) do
+        damage, lit = damage + spirit.damage, lit + (spirit.lit and 1 or 0)
+    end
+    local lines = { line(I18n.t("portal.keys.ultimate"), C.gold, SIZE.body),
+        line(I18n.t("portal.resonance.gauge", { pct = math.floor(resonance:ratio() * 100) }), resonance:ready() and C.gold or C.text),
+        line(I18n.t(list[1] and list[1].fallback and "portal.resonance.fallback" or "portal.resonance.volley",
+            { count = #list, lit = lit, damage = math.floor(damage + 0.5) }), C.accent) }
+    for _, text in ipairs(I18n.list("portal.resonance.rules")) do
+        lines[#lines + 1] = line(text, C.text_dim)
+    end
+    return lines, C.gold
+end
+
 function PortalText.slot_tooltip(combat, id)
+    if id == "ultimate" then
+        return ultimate_tooltip(combat)
+    end
     local stats = combat.hero.stats
     if SKILL_COLOR[id] ~= nil then
-        local lines = { line(I18n.t("portal.keys." .. id), SKILL_COLOR[id], SIZE.body), line(HeroText.skill(id:upper(), stats.skills[id])) }
+        local lines = { line(I18n.t("portal.keys." .. id), SKILL_COLOR[id], SIZE.body), line(HeroText.skill(KEYS[id], stats.skills[id])) }
         local left = combat.skills.cooldowns[id]
         if left > 0 then
-            lines[#lines + 1] = line(I18n.t("portal.fx.cooldown", { key = id:upper(), seconds = string.format("%.1f", left) }), C.text_dim)
+            lines[#lines + 1] = line(I18n.t("portal.fx.cooldown", { key = KEYS[id], seconds = string.format("%.1f", left) }), C.text_dim)
         end
         return lines, SKILL_COLOR[id]
     end

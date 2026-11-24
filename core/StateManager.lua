@@ -143,6 +143,19 @@ function StateManager.set_top_layer(layer)
     _top = layer
 end
 
+-- 화면 상태와 상관없이 매 프레임 도는 배경 서비스 { update(dt), quit() } (예: systems/SteamBridge 의 콜백 처리).
+-- 같은 표를 두 번 등록하지 않는다
+local _services = {}
+
+function StateManager.add_service(service)
+    for _, existing in ipairs(_services) do
+        if existing == service then
+            return
+        end
+    end
+    _services[#_services + 1] = service
+end
+
 -- 오버레이가 지금 입력을 잠그고 있는지
 function StateManager.input_locked()
     return _overlay ~= nil and _overlay.blocks_input()
@@ -159,6 +172,9 @@ function StateManager.update(dt)
     end
     if _top ~= nil then
         _top.update(dt)
+    end
+    for _, service in ipairs(_services) do
+        service.update(dt)
     end
 end
 
@@ -222,6 +238,11 @@ function StateManager.quit()
     local cancelled = entry ~= nil and invoke(entry.instance, "quit") == true
     if not cancelled and _top ~= nil then
         _top.quit()      -- 운영체제 커서 복구
+    end
+    if not cancelled then
+        for _, service in ipairs(_services) do
+            service.quit()
+        end
     end
     return cancelled
 end

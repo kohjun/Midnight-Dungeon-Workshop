@@ -55,8 +55,12 @@ function BalanceSim.run_one(difficulty, seed)
     local BalancePortal = require("tools.BalancePortal")
     require("systems.MetaProgression").use_memory_only()
     RNG.set_seed(seed)
-    local w = Workshop({ difficulty = difficulty, starter = true })
+    local w = Workshop({ difficulty = difficulty, starter = true })     -- 모든 기능이 열린 런 (점진적 해금 없음)
     local record = BalanceReport.new_record()
+    require("core.EventBus").subscribe("forge:awaken_offered", function(p)      -- 각성 3택1: AI 가 바로 고른다
+        w.awaken:choose(p.item, require("tools.BalanceForge").pick_awakening(p.choices))
+        record.awakened = (record.awakened or 0) + 1
+    end, { owner = record })
     BalanceReport.track(w, record)
     w:begin()
     for _ = 1, w.max_days * 4 do
@@ -91,6 +95,7 @@ function BalanceSim.run_one(difficulty, seed)
         end
     end
     BalanceReport.finish(w, record)
+    require("core.EventBus").unsubscribe_owner(record)
     w:destroy()
     return record
 end

@@ -7,7 +7,7 @@
 --   customer_rules()    : 손님 규칙 (가을: 정직 확률 ↓ · 부풀림 ↑ — 위조 증가)
 --   supply_mult()       : UV 배터리·정화수 소모 배율 (난이도)
 --   wave_day(day)       : 밤 웨이브 실효 일차 = 1 + (일차 - 1) × 난이도 pace (긴 계약일수록 완만하게 강해진다)
---   night_modifiers()   : 밤 몬스터 수정자 = 계절(겨울 체력·방어력) · 포탈 간섭
+--   night_modifiers()   : 밤 몬스터 수정자 = 계절(겨울 체력·방어력) · 포탈 간섭 · 심연 무한 모드 강화(endless = { hp, damage, mid_mix })
 -- 그리기 금지.
 
 local Calendar = require("systems.Calendar")
@@ -51,7 +51,8 @@ function METHODS:customer_rules()
     local base = self.rules.customer or {}
     local mods = self:season_mods()
     local ask, rare = self.upgrades:stat("ask_mult", 1), self.upgrades:stat("rare_mult", 1)      -- 공방 개조: 흥정 · 희귀 유물
-    if mods.honest_mult == 1 and mods.overclaim_add == 0 and ask == 1 and rare == 1 then
+    local no_armor = self.unlock ~= nil and not self.unlock:is_open("gear")      -- 장비창이 잠긴 동안 방어구 손님은 없다
+    if mods.honest_mult == 1 and mods.overclaim_add == 0 and ask == 1 and rare == 1 and not no_armor then
         return base
     end
     local rules = {}
@@ -60,7 +61,7 @@ function METHODS:customer_rules()
     end
     rules.honest_chance = (base.honest_chance or BALANCE.customer.honest_chance) * mods.honest_mult
     rules.overclaim_chance = math.min(1, (base.overclaim_chance or BALANCE.customer.overclaim_chance) + mods.overclaim_add)
-    rules.upgrade_ask_mult, rules.rare_mult = ask, rare
+    rules.upgrade_ask_mult, rules.rare_mult, rules.no_armor = ask, rare, no_armor
     return rules
 end
 
@@ -80,6 +81,9 @@ function METHODS:night_modifiers()
         result.defense = mods.monster_defense
     end
     result.interference = mods.interference      -- '스승의 흔적' 포탈 간섭 단계 (몬스터 툴팁이 방어력 출처를 밝힌다)
+    if self.endless ~= nil then
+        result.endless = self.endless:night_scaling(self.day)     -- 심연 무한 모드: 위협도 · 방벽 피해 · 중간급 비중
+    end
     return result
 end
 

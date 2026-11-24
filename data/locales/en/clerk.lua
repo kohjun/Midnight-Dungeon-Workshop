@@ -115,5 +115,11 @@ return {
             "No business at night, I'm afraid. Please come back in the morning.",
             "The counter is closed while the portal stirs. Stay safe!",
         },
+        unlock_guild = {
+            "Welcome, {address}! The guild counter is open from today. Restock UV batteries and water in the shop, and please pick one of the three requests.",
+        },
+        unlock_workshop = {
+            "I've opened the hero's gear and the workshop blueprint for you, {address}! Guests bringing armor will start dropping by too.",
+        },
     },
 }

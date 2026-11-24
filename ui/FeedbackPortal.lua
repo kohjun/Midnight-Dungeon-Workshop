@@ -50,12 +50,41 @@ function FeedbackPortal:new(fx, hud, arena, on_hitstop)
             fx:ring(p.x, p.y - 40, INK, { from = 10, to = 46, life = 0.3, width = 4 })
         end
     end)
-    on("portal:just_guard", function(p)
-        fx:ring(p.x, p.y - 70, GOLD, { from = 16, to = 160, life = 0.45, width = 7 })
-        fx:ring(p.x, p.y - 70, C.text, { from = 8, to = 90, life = 0.3, width = 3 })
-        fx:flash(GOLD, 0.25, 0.2)
+    on("portal:just_guard", function(p)              -- 슬로모션 · 미세 줌은 ui/PortalCamera
+        fx:ring(p.x, p.y - 70, GOLD, { from = 16, to = 200, life = 0.5, width = 9 })
+        fx:ring(p.x, p.y - 70, C.text, { from = 8, to = 110, life = 0.32, width = 4 })
+        fx:burst(p.x + (p.facing or 1) * 30, p.y - 80, { count = 26, colors = { GOLD, C.text }, speed_min = 160, speed_max = 460,
+            life_max = 0.5, size_max = 4, shape = "spark" })
+        fx:flash(GOLD, 0.42, 0.22)
         fx:float_text(p.x, p.y - 150, I18n.t("portal.just"), GOLD, { size = SIZE.large })
         on_hitstop(0.07)
+    end)
+    on("portal:reflected", function(p)               -- 저스트 가드로 탄을 되받아침
+        fx:ring(p.x, p.y - 46, GOLD, { from = 6, to = 70, life = 0.3, width = 5 })
+        fx:float_text(p.x, p.y - 110, I18n.t("portal.parry"), GOLD, { size = SIZE.body })
+    end)
+    on("portal:parry_hit", function(p)
+        fx:burst(p.x, p.y, { count = 30, colors = { GOLD, C.text, VIOLET }, speed_min = 120, speed_max = 420, life_max = 0.6,
+            size_max = 5, shape = "spark" })
+        fx:ring(p.x, p.y, GOLD, { from = 10, to = 130, life = 0.4, width = 6 })
+        fx:shake(0.4)
+        on_hitstop(0.06)
+    end)
+    on("portal:resonance_fired", function(p)        -- 공명 필살기: 황금 섬광 · 흔들림 (암전 · 영체는 ui/PortalArenaView)
+        fx:flash(GOLD, 0.5, 0.35)
+        fx:shake(0.5)
+        fx:ring(p.x, p.y - 120, GOLD, { from = 20, to = 260, life = 0.6, width = 8 })
+        fx:float_text(p.x, p.y - 220, I18n.t(p.fallback and "portal.resonance.fallback_cry" or "portal.resonance.cry"), GOLD,
+            { size = SIZE.large })
+    end)
+    on("portal:resonance_hit", function(p)
+        fx:burst(p.x, p.y, { count = p.lit and 18 or 10, colors = { p.lit and GOLD or C.text, GOLD }, speed_min = 100, speed_max = 340,
+            life_max = 0.45, size_max = 4, shape = "spark" })
+    end)
+    on("portal:style_rank", function(p)
+        if p.up then
+            hud:toast(I18n.t("portal.style.rank_up", { rank = p.rank }), "good")
+        end
     end)
     on("portal:roll", function(p)
         fx:burst(p.x, p.y, { count = 8, colors = { INK, { 0.3, 0.24, 0.26 } }, speed_min = 30, speed_max = 120, gravity = 120,

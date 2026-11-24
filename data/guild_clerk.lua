@@ -26,6 +26,7 @@ return {
         pick_quest = 3, pick_uv_pack = 2, pick_water_barrel = 2, pick_repair_kit = 2, pick_tempering_stone = 2,
         thanks_buy = 4, thanks_accept = 4, thanks_reward = 4, thanks_deliver = 3,
         sorry_gold = 3, sorry_closed = 3, sorry_full = 2, sorry_night = 2,
+        unlock_guild = 1, unlock_workshop = 1,          -- 점진적 해금 안내 (ui/UnlockNotice — 2 · 3일차 아침)
     },
     greet = { low_gold = 80, upkeep_days = 2, first_days = 2 },
 }

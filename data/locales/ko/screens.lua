@@ -35,6 +35,8 @@ return {
         hint = "카드를 클릭하거나 F1~F5   ·   F6 튜토리얼 다시 보기   ·   ESC 뒤로",
         replay_on = "튜토리얼 다시 보기: 켜짐",
         replay_off = "튜토리얼 다시 보기: 꺼짐",
+        open_all_on = "1일차부터 모든 기능 열기: 켜짐",
+        open_all_off = "1일차부터 모든 기능 열기: 꺼짐",
     },
 
     intro = {
@@ -77,6 +79,7 @@ return {
         rp_detail = "생존 {days}  +  유지비 {tributes}  +  처치 {kills}  +  클리어 {clear}   ×  난이도 {mult}",
         unlocked = "새 난이도 해금: {tier} · {mode}",
         hint = "SPACE / 빈 곳 클릭: 타이틀     R: 같은 시드로 재도전",
+        hint_endless = "E: 심연 무한 모드     SPACE / 빈 곳 클릭: 타이틀     R: 같은 시드로 재도전",
     },
 
     run = {

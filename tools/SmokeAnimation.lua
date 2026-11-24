@@ -95,7 +95,11 @@ local function check_motion(image, canvas)
     end
     check(motion:state(goblin).phase == "lunge", "windup turns into a lunge")
     EventBus.emit("combat:wall_hit", { monster = goblin, damage = 1, x = wall_x, y = goblin.y })
-    check(#motion:ghosts() == 1, "wall hit leaves an impact ghost")
+    check(#motion:ghosts() == 0 and motion:state(goblin).phase == "walk", "a monster that stays at the wall (siege) leaves no ghost")
+    goblin.dead = true                                          -- 부딪히며 사라지는 우두머리처럼
+    EventBus.emit("combat:wall_hit", { monster = goblin, damage = 1, x = wall_x, y = goblin.y })
+    check(#motion:ghosts() == 1, "a monster that vanishes on the wall hit leaves an impact ghost")
+    goblin.dead = false
     motion:update(0.04, combat)
     local squash = motion:ghost_pose(motion:ghosts()[1], 1)
     check(squash.sx < 1 and squash.sy > 1, "the ghost squashes on impact")

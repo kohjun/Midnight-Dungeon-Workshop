@@ -1,6 +1,7 @@
 -- data/quests.lua
--- 던전 관리 길드 의뢰 (systems/GuildQuests · 길드 창 [길드 의뢰] 탭 ui/GuildQuestTab). 1일차에는 의뢰가 없고, first_day(2일차)부터
--- refresh_every 일마다(2 · 5 · 8 · 11 …일) 아침에 서로 다른 후보 offer_count 개가 갱신된다 — 그날 아침 길드 창이 스스로 열리고
+-- 던전 관리 길드 의뢰 (systems/GuildQuests · 길드 창 [길드 의뢰] 탭 ui/GuildQuestTab). 1일차에는 의뢰가 없고, first_day(2일차) 아침
+-- 첫 후보가 나온 뒤 cycle_start(4일차)부터 refresh_every 일마다(2 · 4 · 7 · 10 · 13 …일) 아침에 서로 다른 후보 offer_count 개가 갱신된다
+-- (점진적 해금 런은 2일차 아침에 길드가 열리며 첫 의뢰를 고르고, 4일차부터 3일 주기에 합류한다 — systems/RunUnlock) — 그날 아침 길드 창이 스스로 열리고
 -- 셋 중 하나를 반드시 골라야 닫힌다 (ui/MorningGuild · GuildModalView 의 must_pick). 나머지 둘은 그 주기 마감.
 -- 맡은 의뢰(진행 중 + 보상 대기)는 max_active 개까지 — 한 주기에 하나씩이라 넉넉해서 지난 주기의 의뢰가 진행 중이어도 계속 받는다.
 --   달성하면 [보상 수령]으로 보상을 받는다. 수락한 의뢰는 deadline(수락한 날 + days - 1, 보스 토벌은 그 보스 밤) 일차의 밤이
@@ -16,7 +17,8 @@
 
 return {
     first_day = 2,
-    refresh_every = 3,          -- 후보 갱신 주기(일): 2 · 5 · 8 · 11 …일 아침 (1일차에는 의뢰가 없다)
+    cycle_start = 4,            -- 첫 주기(2 · 3일차) 다음 갱신일 — 여기서부터 refresh_every 일마다
+    refresh_every = 3,          -- 후보 갱신 주기(일): 2 · 4 · 7 · 10 · 13 …일 아침 (1일차에는 의뢰가 없다)
     offer_count = 3,            -- 갱신 때 후보 수 (서로 다른 의뢰) — 그 주기에 하나만 수락
     max_active = 3,             -- 동시에 맡을 수 있는 의뢰 (진행 중 + 보상 대기)
     discount_cap = 0.12,        -- 의뢰 보상의 결계 유지비 할인은 한 번의 징수에 합쳐서 이 비율까지만

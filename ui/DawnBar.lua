@@ -2,7 +2,8 @@
 -- 밤 레인 위쪽 새벽 진행 막대 (ui/LaneView 가 그린다 — 규칙 계산 없음, 시간 · 눈금은 systems/Combat 의 duration · wave_marks).
 --   어두운 철제 · 석조 틀 안에 밤(남색 · 보라)에서 새벽 여명(호박 · 금빛)으로 물드는 게이지. 왼쪽 끝 초승달 · 오른쪽 끝 떠오르는 해
 --   (코드 벡터). 2~4단 웨이브가 시작되는 시각마다 눈금 — 지나간 눈금은 금빛, 다음 눈금은 맥동한다.
---   아래 줄: 왼쪽 "새벽까지 N초" · 오른쪽 "다음 큰 웨이브 N초" (없으면 "마지막 공세"). 새벽이 지났는데 몬스터가 남았으면 소탕 시간 —
+--   아래 줄: 왼쪽 "새벽까지 N초" · 가운데 "위협도 N%"(날마다 강해지는 마물 — combat.threat) · 오른쪽 "다음 큰 웨이브 N초"
+--   (없으면 "마지막 공세"). 새벽이 지났는데 몬스터가 남았으면 소탕 시간 —
 --   게이지가 붉게 맥동하고 남은 몬스터 수를 보여 준다.
 
 local I18n = require("systems.I18n")
@@ -100,6 +101,10 @@ function DawnBar.draw(combat, time)
     local label = overtime and I18n.t("lane.overtime", { count = combat:alive_count() })
         or I18n.t("lane.dawn_in", { seconds = math.ceil(combat:time_left()) })
     Draw.label_text(label, x, label_y, w * 0.55, "left", SIZE.tiny, overtime and C.danger or C.text)
+    if combat.threat ~= nil then                                         -- 가운데: 오늘 밤 마물 위협도 (날마다 오른다)
+        Draw.label_text(I18n.t("lane.threat", { percent = combat.threat.percent }), x + w * 0.3, label_y, w * 0.4, "center", SIZE.tiny,
+            { 1.0, 0.55, 0.42 })
+    end
     if not overtime then
         local wave = upcoming and I18n.t("lane.next_wave", { seconds = math.ceil(upcoming - combat.elapsed) }) or I18n.t("lane.last_assault")
         Draw.label_text(wave, x + w * 0.45, label_y, w * 0.55, "right", SIZE.tiny, upcoming and C.text_dim or C.danger)

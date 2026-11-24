@@ -13,6 +13,22 @@ local WAVES = require("data.waves")
 
 local WaveCrowd = {}
 
+-- 그 실효 일차 밤의 마물 강화 (첫날부터 매 밤 오른다 — data/waves.lua 의 hp_growth · threat · late):
+--   { hp, damage, speed (배율), percent = 화면 "위협도 N%"(체력 배율 × 100), visual = 위협 연출 0~1 }
+--   endless: 심연 무한 모드 강화 { hp, damage } (systems/EndlessMode.night_scaling — 계약 런은 nil)
+function WaveCrowd.threat(wave_day, endless)
+    local grow, threat = math.max(0, wave_day - 1), WAVES.threat
+    local late = math.max(0, wave_day - WAVES.late.from)
+    local hp = (1 + WAVES.hp_growth * grow) * (1 + WAVES.late.hp * late) * (endless and endless.hp or 1)
+    return {
+        hp = hp,
+        damage = (1 + threat.damage_growth * grow) * (1 + WAVES.late.damage * late) * (endless and endless.damage or 1),
+        speed = 1 + math.min(threat.speed_max, threat.speed_growth * grow),
+        percent = math.floor(hp * 100 + 0.5),
+        visual = math.min(1, grow / threat.visual_full),
+    }
+end
+
 -- 일반 스폰 간격(초)과 한 번에 나오는 수
 function WaveCrowd.interval(wave_day)
     return math.max(WAVES.interval_min, WAVES.interval_start - WAVES.interval_decay * (wave_day - 1))

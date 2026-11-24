@@ -30,7 +30,8 @@ function PortalHero.compute_stats(workshop)
     local weapon = workshop:hero_gear().weapon
     local working = weapon ~= nil and not weapon:is_worn_out()
     local type_mult = SPEC.type_mult[stats.damage_type] or 1
-    stats.attack = HERO_DATA.base.attack + (working and weapon:attack() * HERO_DATA.weapon.attack_share * type_mult or 0)
+    stats.attack = (HERO_DATA.base.attack + (working and weapon:attack() * HERO_DATA.weapon.attack_share * type_mult or 0))
+        * stats.awaken.attack_mult                                  -- 강화 돌파 각성 (systems/ForgeAwaken.hero_mods)
     stats.ranged = working and SPEC.ranged.shapes[weapon.proto.shape] == true
     stats.reduction = math.min(SPEC.defense.cap, stats.defense * SPEC.defense.per_point)
     return stats
@@ -245,7 +246,7 @@ function PortalHero:take_hit(hit)
     local front = (hit.x - self.x) * self.facing >= -8
     if self.blocking and hit.blockable and front then
         local just = self._combat.time - self.block_started <= SPEC.block.just_window
-        damage = damage * (1 - (just and SPEC.block.just_reduction or SPEC.block.reduction))
+        damage = damage * (1 - (just and SPEC.block.just_reduction or math.min(0.9, SPEC.block.reduction + self.stats.awaken.block_bonus)))
         result = just and "just" or "blocked"
     end
     damage = damage * (1 - self.stats.reduction) * (1 - (self.guard > 0 and self.guard_ratio or 0))
@@ -255,6 +256,9 @@ function PortalHero:take_hit(hit)
     end
     if self.reflect_time > 0 and hit.damage > 0 then
         self._combat:reflect(hit.damage * self.reflect)
+    end
+    if self.stats.awaken.thorns > 0 and hit.damage > 0 then        -- 각성: 피격 시 반격 충격파
+        self._combat:reflect(self:attack_power() * self.stats.awaken.thorns)
     end
     self:_lose(damage)
     if hit.erosion and result == "hit" then

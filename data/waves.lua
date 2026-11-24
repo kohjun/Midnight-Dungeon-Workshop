@@ -9,6 +9,10 @@
 --                  선봉 → 고속 · 원거리 혼합 러시 → 중장갑 압박 → 새벽 직전 총공세 (밤 화면 새벽 막대의 눈금 = 2~4단 시작)
 --   variance     : 일반 몬스터의 이동속도 · 체력 편차 ±(base + per_wave_day × (실효 일차-1)) (상한 max, 난이도 variance_mult 배)
 --   boss / midboss : 월말(10·20·30…일) 대보스 · 월 중순(5·15·25…일) 중간 보스 — 밤 at 초에 등장 (난이도 boss · midboss 규칙이 덮어쓴다)
+--   threat       : 날마다 강해지는 마물 (systems/WaveCrowd.threat — 첫날부터 매 밤 오른다): 체력 x (1 + hp_growth × (실효 일차-1)) ·
+--                  방벽 피해 x (1 + damage_growth × (실효 일차-1)) · 이동속도 x (1 + min(speed_max, speed_growth × (실효 일차-1))),
+--                  그 위에 아래 late 를 곱한다. 화면 "위협도 N%" = 체력 배율 × 100 (밤 시작 알림 · 새벽 막대 · 몬스터 툴팁),
+--                  visual_full = 이 실효 일차에서 위협 연출(몸집 · 붉은 색조 · 발밑 붉은 기운)이 가득 찬다 (보스는 몸집 그대로)
 --   late         : 중후반 위협 — 실효 일차 late.from 이후 n 일마다 체력 x (1 + late.hp × n) · 방벽 피해 x (1 + late.damage × n).
 --                  체력 배율은 그 밤의 모든 몬스터(우두머리 포함 — hp_growth · 계절처럼)가 함께 받고,
 --                  방벽 피해 배율은 일반 몬스터(돌격 무리·소환 포함)만 받는다 — 우두머리의 피해는 escalation 의 달별 배율만.
@@ -28,8 +32,9 @@ return {
     interval_start = 1.5,
     interval_decay = 0.055,
     interval_min = 0.36,
-    hp_growth = 0.2,
-    late = { from = 5, hp = 0.04, damage = 0.05 },
+    hp_growth = 0.21,
+    threat = { damage_growth = 0.012, speed_growth = 0.004, speed_max = 0.12, visual_full = 25 },
+    late = { from = 5, hp = 0.04, damage = 0.04 },
     group_every_days = 6,
     phases = {
         { id = "vanguard", from = 0, interval = 1.5 },

@@ -27,6 +27,13 @@ return {
         forge_heat = { file = "assets/sfx/forge_heat.wav", volume = 0.8, min_interval = 0.2, voices = 1 },
         forge_overclock_ok = { file = "assets/sfx/forge_overclock_ok.wav", volume = 0.95, min_interval = 0.2, voices = 1 },
         forge_shatter = { file = "assets/sfx/forge_shatter.wav", volume = 1.0, min_interval = 0.2, voices = 1 },
+        -- 용광로 타격 손맛 (ui/ForgeStrike): 망치 내려찍기 · 구간 돌파(+5 · +8 · +10) · 실패 균열
+        forge_strike = { file = "assets/sfx/forge_strike.wav", volume = 0.9, min_interval = 0.15, voices = 1 },
+        forge_breakthrough = { file = "assets/sfx/forge_breakthrough.wav", volume = 0.95, min_interval = 0.4, voices = 1 },
+        forge_crack = { file = "assets/sfx/forge_crack.wav", volume = 0.8, min_interval = 0.15, voices = 1 },
+        -- 포탈 결투 클라이맥스: 저스트 가드 패링(맑고 묵직한 금속) · 진열장 공명 필살기
+        parry_clang = { file = "assets/sfx/parry_clang.wav", volume = 0.95, min_interval = 0.08, voices = 2 },
+        resonance_burst = { file = "assets/sfx/resonance_burst.wav", volume = 0.95, min_interval = 0.5, voices = 1 },
         -- UV 감정 결함·위조 적발 (날카로운 감정 적발음)
         uv_defect_reveal = { file = "assets/sfx/uv_defect_reveal.wav", volume = 0.85, min_interval = 0.15, voices = 2 },
         -- 망치 커서 클릭 (ui/CursorManager — 버튼 위가 아닌 곳을 누를 때만, 낮은 볼륨 · 짧은 쿨타임 · 재생마다 미세 피치 랜덤)
@@ -108,7 +115,9 @@ return {
         -- 포탈 원정 결투 (systems/Portal*): 타격 · 피격 · 저스트 가드 · 구르기 · 스킬 · 아이기스 · 장비 마모
         ["portal:hit"] = "monster_hit",
         ["portal:hero_hit"] = "forge_dud",
-        ["portal:just_guard"] = "forge_overclock_ok",
+        ["portal:just_guard"] = "parry_clang",          -- 저스트 가드: 맑고 묵직한 금속 패링
+        ["portal:parry_hit"] = "forge_strike",          -- 되받아친 탄이 보스에 꽂힘
+        ["portal:resonance_fired"] = "resonance_burst", -- 진열장 공명 필살기
         ["portal:roll"] = "cursor_tap",
         ["portal:skill"] = "overclock_on",
         ["portal:aegis_raised"] = "uv_defect_reveal",

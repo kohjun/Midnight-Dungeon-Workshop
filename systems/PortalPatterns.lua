@@ -5,7 +5,9 @@
 --                 "aim"(부채꼴 탄막 조준선) · "bullet"(투사체 — 사이로 피하거나 막는다)
 --   patterns    : charge(파수꾼 직선 균열 돌진) · slam(지면 강타) · fan(부채꼴 균열 탄막) /
 --                 wave(스승 횡단 균열 파동) · leap(망치 도약 강타 — 주인공을 쫓는 장판) · eruption(발밑 3연속 균열 분출 + 침식)
---   막을 수 있는 공격(blockable): 돌진 · 탄막 · 파동 / 막을 수 없는 바닥 공격: 강타 · 도약 · 분출 (피해야 한다)
+--   막을 수 있는 공격(blockable): 돌진 · 탄막 · 파동 · 구체 / 막을 수 없는 바닥 공격: 강타 · 도약 · 분출 (피해야 한다)
+--   되받아칠 수 있는 탄(reflectable — 파수꾼 부채꼴 균열탄 · 스승 보랏빛 균열 구체 volley): 저스트 가드로 막으면 보스에게 되돌아간다
+--   (PortalCombat:parry → 되돌아가는 탄이 보스에 닿으면 parry_hit)
 
 local Physics = require("systems.PortalPhysics")
 local PORTAL = require("data.portal_combat")
@@ -86,7 +88,8 @@ P.fan = {
         for i = 1, spec.count do
             local angle = base + (i - (spec.count + 1) / 2) * spec.spread / math.max(1, spec.count - 1)
             hazard(combat, { kind = "bullet", x = boss.x + boss.facing * 40, y = boss.y, vx = math.cos(angle) * spec.speed,
-                vy = math.sin(angle) * spec.speed * 0.45, r = spec.radius, damage = spec.damage, life = 3.5, warn = 0 })
+                vy = math.sin(angle) * spec.speed * 0.45, r = spec.radius, damage = spec.damage, life = 3.5, warn = 0,
+                reflectable = spec.reflectable })
         end
         return true, 0.5
     end,
@@ -156,6 +159,32 @@ P.eruption = {
     end,
 }
 
+-- 스승: 보랏빛 균열 구체 연사 — 조준선 예고 뒤 interval 초마다 주인공을 노린 구체 (되받아칠 수 있다)
+P.volley = {
+    start = function(boss, combat, spec)
+        local hero = combat.hero
+        boss.facing = hero.x >= boss.x and 1 or -1
+        local dx, dy = Physics.direction(hero.x - boss.x, (hero.y - boss.y) * 1.6)
+        return { aim = hazard(combat, { kind = "aim", x = boss.x, y = boss.y, dx = dx, dy = dy, spread = 0.2, count = 1,
+            warn = spec.telegraph, owner = boss }), fired = 0, timer = 0 }
+    end,
+    update = function(boss, combat, spec, run, dt)
+        if run.aim.t < spec.telegraph then
+            return false
+        end
+        run.aim.done, run.timer = true, run.timer - dt
+        if run.fired < spec.count and run.timer <= 0 then
+            local hero = combat.hero
+            local dx, dy = Physics.direction(hero.x - boss.x, hero.y - boss.y)
+            boss.facing = dx >= 0 and 1 or -1
+            run.fired, run.timer = run.fired + 1, spec.interval
+            hazard(combat, { kind = "bullet", style = "orb", x = boss.x + boss.facing * 44, y = boss.y, vx = dx * spec.speed,
+                vy = dy * spec.speed, r = spec.radius, damage = spec.damage, life = 4, warn = 0, reflectable = spec.reflectable })
+        end
+        return run.fired >= spec.count and run.timer <= 0, 0.4
+    end,
+}
+
 function PortalPatterns.start(id, boss, combat, spec)
     return P[id].start(boss, combat, spec)
 end
@@ -182,9 +211,18 @@ function PortalPatterns.update_hazards(combat, dt)
             end
         elseif h.kind == "bullet" then
             h.x, h.y, h.life = h.x + h.vx * dt, h.y + h.vy * dt, h.life - dt
-            if Physics.hits_box(h.x, h.y, h.r * 2, hero.x, hero.y, HERO_W, h.r + 14) then
+            local boss = combat.boss
+            if h.reflected then                                         -- 되받아친 탄: 보스에 닿으면 반사 피해
+                if not boss.dead and not boss.airborne and Physics.hits_box(h.x, h.y, h.r * 2, boss.x, boss.y, boss.width, h.r + 30) then
+                    h.done = true
+                    combat:parry_hit(h)
+                end
+            elseif Physics.hits_box(h.x, h.y, h.r * 2, hero.x, hero.y, HERO_W, h.r + 14) then
                 h.done = true
-                combat:hit_hero({ damage = h.damage, x = h.x - h.vx * 0.05, blockable = true, kind = "bullet" })
+                local result = combat:hit_hero({ damage = h.damage, x = h.x - h.vx * 0.05, blockable = true, kind = "bullet" })
+                if result == "just" and h.reflectable then
+                    combat:parry(h)
+                end
             end
             local x1, y1, x2, y2 = Physics.bounds()
             h.done = h.done or h.life <= 0 or h.x < x1 - 40 or h.x > x2 + 40 or h.y < y1 - 30 or h.y > y2 + 30

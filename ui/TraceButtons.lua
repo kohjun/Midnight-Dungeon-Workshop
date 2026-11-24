@@ -5,6 +5,8 @@
 -- 둘 다 workshop.master_trace 가 있는 런(master_trace 계약)에서만 보이고, 누르면 [수기] 창(ui/MasterJournalModal)을 연다
 -- (input:request_modal("journal") → ui/RunOverlays). 새로 열린 수기가 있으면 숫자 배지 (창을 열면 사라진다).
 -- 좌표는 data/layout.lua 의 buttons.journal · buttons.journal_night.
+-- 심연 무한 모드의 포탈 정예 결전 띠(elite_portal — 숨은 버튼, 그림은 ui/PortalNotice)도 여기서 붙인다: 정예 결전 날 낮에
+--   상단 보라 띠를 누르면 도전 / 취소 (systems/EndlessMode.toggle_elite). 좌표 = data/layout.lua 의 buttons.elite_portal.
 
 local I18n = require("systems.I18n")
 local MasterJournalModal = require("ui.MasterJournalModal")
@@ -31,7 +33,14 @@ function TraceButtons.build(input, w)
             badge = function() return MasterJournalModal.unread(w) end,
         } }
     end
-    return { spec("journal", false), spec("journal_night", true) }
+    local elite = { "elite_portal", "", {
+        hidden = true,
+        visible = function()
+            return w.endless ~= nil and w.phase == "day" and w.result == nil and w.endless:elite_offer() ~= nil
+        end,
+        on_click = function() w.endless:toggle_elite() end,
+    } }
+    return { spec("journal", false), spec("journal_night", true), elite }
 end
 
 return TraceButtons

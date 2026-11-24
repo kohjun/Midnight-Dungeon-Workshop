@@ -29,6 +29,10 @@ return {
     -- (몬스터 스펙의 knockback_resist 가 있으면 그 값 — 철갑 선봉장 0.95 등)
     knockback = { elite_resist = 0.5, boss_resist = 0.85 },
 
+    -- 방벽에 닿은 마물 (systems/WallSiege): 일반 · 정예 · 중간급은 방벽에 붙어 버티며 interval 초마다 방벽을 친다 — 첫 타는 방벽 피해
+    -- 전부, 그 뒤는 damage_share 만큼 — 처치되거나 release px 넘게 밀려날 때까지 (주인공이 되돌아와 친다). 우두머리는 부딪히며 사라진다
+    siege = { interval = 2.0, damage_share = 0.5, release = 6 },
+
     projectiles = {
         target_margin = 85,         -- 레인 오른쪽 끝에서 이만큼 들어온 몬스터부터 조준(px) — 포탈에서 나와 진격하는 모습이 보이도록
         bullet_speed = 900,         -- px/s (유도탄 — 화염·물리·저주 딜러 무기)

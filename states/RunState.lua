@@ -2,7 +2,8 @@
 -- 심야 던전 공방 인게임 상태: Workshop(규칙)·뷰·입력·연출·창(ui/RunOverlays)을 생성하고 LÖVE 콜백을 연결한다.
 -- 게임 모달(길드 창 · 핀 게시판 · 설계도 창 · 길드 상점)과 시스템 메뉴([설정] 버튼 / ESC)는 RunOverlays 가 관리한다.
 -- 시스템 메뉴가 열려 있는 동안 게임은 일시 정지된다. 밤 전투는 환경 설정의 배속(1.0x / 1.5x)으로 진행한다.
--- 승패(클리어·파산·붕괴)가 정해지면 잠시 연출 후 장인 명성(RP)을 정산하고 GameOverState 로 전환한다.
+-- 승패(클리어·파산·붕괴)가 정해지면 잠시 연출 후 장인 명성(RP)을 정산하고 GameOverState 로 전환한다 (정산 표 systems/RunResult).
+-- params.endless = 승리 순간의 스냅숏(결과 화면의 [심연 무한 모드 이어하기]) → 같은 공방으로 다음 날 아침부터 무한 모드.
 -- 시스템 메뉴의 [처음부터 다시하기] / [타이틀로 돌아가기]도 런을 "abandoned" 로 정산한 뒤 전환한다.
 
 local Class = require("lib.classic")
@@ -20,7 +21,8 @@ local Workshop = require("systems.Workshop")
 local Progress = require("systems.Progress")
 local RunSave = require("systems.RunSave")
 local MetaProgression = require("systems.MetaProgression")
-local Endings = require("systems.Endings")
+local RunResult = require("systems.RunResult")
+local EndlessMode = require("systems.EndlessMode")
 local Effects = require("ui.Effects")
 local Feedback = require("ui.Feedback")
 local Hud = require("ui.Hud")
@@ -52,20 +54,21 @@ local RESULT_BANNERS = {
 }
 local BANNER_Y = 320
 
--- params: { seed?, difficulty?, tutorial?, name? } — 같은 시드·난이도면 같은 런을 재현한다
+-- params: { seed?, difficulty?, tutorial?, name?, progressive? } — 같은 시드·난이도면 같은 런을 재현한다
+--   progressive = true 면 1 · 2 · 3일차 점진적 해금 (systems/RunUnlock — 생략하면 처음부터 모두 열림)
 function RunState:enter(params)
     params = params or {}
     Audio.init()
     local workshop
-    if params.resume ~= nil then                -- [이어하기]: 저장된 날짜 · 골드 · 진열장 그대로 (systems/RunSave)
-        workshop = RunSave.resume(params.resume, Workshop)
+    if params.resume ~= nil or params.endless ~= nil then      -- [이어하기] / 승리 스냅숏 → 심연 무한 모드 (systems/RunSave)
+        workshop = RunSave.resume(params.resume or params.endless, Workshop, params.endless ~= nil)
     else
         RunSave.clear()                         -- 새 런을 시작하면 이전 저장은 버린다
         RNG.set_seed(params.seed or RNG.generate_seed())
         local name = params.name or Progress.player_name() or I18n.t("story.default_name")
         workshop = Workshop({
             difficulty = params.difficulty, tutorial = params.tutorial, name = name, meta = MetaProgression.bonuses(),
-            starter = not params.tutorial,
+            starter = not params.tutorial, progressive = params.progressive,
         })
     end
     self._workshop = workshop
@@ -78,7 +81,7 @@ function RunState:enter(params)
     self._actions = {           -- 시스템 메뉴 (공방 · 포탈 원정 결투 화면이 함께 쓴다)
         restart = function()    -- 같은 난이도·이름으로 새 런 (튜토리얼이 아직 진행 중이었다면 다시 켠다)
             self:_end_run("abandoned", "RunState", {
-                difficulty = workshop.difficulty_id, name = workshop.owner_name,
+                difficulty = workshop.difficulty_id, name = workshop.owner_name, progressive = workshop.unlock.progressive,
                 tutorial = workshop.tutorial ~= nil and workshop.tutorial:is_active(),
             })
         end,
@@ -116,6 +119,8 @@ function RunState:enter(params)
         if workshop.phase == "shop" then
             EventBus.emit("phase:shop_opened", { day = workshop.day })
         end
+    elseif params.endless ~= nil then
+        EndlessMode.begin(workshop)         -- 계약 마지막 날 다음 날 아침 (systems/EndlessMode)
     else
         workshop:begin()
     end
@@ -216,16 +221,7 @@ function RunState:_end_run(reason, next_state, next_params)
     end
     self._ended = true
     RunSave.clear()                             -- 끝난 런은 이어 할 수 없다
-    local workshop = self._workshop
-    local result = workshop:summary(reason)
-    result.seed = RNG.get_seed()
-    if reason == "victory" then
-        result.unlocked = Progress.mark_cleared(workshop.difficulty_id)
-        result.ending = Endings.decide(workshop)
-        result.ending_new = MetaProgression.record_ending(result.ending)
-        result.medal_new = Progress.record_ending(result.ending)         -- 진엔딩 훈장 (data/endings.lua 의 medal)
-    end
-    result.rp = MetaProgression.award(result)
+    local result = RunResult.build(self._workshop, reason)      -- 클리어 · 엔딩 · 무한 모드 정산 · RP
     EventBus.emit("run:ended", result)
     if next_state ~= nil then
         StateManager.switch(next_state, next_params)

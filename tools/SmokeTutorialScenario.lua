@@ -83,7 +83,7 @@ function SmokeTutorialScenario.build(S, ctx, env)
     add(S.check("no guest yet: the first guest waits for the UV appraisal step", function()
         return workshop().appraisal:bench_item() == nil
     end))
-    for _, id in ipairs({ "hud_tribute", "menu_bar", "guild_requests", "guild_shop", "areas" }) do   -- 읽고 [다음]: HUD → 메뉴 바 → 길드 의뢰 · 상점 → 세 구역
+    for _, id in ipairs({ "hud_tribute", "menu_bar", "areas" }) do   -- 읽고 [다음]: HUD → 메뉴 바(잠긴 버튼이 열리는 날) → 세 구역
         add(next_button(id), S.expect_tutorial(id), S.wait(8), S.shot("tutorial_" .. id))
     end
     add(S.check("still no guest before the appraisal step", function() return workshop().appraisal:bench_item() == nil end))

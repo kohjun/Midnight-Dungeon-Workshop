@@ -13,10 +13,15 @@ local RNG = require("core.RNG")
 local I18n = require("systems.I18n")
 local FORGE = require("data.forge")
 local LAYOUT = require("data.layout")
+local AWAKENING = require("data.awakening")
 
 local Forge = Class:extend()
 
 local OUTCOMES = { success = true, keep = true, down = true, destroyed = true }
+local BREAKTHROUGH = {}             -- +5 · +8 · +10 구간 돌파 (각성 3택1 — systems/ForgeAwaken, 돌파음 · 연출)
+for _, level in ipairs(AWAKENING.levels) do
+    BREAKTHROUGH[level] = true
+end
 
 local function message(key)
     EventBus.emit("ui:message", { text = I18n.t(key), kind = "warn" })
@@ -214,7 +219,7 @@ function Forge:_resolve()
         item.level = item.level + 1
         item:restore_durability()
         EventBus.emit("forge:succeeded", { item = item, level = item.level, from = forging.from, x = x, y = y,
-            overclock = forging.overclock, immortal = item:is_immortal() })
+            overclock = forging.overclock, immortal = item:is_immortal(), breakthrough = BREAKTHROUGH[item.level] == true })
     elseif outcome == "destroyed" then
         local scrap_mult = workshop.upgrades:stat("scrap_mult", 1)
         local scrap = math.max(FORGE.scrap_min, math.floor(item:sale_value() * FORGE.scrap_ratio * scrap_mult))
@@ -231,7 +236,7 @@ function Forge:_resolve()
             overclock = forging.overclock })
     end
     EventBus.emit("forge:resolved", { item = item, success = outcome == "success", outcome = outcome, x = x, y = y,
-        overclock = forging.overclock })
+        overclock = forging.overclock, level = item.level, breakthrough = outcome == "success" and BREAKTHROUGH[item.level] == true })
 end
 
 return Forge

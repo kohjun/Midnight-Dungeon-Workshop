@@ -116,7 +116,7 @@ local function check_core(w, ui)
         hover:update(0.3, pointer, false)
     end
     local _, body = hover:content()
-    check(hover:visible_id() == "grid" and body ~= nil and #body == 2 and body[2][1] == I18n.t("hover.grid.core"),
+    check(hover:visible_id() == "grid" and body ~= nil and #body == 3 and body[3][1] == I18n.t("hover.grid.core"),
         "the showcase header hover explains the conduits and the centre core")
     kit().no_holes(body, "showcase hover")
 end

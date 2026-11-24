@@ -208,7 +208,9 @@ function SmokeTest.install_if_requested(raw_args)
         require("tools.SmokeSim").run(_context.shots, log)
         require("tools.SmokeEconomy").run(log)
         require("tools.SmokeSummons").run(log)                                                -- 유료 점증 손님 호출 · 상한 · 아침 초기화
-        require("tools.SmokeUpgradeTree").run(log)                                            -- 개조 설계도 19노드 · 57단계 · 새 효과
+        require("tools.SmokeUpgradeTree").run(log)                                            -- 개조 설계도 28노드 · 82단계 · 새 효과
+        require("tools.SmokeProgression").run(log, _context.shots)                            -- 1 · 2 · 3일차 해금 · 작업대 우클릭 · 감정 노드
+        require("tools.SmokeAwaken").run(log, _context.shots)                                 -- +5 · +8 · +10 돌파 각성 3택1
         require("tools.SmokeContracts").run(log, _context.shots)
         require("tools.SmokeGuild").run(log, _context.shots)
         require("tools.SmokeQuests").run(log)
@@ -231,6 +233,11 @@ function SmokeTest.install_if_requested(raw_args)
         require("tools.SmokeReadability").run(log, _context.shots)                           -- 건너뛰기 글자 · 일수 표기 · 툴팁 · 튜토리얼
         require("tools.SmokeHeroEquip").run(log, _context.shots, _context.missing_assets)    -- 3분류 · 주인공 장비창 · 거치대
         require("tools.SmokePortalCombat").run(log, _context.shots, _context.missing_assets) -- 포탈 원정 2.5D 결투
+        require("tools.SmokePortalClimax").run(log, _context.shots, _context.missing_assets) -- 공명 필살기 · 반사 · 스타일 등급
+        require("tools.SmokeEndless").run(log, _context.shots)                               -- 심연 무한 모드
+        require("tools.SmokeSteam").run(log, _context.shots)                                 -- 도전과제 · 스팀 어댑터
+        require("tools.SmokeBuild").run(log, _context.shots, _context.missing_assets)        -- 버전 · Windows 빌드 매니페스트
+        require("tools.SmokeLocaleAudit").run(log, _context.shots)                           -- 영문 로케일 전수 감사 · 영문 화면
         require("tools.SmokeTransitions").run(log)
         require("tools.SmokeAnimation").run(log, _context.shots)
         require("tools.SmokeCursor").run(log, _context.shots)

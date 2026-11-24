@@ -3,6 +3,7 @@
 -- 금액 = tribute.amounts[달] × 난이도 tribute_mult × 그 날 계절의 tribute_mult(겨울, systems/Calendar) − 할인 + 가산.
 -- 모자라면 징수하지 않고 false → DayCycle 이 즉시 파산 처리.
 -- 할인: 길드 의뢰 보상(discount_ratio_next → discount_next) / 가산: 의뢰 위약금 중 골드로 못 낸 몫(surcharge_next).
+-- 심연 무한 모드(workshop.endless)는 계약 뒤에도 같은 곡선을 따르되 난이도 배율 전 기본액이 data/endless.lua 의 tribute.cap 에서 멈춘다.
 
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
@@ -30,10 +31,10 @@ function Tribute:is_due_day(day)
     return day >= T.every and day % T.every == 0 and day <= self._workshop.max_days
 end
 
--- 계약 기간 안의 징수일 목록
-function Tribute:schedule()
+-- 계약 기간 안의 징수일 목록 (limit 일차까지 — 생략하면 목표 일수)
+function Tribute:schedule(limit)
     local days = {}
-    for day = T.every, self._workshop.max_days, T.every do
+    for day = T.every, limit or self._workshop.max_days, T.every do
         days[#days + 1] = day
     end
     return days
@@ -45,7 +46,11 @@ function Tribute:base_for(day)
         return nil
     end
     local season = Calendar.modifiers(self._workshop.rules, day).tribute_mult
-    return math.floor(base_amount(math.floor(day / T.every)) * self._mult * season + 0.5)
+    local base, endless = base_amount(math.floor(day / T.every)), self._workshop.endless
+    if endless ~= nil then
+        base = endless:tribute_base(day, base)
+    end
+    return math.floor(base * self._mult * season + 0.5)
 end
 
 -- 그 일차 새벽에 징수할 금액 (징수일이 아니거나 목표 일수 밖이면 nil)

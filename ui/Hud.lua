@@ -11,7 +11,6 @@ local Tween = require("lib.tween")
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
 local HudStatus = require("ui.HudStatus")
-local CalendarText = require("ui.CalendarText")
 local SpriteBank = require("ui.SpriteBank")
 local PortalNotice = require("ui.PortalNotice")
 local ToastStack = require("ui.ToastStack")
@@ -110,27 +109,20 @@ function Hud:update(dt)
     end
 end
 
--- 상납 D-1 / D-Day 낮: 목표 상납금과 부족액 경고 띠
+-- 결계 유지비 D-1 / D-Day 낮: 목표 · 보유 · 부족액 경고 띠 ([영업 마감] 오른쪽 — '나의 작업대' 간판을 가리지 않게).
+-- 포탈 원정 낮에는 그 자리를 원정 예고 띠가 쓰고, 경고 문구는 예고 띠 툴팁 줄로 간다 (HUD 유지비 칩도 그대로 맥동)
 function Hud:_draw_tribute_warning(workshop, time)
-    if workshop.phase ~= "day" then
+    if workshop.phase ~= "day" or PortalNotice.active(workshop) then
         return
     end
-    local warning = workshop.tribute:warning(workshop.day)
-    if warning == nil then
+    local text, short = HudStatus.tribute_warning(workshop)
+    if text == nil then
         return
     end
     local strip = LAYOUT.tribute_warning
-    if PortalNotice.active(workshop) then        -- 포탈 원정 낮: 오른쪽 절반은 원정 예고 띠 (ui/PortalNotice)
-        strip = { x = strip.x, y = strip.y, w = math.min(strip.w, PortalNotice.RECT.x - strip.x), h = strip.h }
-    end
-    local short = warning.shortfall > 0
     local pulse = 0.7 + 0.3 * math.sin(time * 6)
     Draw.set_color(short and C.danger or C.button_accent, (short and 0.55 or 0.45) * pulse)
     love.graphics.rectangle("fill", strip.x, strip.y, strip.w, strip.h)
-    local when = warning.days_left == 0 and I18n.t("hud.warning_tonight")
-        or I18n.t("hud.warning_days", { days = warning.days_left, date = CalendarText.date(warning.due) })
-    local status = short and I18n.t("hud.warning_short", { shortfall = warning.shortfall }) or I18n.t("hud.warning_ready")
-    local text = I18n.t("hud.warning", { when = when, amount = warning.amount, gold = workshop.gold, status = status })
     Draw.text(text, strip.x + 4, strip.y + 1, strip.w - 8, "center", Draw.fit_size(text, strip.w - 8, { SIZE.tiny, 12, 11 }), { 1, 1, 1 })
 end
 

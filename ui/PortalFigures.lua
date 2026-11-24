@@ -23,6 +23,7 @@ local PortalFigures = {}
 
 local LG = love.graphics
 local GOLD, RED, VIOLET, WHITE = { 1, 0.84, 0.36 }, { 1, 0.32, 0.2 }, { 0.72, 0.46, 1 }, { 1, 1, 1 }
+local SPIRIT = { 0.72, 0.92, 1.0 }          -- 공명 필살기 영체 (점화 칸이 아닌 무기)
 local DEPTH_SCALE = { 0.9, 1.06 }
 
 function PortalFigures.depth_scale(y)
@@ -150,15 +151,47 @@ function PortalFigures.aegis(x, y, height, gauge, time)
     end
 end
 
+-- 보스 탄: 보라 균열탄 (스승 구체 volley = 더 크고 소용돌이) · 되받아친 탄 = 황금빛 + 뒤로 끌리는 궤적
 function PortalFigures.bullet(h, time)
     local y = h.y - 46
-    Draw.glow(h.x, y, h.r * 3, VIOLET, 0.55)
-    Draw.set_color({ 0.2, 0.05, 0.25 })
+    local color = h.reflected and GOLD or VIOLET
+    if h.reflected then
+        local speed = math.max(1, math.sqrt(h.vx * h.vx + h.vy * h.vy))
+        Draw.set_color(GOLD, 0.45)
+        LG.setLineWidth(h.r * 1.2)
+        LG.line(h.x - h.vx / speed * 70, y - h.vy / speed * 70, h.x, y)
+    end
+    Draw.glow(h.x, y, h.r * (h.style == "orb" and 4 or 3), color, h.reflected and 0.85 or 0.55)
+    Draw.set_color(h.reflected and { 0.35, 0.22, 0.05 } or { 0.2, 0.05, 0.25 })
     LG.circle("fill", h.x, y, h.r + 2, 16)
-    Draw.set_color(VIOLET)
+    Draw.set_color(color)
     LG.circle("fill", h.x, y, h.r, 16)
+    if h.style == "orb" and not h.reflected then          -- 보랏빛 균열 구체: 안쪽 소용돌이 (되받아칠 수 있는 탄)
+        Draw.set_color(WHITE, 0.55)
+        LG.setLineWidth(2)
+        LG.arc("line", "open", h.x, y, h.r * 0.6, time * 9, time * 9 + 3.4, 12)
+    end
     Draw.set_color(WHITE, 0.8)
     LG.circle("fill", h.x - 3, y - 3, h.r * 0.35 + math.sin(time * 20) * 0.6, 10)
+end
+
+-- 공명 필살기 영체: 진열장 무기의 반투명 실루엣(점화 칸 = 짙은 황금 · 그 밖 = 영체 백청) + 빛, 날아가면 궤적. 무기 없으면 영체 망치
+function PortalFigures.spirit(spirit, x, y, k, time)
+    local color = spirit.lit and GOLD or SPIRIT
+    local pulse = 0.5 + 0.5 * math.sin(time * 10 + spirit.slot)
+    LG.setBlendMode("add")
+    Draw.glow(x, y, spirit.lit and 64 or 46, color, (spirit.lit and 0.75 or 0.5) * (0.7 + 0.3 * pulse))
+    if k > 0 then
+        Draw.set_color(color, 0.35)
+        LG.setLineWidth(spirit.lit and 7 or 4)
+        LG.line(x - 60 * k, y + 10 * k, x, y)
+    end
+    LG.setBlendMode("alpha")
+    if spirit.item ~= nil then
+        require("ui.ItemRenderer").draw_silhouette(spirit.item, x, y, spirit.lit and 64 or 54, color, spirit.lit and 0.9 or 0.65)
+    else
+        require("ui.Icons").draw("hammer", x, y, 44, color, 0.85)
+    end
 end
 
 function PortalFigures.shot(shot, color)

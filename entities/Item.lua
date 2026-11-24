@@ -12,6 +12,7 @@ local ARMORS = require("data.armors")
 local BALANCE = require("data.balance")
 local FORGE = require("data.forge")
 local DURABILITY = require("data.durability")
+local AWAKENING = require("data.awakening")
 
 local Item = Class:extend()
 
@@ -242,7 +243,7 @@ function Item:forge_chance()
     return spec and spec.chance or 0
 end
 
--- 원형 효과 + 결함 효과 (ItemEffects 가 그리드 배치 중에 구독한다)
+-- 원형 효과 + 결함 효과 + 강화 각성 특성의 진열장 효과 (ItemEffects 가 그리드 배치 중에 구독한다)
 function Item:effects()
     local list = {}
     for _, effect in ipairs(self.proto.effects or {}) do
@@ -251,6 +252,11 @@ function Item:effects()
     local flaw = self:flaw_info()
     if flaw ~= nil then
         for _, effect in ipairs(flaw.effects or {}) do
+            list[#list + 1] = effect
+        end
+    end
+    for _, id in ipairs(self.awakenings or {}) do       -- 돌파 각성 (data/awakening.lua, systems/ForgeAwaken)
+        for _, effect in ipairs(AWAKENING.traits[id].effects or {}) do
             list[#list + 1] = effect
         end
     end

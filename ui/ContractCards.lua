@@ -190,7 +190,7 @@ local function draw_sealed(index, card, x, y, w, h, hover, time)
     end
     TransitionSeal.draw_wax_seal(x + w - 62, y + 104, 30 + 2 * hover + math.sin(time * 2) * 0.6, 1)
     local footer = I18n.t("title.sealed_label") .. " · " .. I18n.t("title.sealed_hint")
-    Draw.text(footer, x + PAD, y + h - 30, iw - 46, "left", Draw.fit_size(footer, iw - 46, { "label", SIZE.tiny }), C.text_dim)
+    Draw.text(footer, x + PAD, y + h - 30, iw - 46, "left", Draw.fit_size(footer, iw - 46, { "label", SIZE.tiny, 12, 11 }), C.text_dim)
     Vellum.key_tag(string.format("F%d", index), x + w - PAD, y + h - 21, 0.55)
 end
 

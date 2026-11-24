@@ -8,6 +8,8 @@
 -- 가려져 있다 (누르면 "악몽 계약을 완수하면 봉인이 풀립니다"). 악몽을 클리어하면 진엔딩 캠페인 카드로 열린다.
 -- 처음 플레이는 여기를 거치지 않는다 (TitleState 가 견습 + 튜토리얼로 곧장 인트로). 여기서 시작하는 런은 튜토리얼이 꺼져 있고,
 -- 오른쪽 아래 [튜토리얼 다시 보기] 토글(기본 꺼짐, F6)을 켜면 고른 난이도에서 튜토리얼을 다시 켠다.
+-- 그 왼쪽 [1일차부터 모든 기능 열기] 토글(F7, 아무 계약이나 한 번 클리어한 프로필은 기본 켜짐)을 끄면 1 · 2 · 3일차 점진적 해금
+-- (systems/RunUnlock). 두 토글은 함께 켤 수 없다 — 튜토리얼은 점진적 해금 흐름으로 진행한다.
 
 local Class = require("lib.classic")
 local Tween = require("lib.tween")
@@ -43,6 +45,10 @@ end
 function DifficultyState:enter()
     Audio.set_scene("menu")
     self._replay = false
+    self._all_open = false                      -- 아무 계약이나 한 번 클리어했으면 기본 켜짐
+    for _, id in ipairs(DIFFICULTIES.order) do
+        self._all_open = self._all_open or Progress.is_cleared(id)
+    end
     self._time = 0
     self._backdrop = TitleBackdrop()
     self._notice, self._notice_timer, self._chosen = nil, 0, nil
@@ -72,8 +78,25 @@ function DifficultyState:enter()
     end, {
         hidden = true, icon = "book", key_hint = "F6", hover_scale = HOVER_SCALE,
         active = function() return self._replay end,
-        on_click = function() self._replay = not self._replay end,
+        on_click = function()
+            self._replay = not self._replay
+            self._all_open = self._all_open and not self._replay
+        end,
     })
+    self._open_button = Button(L.open_all, function()
+        return I18n.t(self._all_open and "difficulty_select.open_all_on" or "difficulty_select.open_all_off")
+    end, {
+        hidden = true, icon = "lock", key_hint = "F7", hover_scale = HOVER_SCALE,
+        active = function() return self._all_open end,
+        on_click = function()
+            self._all_open = not self._all_open
+            self._replay = self._replay and not self._all_open
+        end,
+    })
+end
+
+function DifficultyState:is_open_all_on()
+    return self._all_open
 end
 
 function DifficultyState:get_chosen()
@@ -103,7 +126,7 @@ function DifficultyState:_choose(index)
     self._notice_timer = 0
     local rect = card.button.rect
     local point = self._press_point or { x = rect.x + rect.w / 2, y = rect.y + rect.h / 2 }
-    local run = { difficulty = card.id, tutorial = self._replay }
+    local run = { difficulty = card.id, tutorial = self._replay, progressive = not self._all_open }
     TransitionManager.start("wax_seal", function()
         StateManager.switch("IntroState", { run = run })
     end, { x = point.x, y = point.y })
@@ -132,11 +155,16 @@ function DifficultyState:update(dt)
     end
     self._back:update(dt, self._pointer.x, self._pointer.y)
     self._replay_button:update(dt, self._pointer.x, self._pointer.y)
+    self._open_button:update(dt, self._pointer.x, self._pointer.y)
 end
 
--- 아래 줄: 잠긴 카드 안내 + 조작 안내 (서명란은 없다)
+-- 아래 줄: 심연 무한 모드 최고 기록 + 잠긴 카드 안내 + 조작 안내 (서명란은 없다)
 function DifficultyState:_draw_footer()
     local sw = Viewport.width()
+    local best, contract = Progress.best_endless_day()
+    local record = best > 0 and I18n.t("endless.best_line", { day = best,
+        contract = I18n.t("difficulty." .. (contract or "apprentice") .. ".name") }) or I18n.t("endless.best_none")
+    Draw.text(record, 0, L.endless_y, sw, "center", Draw.fit_size(record, sw - 240, { "label", 12 }), Parchment.INK)
     if self._notice_timer > 0 then
         Draw.text(self._notice, 0, L.notice_y, sw, "center", "button", Parchment.RED_INK, math.min(1, self._notice_timer * 2))
     end
@@ -161,6 +189,7 @@ function DifficultyState:draw()
         self:_draw_footer()
         ContractVellum.plaque(self._back, self._back:label_text(), { icon = "back", key = "Esc" })
         ContractVellum.plaque(self._replay_button, self._replay_button:label_text(), { toggle = self._replay, key = "F6" })
+        ContractVellum.plaque(self._open_button, self._open_button:label_text(), { toggle = self._all_open, key = "F7" })
         Viewport.set_scissor()
     end
     Parchment.draw_rods(paper, unroll)
@@ -175,7 +204,7 @@ function DifficultyState:mousepressed(x, y, button)
     if not Input.is_mouse_action(button, "confirm") or self._chosen ~= nil then
         return
     end
-    for _, button in ipairs({ self._back, self._replay_button }) do
+    for _, button in ipairs({ self._back, self._replay_button, self._open_button }) do
         if button:contains(x, y) then
             button:press()
             return
@@ -189,7 +218,7 @@ function DifficultyState:mousepressed(x, y, button)
     end
 end
 
--- F1~F5 로 카드를 고른다 (F6 = 튜토리얼 다시 보기)
+-- F1~F5 로 카드를 고른다 (F6 = 튜토리얼 다시 보기 · F7 = 1일차부터 모든 기능 열기)
 function DifficultyState:keypressed(key)
     if self._chosen ~= nil then
         return
@@ -198,6 +227,8 @@ function DifficultyState:keypressed(key)
         self._back:press()
     elseif Input.is_action(key, "replay_tutorial") then
         self._replay_button:press()
+    elseif Input.is_action(key, "open_all") then
+        self._open_button:press()
     else
         for i = 1, #self._cards do
             if Input.is_action(key, "difficulty_" .. i) then

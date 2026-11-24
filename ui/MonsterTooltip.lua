@@ -123,6 +123,9 @@ end
 -- 고유 특성·내성 줄. modifiers = 그 밤 몬스터 수정자 (combat.modifiers — interference 가 있으면 방어력은 포탈 간섭에서 온 것)
 function MonsterTooltip.traits(monster, modifiers)
     local spec, list = monster.spec, {}
+    if (monster.threat_percent or 100) > 100 then          -- 날마다 강해지는 마물 (systems/WaveCrowd.threat)
+        list[1] = I18n.t("monster_tip.trait_threat", { percent = monster.threat_percent })
+    end
     if spec.rapid_resist ~= nil then
         list[#list + 1] = I18n.t("monster_tip.trait_armor", { pct = percent(spec.rapid_resist) })
     end

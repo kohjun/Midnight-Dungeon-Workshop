@@ -1,6 +1,9 @@
 -- systems/Progress.lua
 -- 영구 진행도: 클리어한 난이도(해금 판정 — 베테랑 클리어 → 악몽, 악몽 클리어 → 5단계 스승의 흔적), 튜토리얼 완료 여부,
--- 계약서에 서명한 이름, 진엔딩 훈장(data/endings.lua 의 medal 엔딩을 본 기록). 세이브 디렉토리의 progress.txt 에 저장한다.
+-- 계약서에 서명한 이름, 진엔딩 훈장(data/endings.lua 의 medal 엔딩을 본 기록), 포탈 결투 보스별 최고 스타일 등급(portal_style —
+-- 스팀 도전과제 연동 기반, states/PortalBattleState 가 승리 때 기록), 심연 무한 모드 최고 도달 일수(best_endless_day · 그 계약
+-- best_endless_contract — systems/EndlessMode.finish 가 기록). 세이브 디렉토리의 progress.txt 에 저장한다
+-- (key=value 줄 — 모르는 키는 건너뛰므로 예전 파일 · 예전 버전과 서로 호환된다).
 -- 장막에 가려진 계약(veiled, 5단계)은 해금 전까지 '???' 봉인 카드로 보인다 (ui/ContractCards).
 -- 스모크 테스트는 use_memory_only() 로 실제 세이브를 건드리지 않는다.
 
@@ -8,6 +11,7 @@ local Text = require("lib.text")
 local DIFFICULTIES = require("data.difficulties")
 local ENDINGS = require("data.endings")
 local STORY = require("data.story")
+local PORTAL = require("data.portal_combat")
 
 local Progress = {}
 
@@ -17,7 +21,8 @@ local _data = nil
 local _persist = true
 
 local function defaults()
-    return { cleared = {}, tutorial_done = false, player_name = nil, medals = {} }
+    return { cleared = {}, tutorial_done = false, player_name = nil, medals = {}, portal_style = {}, best_endless_day = 0,
+        best_endless_contract = nil }
 end
 
 local function load()
@@ -26,40 +31,66 @@ local function load()
     end
     _data = defaults()
     if _persist and love.filesystem.getInfo(FILE) ~= nil then
-        for line in love.filesystem.lines(FILE) do
-            local key, value = line:match("^([%w_]+)=(.*)$")
-            if key == "tutorial_done" then
-                _data.tutorial_done = value == "1"
-            elseif key == "player_name" and value ~= "" then
-                _data.player_name = Text.sanitize_name(value, STORY.contract.name_max_chars)
-            elseif key == "cleared" or key == "medals" then
-                for id in value:gmatch("[%w_]+") do
-                    _data[key][id] = true
-                end
+        Progress.import(love.filesystem.read(FILE) or "")
+    end
+    return _data
+end
+
+-- progress.txt 내용 → 진행도 (모르는 키는 건너뛴다)
+function Progress.import(text)
+    _data = defaults()
+    for line in tostring(text):gmatch("[^\r\n]+") do
+        local key, value = line:match("^([%w_]+)=(.*)$")
+        if key == "tutorial_done" then
+            _data.tutorial_done = value == "1"
+        elseif key == "player_name" and value ~= "" then
+            _data.player_name = Text.sanitize_name(value, STORY.contract.name_max_chars)
+        elseif key == "cleared" or key == "medals" then
+            for id in value:gmatch("[%w_]+") do
+                _data[key][id] = true
             end
+        elseif key == "portal_style" then                        -- warden:S,master:A
+            for boss, rank in value:gmatch("([%w_]+):(%u)") do
+                _data.portal_style[boss] = rank
+            end
+        elseif key == "best_endless_day" then
+            _data.best_endless_day = math.max(0, math.floor(tonumber(value) or 0))
+        elseif key == "best_endless_contract" and DIFFICULTIES.modes[value] ~= nil then
+            _data.best_endless_contract = value
         end
     end
     return _data
+end
+
+-- 진행도 → progress.txt 내용 (정해진 순서 — 같은 진행도면 같은 글자)
+function Progress.export()
+    local data, cleared, medals, styles = load(), {}, {}, {}
+    for _, id in ipairs(DIFFICULTIES.order) do
+        if data.cleared[id] then
+            cleared[#cleared + 1] = id
+        end
+    end
+    for _, id in ipairs(ENDINGS.order) do
+        if data.medals[id] then
+            medals[#medals + 1] = id
+        end
+    end
+    for _, expedition in ipairs(PORTAL.expeditions) do
+        local rank = data.portal_style[expedition.boss]
+        if rank ~= nil then
+            styles[#styles + 1] = expedition.boss .. ":" .. rank
+        end
+    end
+    return string.format("tutorial_done=%s\ncleared=%s\nplayer_name=%s\nmedals=%s\nportal_style=%s\nbest_endless_day=%d\n"
+        .. "best_endless_contract=%s\n", data.tutorial_done and "1" or "0", table.concat(cleared, ","), data.player_name or "",
+        table.concat(medals, ","), table.concat(styles, ","), data.best_endless_day or 0, data.best_endless_contract or "")
 end
 
 local function save()
     if not _persist then
         return
     end
-    local cleared, medals = {}, {}
-    for _, id in ipairs(DIFFICULTIES.order) do
-        if _data.cleared[id] then
-            cleared[#cleared + 1] = id
-        end
-    end
-    for _, id in ipairs(ENDINGS.order) do
-        if _data.medals[id] then
-            medals[#medals + 1] = id
-        end
-    end
-    local text = string.format("tutorial_done=%s\ncleared=%s\nplayer_name=%s\nmedals=%s\n",
-        _data.tutorial_done and "1" or "0", table.concat(cleared, ","), _data.player_name or "", table.concat(medals, ","))
-    local ok, err = love.filesystem.write(FILE, text)
+    local ok, err = love.filesystem.write(FILE, Progress.export())
     if not ok then
         print("[Progress] failed to save: " .. tostring(err))
     end
@@ -150,6 +181,47 @@ function Progress.record_ending(id)
         return false
     end
     _data.medals[id] = true
+    save()
+    return true
+end
+
+-- 포탈 결투 보스별 최고 스타일 등급 ("S" … "D", 없으면 nil)
+function Progress.best_style(boss)
+    return load().portal_style[boss]
+end
+
+-- 승리한 결투의 등급을 기록한다 (더 높을 때만). 이번에 최고 기록을 갱신했으면 true
+function Progress.record_style(boss, rank)
+    local ranks, data = PORTAL.style.ranks, load()
+    local function order(value)
+        for i, r in ipairs(ranks) do
+            if r == value then
+                return i
+            end
+        end
+        return 0
+    end
+    if order(rank) == 0 or order(rank) <= order(data.portal_style[boss]) then
+        return false
+    end
+    data.portal_style[boss] = rank
+    save()
+    return true
+end
+
+-- 심연 무한 모드 최고 도달 일수 (없으면 0) · 그 기록을 세운 계약 id
+function Progress.best_endless_day()
+    local data = load()
+    return data.best_endless_day or 0, data.best_endless_contract
+end
+
+-- 무한 모드가 끝난 일차를 기록한다 (더 높을 때만). 이번에 최고 기록을 갱신했으면 true
+function Progress.record_endless(day, contract)
+    local data = load()
+    if (day or 0) <= (data.best_endless_day or 0) then
+        return false
+    end
+    data.best_endless_day, data.best_endless_contract = day, contract
     save()
     return true
 end

@@ -11,6 +11,7 @@
 -- 내구도 0% 인 장비는 아무것도 주지 않는다 (무기 = 맨손 공격력 · 스킬도 맨손, 갑옷 = E 스킬 없음). 상한은 HERO.caps.
 
 local DamageRules = require("systems.DamageRules")
+local ForgeAwaken = require("systems.ForgeAwaken")
 local HERO = require("data.hero")
 local ARMORS = require("data.armors")
 
@@ -48,7 +49,9 @@ function HeroStats.compute(workshop)
         stats[key] = value
     end
     local up = workshop.upgrades                          -- 공방 개조: 공방주 단련(HP · 공격) · 갑주(방어) · 걸음(이속) · 선봉(공격 배율)
-    local speed_bonus, roll_cut = up:stat("hero_speed", 0), 0
+    local awaken = ForgeAwaken.hero_mods(gear)            -- 장착 장비의 강화 돌파 각성 (data/awakening.lua 의 hero)
+    stats.awaken = awaken
+    local speed_bonus, roll_cut = up:stat("hero_speed", 0) + awaken.move_speed, 0
     for _, slot in ipairs(HERO.slots) do
         local item = gear[slot]
         stats.gear[#stats.gear + 1] = { slot = slot, item = item, broken = item ~= nil and item:is_worn_out() }
@@ -68,22 +71,24 @@ function HeroStats.compute(workshop)
     else
         stats.damage_type = "physical"
     end
-    stats.crit = math.min(CAPS.crit, stats.crit)
-    stats.defense = math.min(CAPS.defense, stats.defense + up:stat("hero_defense", 0))
+    stats.crit = math.min(CAPS.crit, stats.crit + awaken.crit)
+    stats.defense = math.min(CAPS.defense, (stats.defense + up:stat("hero_defense", 0)) * awaken.defense_mult)
+    stats.roll_invuln = stats.roll_invuln + awaken.roll_invuln
     stats.resist = math.min(CAPS.resist, stats.resist)
     stats.cooldown = math.min(CAPS.cooldown, stats.cooldown)
     stats.move_speed = math.min(CAPS.move_speed, BASE.move_speed * (1 + speed_bonus))
-    stats.roll_cooldown = math.max(CAPS.roll_cooldown_min, BASE.roll_cooldown * (1 - roll_cut))
-    stats.max_hp = stats.max_hp + up:stat("hero_hp", 0)
-    stats.attack = (stats.attack + up:stat("hero_attack", 0)) * up:stat("hero_attack_mult", 1)
+    stats.roll_cooldown = math.max(CAPS.roll_cooldown_min, BASE.roll_cooldown * (1 - roll_cut) * awaken.roll_cooldown_mult)
+    stats.max_hp = (stats.max_hp + up:stat("hero_hp", 0)) * awaken.hp_mult
+    stats.attack = (stats.attack + up:stat("hero_attack", 0)) * up:stat("hero_attack_mult", 1) * awaken.attack_mult
     local haste = stats.move_speed / BASE.move_speed - 1
-    stats.guard = math.min(HERO.guard.max, stats.defense * HERO.guard.per_defense)
-    stats.counter = HERO.counter.base + haste * HERO.counter.per_speed
+    stats.guard = math.min(HERO.guard.max, stats.defense * HERO.guard.per_defense) + awaken.guard
+    stats.counter = HERO.counter.base + haste * HERO.counter.per_speed + awaken.counter
     local melee, swing = HERO.melee, 1                     -- 장착 무기의 휘두르기 속도 (연사가 빠른 무기일수록 빨리 친다)
     if working(weapon) then
         swing = math.max(melee.rate_min, math.min(melee.rate_max, (weapon:fire_rate() / melee.rate_ref) ^ melee.rate_share))
     end
     stats.strike_interval = melee.interval / ((1 + haste * melee.speed_share) * swing) * workshop.upgrades:stat("strike_mult", 1)
+        * awaken.strike_mult
 
     local chest = gear.chest
     local chest_skill = working(chest) and chest.proto.skill or nil
@@ -94,6 +99,8 @@ function HeroStats.compute(workshop)
         r = with_cooldown(HERO.skills.overdrive, stats.cooldown),
     }
     stats.skills.e.id = chest_skill or HERO.skills.bare_chest.id
+    stats.skills.q.power = stats.skills.q.power * awaken.skill_power           -- 각성: 무기 스킬 강화
+    stats.skills.q.cooldown = stats.skills.q.cooldown * awaken.skill_cooldown_mult
     return stats
 end
 

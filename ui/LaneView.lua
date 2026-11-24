@@ -10,6 +10,7 @@
 local Viewport = require("core.Viewport")
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
+local ThreatLook = require("ui.ThreatLook")
 local SpriteBank = require("ui.SpriteBank")
 local SpriteCatalog = require("ui.SpriteCatalog")
 local Frame = require("ui.Frame")
@@ -132,9 +133,10 @@ local function body_color(monster)
     return color
 end
 
--- 스프라이트용 색 곱: 평소 흰색, 둔화·화상·감전이면 물든다
+-- 스프라이트용 색 곱: 평소 흰색(위협이 오를수록 붉게), 둔화·화상·감전이면 물든다
 local function sprite_tint(monster)
     local color = monster.spec.tint or WHITE          -- 중간 보스 고유 색조
+    color = ThreatLook.tint(color, monster)           -- 날마다 강해지는 마물: 붉게 (ui/ThreatLook)
     if monster:is_slowed() then
         color = Draw.lerp_color(color, SLOW_COLOR, 0.5)
     end
@@ -208,11 +210,12 @@ local function draw_body(monster, x, y, r, pose, time)
 end
 
 local function draw_monster(monster, time, motion)
-    local r = monster.radius * NIGHT.sprite_scale
+    local r = monster.radius * NIGHT.sprite_scale * ThreatLook.scale(monster)
     local x, y = monster.x, monster.y
     local boss = monster:is_boss()
     local pose = motion and motion:pose(monster, time)
     local px = x + (pose and pose.dx or 0)
+    ThreatLook.draw_glow(monster, px, y, r, time)    -- 날마다 강해지는 마물: 발밑 붉은 기운
     Draw.set_color({ 0, 0, 0 }, 0.3)
     LG.ellipse("fill", px, y + r * 0.95, r * (pose and pose.sx or 1), r * 0.3, 16)
     if boss then

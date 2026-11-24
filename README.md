@@ -11,12 +11,17 @@
 
 **감정 → 세척 → 용광로 +10 강화 도박 → 그리드 야간 방어(유물 마모) → 매달 말일 결계 유지비**
 
-- **낮**: 손님은 **[손님 호출]로 부르고 첫 손님부터 골드를 냅니다** — 같은 날 부를수록 비싸지고(25 G → +15 G → 상한 85 G) 다음 날 아침 다시 기본 비용입니다. UV 홀드 스캔으로 위조 등급 · 저주 · 균열을 적발해 싸게 사들이고, 문질러 세척하고, 강화합니다. 매입한 유물은 작업대에 남고, [자동 배치]나 끌기로 무기와 유물은 5x5 진열장에, 방어구는 주인공 4부위 장비창에 놓습니다(임시 거치대 3칸). UV 배터리 · 정화수는 저절로 차지 않습니다 — [길드] 상점에서 사고, 아침 보충 · 처치 드랍은 공방 개조(보급 창고 · 전리품 수습)로 엽니다.
-- **밤**: 진열장의 무기가 자동으로 사격하고, 과부하 레버로 연사·수익을 올리는 대신 유물이 빨리 닳습니다. 주인공은 밤이 시작되면 공방 문을 나서서, 감지 범위 안에 들어온 적에게 다가가 근접으로만 치고(원거리 없음) 처치한 자리에서 다음 적을 기다립니다. 장비는 체력 · 공격 · 방어 · 이동속도만 바꾸고, 주인공 · 장비 · 몬스터 툴팁은 심볼과 숫자로 보여 줍니다. 월 중순에는 중간 보스, 월말에는 대보스가 나옵니다.
+- **낮**: 손님은 **[손님 호출]로 부르고 첫 손님부터 골드를 냅니다** — 같은 날 부를수록 비싸지고(25 G → +15 G → 상한 85 G) 다음 날 아침 다시 기본 비용입니다. UV 홀드 스캔으로 위조 등급 · 저주 · 균열을 적발해 싸게 사들이고, 문질러 세척하고, 강화합니다. 매입한 유물은 작업대에 남고, [자동 배치] · 작업대 **우클릭** · 끌기로 무기와 유물은 5x5 진열장(가득하면 임시 거치대)에, 방어구는 주인공 4부위 장비창에 놓습니다(임시 거치대 3칸). 용광로는 망치를 들어 올린 짧은 정적 뒤 내려찍는 타격 연출(불꽃 · 스파크 · 흔들림 · 성공/돌파/실패 차등 소리)과 함께 결과가 나오고, 유물이 **+5 · +8 · +10 에 처음 닿으면 각성 특성 3장 중 하나를 고릅니다**(무기 10 · 방어구 10 · 유물 8종 — 진열장 전투 · 경제 · 주인공 · 포탈 결투에 실제로 적용, 툴팁 황금 영역에 표시). UV 배터리 · 정화수는 저절로 차지 않습니다 — [길드] 상점에서 사고, 아침 보충 · 처치 드랍은 공방 개조(보급 창고 · 전리품 수습)로 엽니다.
+- **밤**: 진열장의 무기가 자동으로 사격하고, 과부하 레버로 연사·수익을 올리는 대신 유물이 빨리 닳습니다. 주인공은 밤이 시작되면 공방 문을 나서 포탈 쪽으로 천천히 전진하며 만나는 마물을 근접으로만 치고(원거리 없음), 주인공을 지나쳐 방벽에 붙어 치는 마물이 생기면 그 마물에게 달려 돌아갑니다(방벽에 붙은 마물은 사라지지 않고 계속 칩니다). 마물은 **날마다 강해집니다** — 새벽 막대의 "위협도 N%"(체력 배율) · 밤 시작 알림 · 몬스터 툴팁으로 보이고, 위협이 오를수록 레인의 마물이 커지고 붉어집니다. 장비는 체력 · 공격 · 방어 · 이동속도만 바꾸고, 주인공 · 장비 · 몬스터 툴팁은 심볼과 숫자로 보여 줍니다. 월 중순에는 중간 보스, 월말에는 대보스가 나옵니다.
+- **경제**: 진열 유물의 일일 수익은 수익이 큰 12점까지만 전액이고 그 밖의 진열품은 40%만 들어옵니다 — 진열장을 넓힌 후반에 골드가 눈덩이처럼 불어나지 않습니다. 결계 유지비가 임박하면 [영업 마감] 오른쪽에 목표 · 보유 · 부족 금액 띠가 뜹니다.
 - **장기전**: 1개월 = 10일. 사계절 효과와 런 사이의 영구 강화(장인 명성)가 있습니다. 상단 바 정중앙에 큰 시계([달력] 27 / 60 · [해/달] 낮/밤)가 있고, 왼쪽부터 방벽 · 결계 유지비 · 골드/연마석이 메뉴 버튼과 같은 결의 칠한 아이콘과 숫자로 보입니다. 상호작용 결과(수락 · 획득 · 납품 등)는 화면 가운데 철판 리본 배너(종류별 메달)로 뜹니다.
-- **던전 관리 길드**: 1일차에는 의뢰가 없고, **2일차부터 3일마다**(2 · 5 · 8 …일) 아침에 접수원 엘리나의 길드 창이 스스로 열립니다 — 새 의뢰 3장 중 **하나를 수락해야 창이 닫힙니다**(4분야 — 의뢰 탭 맨 위에 다음 갱신 DAY 와 이번 주기 일정이 보입니다). 기한을 넘기면 보상 골드의 절반을 위약금으로 내고, 모자라면 다음 결계 유지비에 붙습니다. 납품 의뢰는 [납품]을 누르면 거치대 · 작업대에서 넘길 유물을 직접 고릅니다. 맡은 의뢰는 [의뢰] 핀 게시판에서, 26노드 · 77단계의 가지뻗기 공방 개조 트리(보급 · 제련 비용/파괴 방지 · 주인공 방어/이속/공격 가지 포함)는 [공방 개조] 설계도 창에서 봅니다 — 선행 개조를 마치기 전까지 다음 노드는 `???` 로 숨어 있습니다.
+- **던전 관리 길드**: 1일차에는 의뢰가 없고, **2일차 아침 첫 의뢰 뒤 4일차부터 3일마다**(2 · 4 · 7 · 10 …일) 아침에 접수원 엘리나의 길드 창이 스스로 열립니다 — 새 의뢰 3장 중 **하나를 수락해야 창이 닫힙니다**(4분야 — 의뢰 탭 맨 위에 다음 갱신 DAY 와 이번 주기 일정이 보입니다). 기한을 넘기면 보상 골드의 절반을 위약금으로 내고, 모자라면 다음 결계 유지비에 붙습니다. 납품 의뢰는 [납품]을 누르면 거치대 · 작업대에서 넘길 유물을 직접 고릅니다. 맡은 의뢰는 [의뢰] 핀 게시판에서, 28노드 · 82단계의 가지뻗기 공방 개조 트리(보급 · 제련 비용/파괴 방지 · 주인공 방어/이속/공격 · 감정 가속 · 자동 판별 보조 가지 포함)는 [공방 개조] 설계도 창에서 봅니다 — 선행 개조를 마치기 전까지 다음 노드는 `???` 로 숨어 있습니다.
 - **난이도**: 계약 증서 카드(단계 밀랍 인장 · 먹 글씨)를 골라 시작합니다 — 견습 감정사(30일) · 심야의 브로커(60일) · 그레이븐의 베테랑(120일, 사계절) · 심연의 장물아비(악몽) · 클리어하면 열리는 진엔딩 캠페인. 엔딩 여러 종과 유물 도감 수집 요소가 있습니다.
-- 처음 플레이하면 17단계 튜토리얼로 바로 들어갑니다(길드 의뢰 · 길드 상점 안내 포함, 첫 손님은 UV 감정 단계에서 들어옵니다). 안내는 화면 가운데 카드(진행도 · 제목 · 본문)로 뜨고, 설명하는 곳만 밝게 남깁니다.
+- **진엔딩 캠페인의 포탈 결투**(30일차 수문장 · 60일차 스승): 주인공이 포탈 안으로 들어가 1:1 로 싸웁니다. 타격 · 스킬 · 특히 **저스트 가드**로 공명 게이지를 채워 `F` 를 누르면, 균열 너머 공방 진열장의 무기들이 황금빛 영체로 떠올라 보스에게 일제히 꽂힙니다 — 진열 무기가 강할수록, 봉인 공명 슬롯이 점화된 칸일수록 셉니다(진열장이 비면 공방 망치 3발). 저스트 가드 순간에는 짧은 슬로모션과 미세 줌이 걸리고, 보스의 탄막 · 보랏빛 구체를 저스트 가드하면 보스에게 되돌아갑니다. 오른쪽 위 스타일 등급(D~S)은 결과 창에 밀랍 도장으로 찍히고 정찰 보상(골드 · 연마석)을 최대 x1.6 올리며, 보스별 최고 등급이 기록됩니다.
+- **심연 무한 모드**: 어떤 계약이든 이기면 결과 화면의 **[심연 무한 모드 이어하기]**(`E`)로 같은 공방(진열장 · 강화 · 각성 장비 · 개조 · 골드 · 의뢰)을 계약 마지막 날 다음 날부터 끝없이 이어 갑니다. 밤마다 마물이 가파르게 강해지고(체력 · 방벽 피해 · 중간급 비중), 10일마다 대보스가 오며, 20일마다 낮에 상단 보라 띠를 눌러 **포탈 정예 결전**(강화된 수문장 · 스승)에 도전할 수 있습니다. 상단 시계는 `61일 (무한)` 으로 표시되고, 끝나면 심연 무한 정산(도달 일수 · 신기록 · 처치 · 수익 · 최고 강화 장비)이 뜨며 최고 도달 일수가 기록됩니다(계약서 화면 · 도감).
+- **도전과제 24종**: 계약 · 엔딩 · 강화 · 각성 · 공방 개조 · 대보스 · 포탈 결투 · 무한 모드 도전과제가 있습니다(특수 유물 8종은 도전과제로 열립니다). 도감의 [도전과제] 탭에서 달성 여부와 조건을 볼 수 있고, 스팀 버전에서는 같은 도전과제가 스팀에도 기록됩니다(Steamworks 가 없으면 로컬에만).
+- 처음 플레이하면 15단계 튜토리얼로 바로 들어갑니다(첫 손님은 UV 감정 단계에서 들어옵니다). 안내는 화면 가운데 카드(진행도 · 제목 · 본문)로 뜨고, 설명하는 곳만 밝게 남깁니다.
+- **1 · 2 · 3일차 점진적 해금**: 처음 플레이는 1일차에 핵심 루프(손님 · 감정 · 매입 · 진열 · 강화)만 열리고, 1일차 밤 과부하 레버 → 2일차 아침 [길드] 의뢰 · 상점 · [의뢰] 게시판 → 3일차 아침 방어구 손님 · 주인공 장비창 · [공방 개조]가 길드 접수원 엘리나의 안내와 함께 열립니다(길드가 닫힌 1일차엔 UV · 정화수가 15% 아래로 줄지 않습니다). 계약서의 **[1일차부터 모든 기능 열기]**(F7 — 한 번이라도 클리어한 프로필은 기본 켜짐)로 처음부터 모두 열 수 있습니다.
 
 ## 실행
 
@@ -27,7 +32,7 @@
 love .
 ```
 
-해상도는 1280x720 창이고, 설정에서 전체화면과 언어(한국어 / English)를 바꿀 수 있습니다. 세이브는 운영체제의 LÖVE 저장 폴더(Windows: `%APPDATA%\LOVE\midnight_workshop`)에 만들어집니다.
+해상도는 1280x720 창이고, 설정에서 전체화면과 언어(한국어 / English)를 바꿀 수 있습니다. 세이브는 운영체제의 LÖVE 저장 폴더(Windows: `love .` 로 실행하면 `%APPDATA%\LOVE\midnight_workshop`, 배포용 `MidnightDungeonWorkshop.exe` 는 `%APPDATA%\midnight_workshop`)에 만들어집니다.
 
 ## 조작
 
@@ -39,7 +44,10 @@ love .
 | `Space` | 낮: 영업 마감(밤 시작) · 밤: 과부하 레버 |
 | `Tab` | 밤: 전투 배속 1x → 2x → 3x |
 | `ESC` | 모달 닫기 / 시스템 메뉴 |
-| 우클릭 (도구 꺼짐) | 칸 위에서 빠른 교체 — 장착 · 벗기 · 진열 |
+| 우클릭 (도구 꺼짐) | 칸 위에서 빠른 교체 — 장착 · 벗기 · 진열 (작업대 = 자동 배치와 같은 자리로) |
+| `1` / `2` / `3` (각성 창) | 강화 돌파 각성 카드 고르기 |
+| `F6` / `F7` (계약서) | 튜토리얼 다시 보기 / 1일차부터 모든 기능 열기 |
+| 포탈 결투 | 방향키 이동 · `Space` 짧은 회피(구르기) · `X`/좌클릭 공격 · `C`/우클릭 방어(저스트 가드) · `A` 무기 스킬 · `S` 갑옷 스킬 · `D` 과부하 각성 · `F`/`V` 공명 필살기(게이지 100%) |
 
 UV 스캔은 **버튼을 누르고 있는 동안만** 렌즈가 켜집니다. 유물과 방어구는 끌어서 옮깁니다.
 
@@ -57,6 +65,7 @@ lovec . --smoke-test --shots            # 주요 화면 스크린샷 저장
 lovec . --smoke-test --missing-assets   # 에셋 없는 상태 검증 (assets 를 뺀 사본에서)
 lovec . --smoke-test --only SmokeForge  # 모듈 하나만
 lovec . --balance-sim 100               # 난이도별 밸런스 시뮬레이션 (예: ... 60 veteran)
+lovec . --smoke-test --only SmokeLocaleAudit,SmokeEndless,SmokeSteam   # 영문 로케일 감사 · 무한 모드 · 도전과제
 ```
 
 | 폴더 | 내용 |
@@ -80,6 +89,53 @@ python tools/generate_audio.py      # 효과음 · 배경음 합성
 python tools/generate_voices.py     # 모험가 더빙 (edge-tts, 네트워크 필요 — --procedural 이면 오프라인 합성)
 ```
 
+## 스팀 배포용 Windows 실행 파일 빌드
+
+LÖVE 를 설치하지 않은 사용자도 실행할 수 있게, 게임 데이터(`.love`)를 LÖVE 런타임과 이어 붙인(fused) 실행 파일을 만듭니다.
+
+**준비물**: Windows 10/11 · Windows PowerShell 5.1(기본 포함) · LÖVE **11.5 64비트**(기본 위치 `C:\Program Files\LOVE` — 다른 곳이면 `-LovePath`). 배포할 때마다 `data/version.lua` 의 `version`(semver)을 올립니다 (타이틀 오른쪽 아래에 `v1.0.0` 으로 보입니다).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1 -DryRun
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1 -LovePath "D:\love-11.5-win64"
+```
+
+- `-DryRun` 은 포함 목록과 검증만 합니다 — 마지막 줄 `[BUILD] MANIFEST OK (… files, … MB)`. 파일 하나하나를 보려면 `-ListFiles`.
+- **포함**: `main.lua` · `conf.lua` + `core/ lib/ data/ entities/ systems/ states/ ui/`(.lua) · `shaders/` · `assets/`.
+  **제외**: `tools/` · `assets/sheets/`(원화 시트 — 추출 도구 입력) · `assets/` 바로 아래의 웹 프로토타입 파일 · `*.py` · `*.md`(`assets/LICENSE.md` 만 남김) · 세이브 · 스모크 스크린샷 · `node_modules/ dist/ src/ scripts/ index.html package*.json vite.config.js`.
+- **검증**: 모든 `require` 대상 · 상태 모듈 · 셰이더 · 글꼴 4종과 OFL 원문 · 코드에 적힌 에셋 경로가 빌드에 들어갔는지(zip 안은 대소문자를 가립니다). 실패하면 `[BUILD] MANIFEST FAIL: …` 과 종료 코드 1, 게임이 켜져 있어 실행 파일이 잠겨 있으면 아무것도 지우지 않고 멈춥니다.
+
+**결과물** (`dist/` 의 다른 파일 — 웹 빌드 — 은 건드리지 않습니다)
+
+```
+dist/
+  MidnightDungeonWorkshop.love        게임 데이터 zip ("C:\Program Files\LOVE\lovec.exe" dist\MidnightDungeonWorkshop.love 로 바로 시험)
+  MidnightDungeonWorkshop/            ← 스팀 디포에 올리는 폴더
+    MidnightDungeonWorkshop.exe       love.exe + .love
+    love.dll lua51.dll SDL2.dll OpenAL32.dll mpg123.dll msvcp120.dll msvcr120.dll
+    licenses/                         LOVE-license.txt · LICENSE.txt · ASSETS-LICENSE.md · OFL-SongMyung.txt · OFL-Pretendard.txt
+```
+
+배포 빌드는 콘솔 창을 띄우지 않습니다 (로그가 필요하면 `MidnightDungeonWorkshop.exe --console`). 실행 파일 아이콘을 바꾸려면 이어 붙이기 **전에** love.exe 사본의 아이콘을 바꿉니다.
+
+**세이브 위치** — 퓨즈 빌드는 LÖVE 가 `LOVE\` 폴더를 빼고 identity 이름만 씁니다:
+
+| 실행 방식 | 세이브 폴더 |
+|---|---|
+| `love .` / `lovec .` (개발) | `%APPDATA%\LOVE\midnight_workshop` |
+| `MidnightDungeonWorkshop.exe` (배포) | `%APPDATA%\midnight_workshop` |
+
+개발 중 저장(진행도 `progress.txt` · 메타 `save_meta.lua` · 설정 · 이어하기 `save_run.lua`)은 배포 빌드로 이어지지 않습니다 — 필요하면 폴더째 복사합니다. 스팀 클라우드(Auto-Cloud)는 Roaming AppData 의 `midnight_workshop` 폴더를 등록합니다.
+
+**Steamworks 연결 지점**: 실행 파일 옆에 `steam_api64.dll`(Steamworks SDK `redistributable_bin/win64`)과 64비트 `luasteam.dll` 을 둡니다 — LuaJIT 의 `package.cpath` 가 실행 파일 폴더를 찾으므로 `require("luasteam")` 이 그대로 읽습니다. 게임 쪽은 `systems/SteamBridge.lua` 가 `pcall(require, "luasteam")` 으로 읽어 도전과제(`data/achievements.lua` 의 `ACH_…` API 이름)를 `setAchievement` · `storeStats` 로 보내고, DLL 이 없으면(개발 실행 · 스팀 밖) 조용히 로컬 기록만 합니다. 지금 빌드 스크립트는 두 DLL 을 복사하지 않습니다 (직접 넣거나 스크립트에 단계를 추가). 스팀 밖에서 시험할 때만 실행 파일 옆에 `steam_appid.txt`(앱 ID 한 줄)를 두고, 디포에는 넣지 않습니다.
+
 ## 라이선스
 
 - **소스 코드**: [MIT](LICENSE)
@@ -92,5 +148,7 @@ python tools/generate_voices.py     # 모험가 더빙 (edge-tts, 네트워크 �
 ## English
 
 **Midnight Dungeon Workshop** is a 2D roguelike made with LÖVE 11.5 (LuaJIT). By day you appraise relics brought by adventurers (UV lens, cleaning, a +1~+10 forge gamble); by night the weapons on your 5x5 resonance showcase hold off the portal's monsters. Miss a monthly guild ward fee and you are evicted.
+
+Win any contract to continue the same workshop into the **Endless Abyss** (monsters grow sharply stronger every night, optional elite portal duels every 20 days, best day recorded). 24 achievements map 1:1 to Steam achievements (`systems/SteamBridge.lua` — local-only without Steamworks). A standalone Windows build: `powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1` (`-DryRun` to only validate the manifest).
 
 Install [LÖVE 11.5](https://love2d.org/) and run `love .` in this folder. The game supports Korean and English (Settings). Source code is MIT; assets are not covered by that license (see `assets/LICENSE.md`). Development rules and the test workflow are in [`CLAUDE.md`](CLAUDE.md) (Korean).

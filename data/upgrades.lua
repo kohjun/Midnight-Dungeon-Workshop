@@ -4,7 +4,9 @@
 --   그 단계의 효과(노드 안에서 누적값). 노드는 parents 가 모두 1단계 이상이어야 공개된다 — 그 전에는 이름 · 효과 · 가격이 비공개(???).
 --   효과 키는 effects 의 방식으로 모든 노드를 합친다: sum(더함) · min(가장 낮은 배율) · max(가장 높은 값) · any(하나라도 참).
 --   가지: root 공방 기초 정비 / trade 감정 · 상거래(위) / circuit 진열장 · 공명 회로(가운데) / forge 방벽 · 제련 · 공방주(아래) —
---   26노드 · 77단계. 가지마다 선행 노드 둘을 모두 개조해야 열리는 끝 노드(희귀 유물 · 공명 코어 · 전위 결전 · 전설의 장인)가 있다.
+--   28노드 · 82단계. 가지마다 선행 노드 둘을 모두 개조해야 열리는 끝 노드(희귀 유물 · 공명 코어 · 전위 결전 · 전설의 장인)가 있다.
+--   감정 가지 맨 위(열 3 ~ 4): 위조 · 저주 판별 → 감정 가속(UV 렌즈 반경 · 브러시 세척 속도) → 자동 판별 보조(손님이 올린 뒤
+--   hint.delays 초가 지나면 결함 · 위조 의심 자리에 희미한 표식 — ui/FlawHint) — 후반 반복 감정 피로를 덜어 준다.
 --   아래 가지는 열 5~6 까지 뻗는다: 제련(명장의 모루 → 숙련 제련 비용 절감 → 보호 부적 파괴 방지) · 공방주(야간 경계 → 갑주 방어 →
 --   가벼운 걸음 이동속도 / 전위 결전 → 망치 단련 공격력) ⇒ 전설의 장인(보호 부적 + 망치 단련).
 --   pos = { 열 0~6, 행 0~8 } (ui/UpgradeTreeView 가 LAYOUT.upgrade_tree.tree 의 col · row 간격으로 놓는다).
@@ -14,7 +16,7 @@
 
 return {
     order = { "foundation",
-        "lens_tune", "precision", "supply_cache", "salvage", "haggle", "guild_ledger", "rare_finds",
+        "lens_tune", "precision", "swift_appraisal", "keen_insight", "supply_cache", "salvage", "haggle", "guild_ledger", "rare_finds",
         "conduit", "synergy", "display_income", "cooling", "durability", "resonance_core",
         "wall", "furnace", "master_forge", "forge_thrift", "forge_ward", "hero_drill", "night_watch", "vanguard", "hero_armor",
         "hero_stride", "hero_might", "legend_smith" },
@@ -44,7 +46,10 @@ return {
         strike_mult = "min", hero_attack_mult = "max", wall_guard = "max",
         refill_bonus = "sum", supply_drop = "max", boss_supply = "max", quest_reward_mult = "max", income_mult = "max", detect_bonus = "sum",
         forge_cost_mult = "min", destroy_cut = "min", hero_defense = "sum", hero_speed = "sum",
+        scan_mult = "max", scrub_mult = "max", flaw_hint = "max",
     },
+    -- 자동 판별 보조(flaw_hint 단계)가 표식을 띄우기까지의 시간(초) — 1단계 결함 의심 · 2단계 + 위조 의심
+    hint = { delays = { 1.6, 0.6 } },
 
     nodes = {
         foundation = { branch = "root", parents = {}, pos = { 0, 4 }, icon = "hammer",
@@ -58,6 +63,13 @@ return {
             levels = { { cost = 200, drain_mult = 0.72, radius_bonus = 16, water_mult = 0.7 },
                 { cost = 300, drain_mult = 0.66, radius_bonus = 20, water_mult = 0.65, auto_flaw = true },
                 { cost = 400, drain_mult = 0.6, radius_bonus = 24, water_mult = 0.6, auto_flaw = true, clean_mult = 1.6 } } },
+        -- 감정 가속: UV 렌즈 반경 배율(scan_mult — 같은 홀드로 더 넓게 훑는다) · 브러시 세척 속도(scrub_mult — 정화수 소모는 그대로)
+        swift_appraisal = { branch = "trade", parents = { "precision" }, pos = { 3, 0 }, icon = "uv",
+            levels = { { cost = 150, scan_mult = 1.15, scrub_mult = 1.5 }, { cost = 250, scan_mult = 1.3, scrub_mult = 2.0 },
+                { cost = 350, scan_mult = 1.45, scrub_mult = 2.6 } } },
+        -- 자동 판별 보조: 결함(저주 · 균열) 의심 자리 표식 → 2단계 위조 의심 인장 + 더 빨리 (ui/FlawHint)
+        keen_insight = { branch = "trade", parents = { "swift_appraisal" }, pos = { 4, 0 }, icon = "gem",
+            levels = { { cost = 300, flaw_hint = 1 }, { cost = 450, flaw_hint = 2 } } },
         -- 보급: 공짜 보충이 없으니(기본은 [길드] 상점뿐) 아침 보충 · 처치 드랍을 여기서 연다
         supply_cache = { branch = "trade", parents = { "lens_tune" }, pos = { 2, 1 }, icon = "stash",
             levels = { { cost = 40, refill_bonus = 12 }, { cost = 80, refill_bonus = 20 }, { cost = 140, refill_bonus = 28 } } },

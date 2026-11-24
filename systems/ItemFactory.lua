@@ -141,8 +141,8 @@ local function trait(adventurer, key)
 end
 
 local function pick_prototype(rng, rules, unlocked, adventurer)
-    local armor = roll_armor(rng, adventurer and adventurer.armor_mult)
-    if armor ~= nil then
+    local armor = not (rules and rules.no_armor) and roll_armor(rng, adventurer and adventurer.armor_mult) or nil
+    if armor ~= nil then          -- no_armor: 주인공 장비창이 아직 잠겨 있다 (systems/RunUnlock — 3일차 아침부터 방어구 손님)
         return armor
     end
     local cursed_mult = (setting(rules, "cursed_proto_mult") or 1) * trait(adventurer, "curse_mult")

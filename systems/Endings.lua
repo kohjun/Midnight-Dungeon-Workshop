@@ -31,7 +31,7 @@ local function final_upkeep(workshop)
     if tribute == nil then
         return 0
     end
-    local schedule = tribute:schedule()
+    local schedule = tribute:schedule(workshop.rules.days)       -- 계약 기간 (무한 모드여도 계약 기준)
     local last = schedule[#schedule]
     return last ~= nil and tribute:base_for(last) or 0
 end
@@ -53,7 +53,7 @@ end
 -- 상권 독점 기준 = round((per_day × 계약 일수 + upkeep_mult × 마지막 결계 유지비 기본액) × scale[난이도] / round) × round
 function Endings.monopoly_gold(workshop)
     local scale = MONOPOLY.scale and MONOPOLY.scale[workshop.difficulty_id] or 1
-    return round_to_unit((MONOPOLY.per_day * workshop.max_days + MONOPOLY.upkeep_mult * final_upkeep(workshop)) * scale)
+    return round_to_unit((MONOPOLY.per_day * workshop.rules.days + MONOPOLY.upkeep_mult * final_upkeep(workshop)) * scale)
 end
 
 function Endings.status(workshop)

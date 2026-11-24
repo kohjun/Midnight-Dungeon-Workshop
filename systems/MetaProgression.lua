@@ -165,7 +165,10 @@ end
 function MetaProgression.unlocked_relics()
     local relics = {}
     for id in pairs(load().achievements) do
-        relics[ACHIEVEMENTS.list[id].relic] = true
+        local relic = ACHIEVEMENTS.list[id].relic          -- 특수 유물이 걸린 도전과제만
+        if relic ~= nil then
+            relics[relic] = true
+        end
     end
     return relics
 end

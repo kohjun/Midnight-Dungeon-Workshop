@@ -35,6 +35,8 @@ return {
         hint = "Click a card or press F1-F5   ·   F6 replay tutorial   ·   ESC back",
         replay_on = "Replay tutorial: ON",
         replay_off = "Replay tutorial: OFF",
+        open_all_on = "All features from Day 1: ON",
+        open_all_off = "All features from Day 1: OFF",
     },
 
     intro = {
@@ -77,6 +79,7 @@ return {
         rp_detail = "Days {days}  +  Upkeep {tributes}  +  Kills {kills}  +  Clear {clear}   ×  Difficulty {mult}",
         unlocked = "New difficulty unlocked: {tier} · {mode}",
         hint = "SPACE / click anywhere: title     R: retry with the same seed",
+        hint_endless = "E: Endless Abyss     SPACE / click anywhere: title     R: retry with the same seed",
     },
 
     run = {

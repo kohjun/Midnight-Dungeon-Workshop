@@ -219,67 +219,70 @@ end
 
 local function check_hero_ai()
     local HERO, LAYOUT, LaneHeroAI = require("data.hero"), require("data.layout"), require("systems.LaneHeroAI")
+    local SIEGE = require("data.combat").siege
     local scale = LAYOUT.night.field_scale
     local w, combat, step = quiet_night("lightning_orb")              -- 원거리 무기를 들어도 밤 레인에서는 근접
     local ai = combat.hero.ai
-    local home, detect = LaneHeroAI.home(), LaneHeroAI.detect_range()
-    check(ai.x == LaneHeroAI.door() and ai.exiting and ai.facing == 1 and detect == HERO.lane.detect * scale,
+    local home, engage = LaneHeroAI.home(), LaneHeroAI.engage_range()
+    check(ai.x == LaneHeroAI.door() and ai.mode == "exit" and ai.facing == 1 and engage == HERO.lane.engage * scale,
         "nightfall: the hero starts inside the workshop door facing the lane")
-    local gunner = spawn(combat, "mid_artillery", home + detect + 140)
     step(1)
-    check(ai.x == home and not ai.exiting, "the hero walks out of the door to the post")
-    gunner.anchored, gunner.speed = true, 0
-    local strikes, stop = capture("combat:hero_strike")
+    check(ai.x >= home and ai.mode == "advance", "the hero walks out of the door")
+    local x0 = ai.x
     step(2)
-    check(ai.x == home and not ai.moving and ai.target == nil and #strikes == 0,
-        "an enemy beyond the detection range is ignored: the hero waits in place")
-    gunner.x = home + detect * 0.8                                   -- 감지 범위 안으로
-    local facing_out = false
-    for _ = 1, 240 do
+    check(ai.x > x0 + 10 and ai.moving and ai.facing == 1 and ai.target == nil, "with nothing near, the hero advances toward the portal")
+    local strikes, stop = capture("combat:hero_strike")
+    local gunner = spawn(combat, "mid_artillery", ai.x + engage + 200)
+    gunner.anchored, gunner.speed = true, 0; step(DT * 4)
+    check(ai.target == nil and ai.mode == "advance", "an enemy beyond the engage range does not stop the advance")
+    for _ = 1, 900 do
         step(DT)
-        facing_out = facing_out or (ai.moving and ai.facing == 1)
+        if #strikes >= 1 then break end
     end
-    check(facing_out and ai.x > home + 60, "inside the range the hero runs out to the enemy facing right")
-    check(#strikes >= 1 and math.abs(strikes[1].hero_x - strikes[1].x) <= gunner.radius + HERO.lane.reach * scale + 1,
+    check(#strikes >= 1 and ai.mode == "fight", "the advancing hero meets the enemy and fights it")
+    check(math.abs(strikes[1].hero_x - strikes[1].x) <= gunner.radius + HERO.lane.reach * scale + 1,
         "strikes land only within arm's reach (melee even with an orb)")
     check(#combat.projectiles == 0, "the hero fires no projectiles on the night lane")
     gunner.hp = 1
     step(2)
-    local kill_x = ai.x
-    step(4)
-    check(gunner.dead and math.abs(ai.x - kill_x) < 1 and ai.x > home + 60 and not ai.moving and ai.facing == 1,
-        "after the kill the hero holds the spot where it fought (no walk back to the door)")
-    local far = spawn(combat, "goblin", ai.x + detect + 160)
-    far.speed = 0
+    local after = ai.x
+    step(2)
+    check(gunner.dead and ai.x > after and ai.mode == "advance", "after the kill the hero keeps advancing")
+    ai.x = LaneHeroAI.front() + 5
     step(1)
-    check(math.abs(ai.x - kill_x) < 1 and ai.target == nil, "the next enemy far ahead is still out of range: keep waiting")
-    far.x = ai.x + detect * 0.6
-    step(DT * 4)
-    check(ai.target == far and ai.moving and ai.facing == 1, "the next enemy steps into range: the hero engages it")
+    check(math.abs(ai.x - (LaneHeroAI.front() + 5)) < 1 and not ai.moving, "at the front line the hero holds its ground")
+    -- 주인공을 지나쳐 방벽에 붙은 마물: 방벽에 남아 계속 치고, 주인공이 달려 돌아온다
     combat.monsters = {}
-    ai.x = home + 300
-    local runner = spawn(combat, "mid_rusher", home + 120)
-    local front = spawn(combat, "goblin", ai.x + 40)
-    check(ai:in_range(runner) and ai:pick() == runner and front ~= runner,
-        "a monster that slipped past toward the wall is always in range and comes first")
-    combat.monsters = {}
-    ai.x = home
-    local walker = spawn(combat, "goblin", ai.x + 60)              -- 몬스터는 주인공을 노리지 않고 지나친다
     combat.hero._cooldown = math.huge
-    local hp = w.hp
-    step(6)
-    check(walker.dead and w.hp < hp, "monsters walk past the hero to the wall (the hero is never targeted)")
+    local runner = spawn(combat, "mid_rusher", home + 30)
+    local hits, stop_w = capture("combat:wall_hit")
+    step(1)                                                         -- 방벽에 붙어 첫 타 → 남아서 버틴다
+    check(runner.sieging and not runner.dead and #hits == 1, "a monster that reaches the wall stays there (siege) after its first hit")
+    step(SIEGE.interval + 0.1)
+    check(#hits >= 2 and math.abs(hits[2].damage - runner.damage * SIEGE.damage_share) < 1e-6,
+        "a sieging monster hits the wall again every interval at the reduced share")
+    check(ai.mode == "defend" and ai.target == runner and ai.facing == -1, "the hero turns back toward the wall attacker")
+    combat.hero._cooldown = 0
+    for _ = 1, 600 do
+        step(DT)
+        if runner.dead then break end
+        runner.hp = math.min(runner.hp, 1)
+    end
+    check(runner.dead and ai:near_wall(), "the hero runs back to the wall and cuts the attacker down")
+    combat.monsters = {}
+    local boss = spawn(combat, "gatekeeper_golem", 0); boss.x = home - HERO.lane.home + boss.radius - 1   -- 방벽에 닿은 우두머리
+    step(DT * 2)
+    check(boss.dead and not boss.sieging, "bosses still crash into the wall and vanish")
     ai.x = home + HERO.lane.guard_range * scale + 50
-    check(not ai:near_wall() and combat.hero:guard(walker, 10) == 10, "far from the wall the hero does not guard")
-    local orb = w:hero_gear().weapon
-    local before = orb.durability
-    combat.hero._cooldown = math.huge
+    check(not ai:near_wall() and combat.hero:guard(boss, 10) == 10, "far from the wall the hero does not guard")
+    local orb, before = w:hero_gear().weapon, w:hero_gear().weapon.durability
+    combat.monsters, combat.hero._cooldown = {}, math.huge
     step(10)
     check(orb.durability < before and before - orb.durability < 0.5, "equipped gear wears slowly through the night")
     ai.x = home + 400
     ai:reset()
-    check(ai.x == LaneHeroAI.door() and ai.exiting and ai.facing == 1, "a new night starts the hero inside the door again")
-    stop()
+    check(ai.x == LaneHeroAI.door() and ai.mode == "exit" and ai.facing == 1, "a new night starts the hero inside the door again")
+    stop(); stop_w()
     w:destroy()
 end
 
@@ -289,9 +292,9 @@ function SmokeNightRoles.run(log, missing_assets)
     check_roles()
     check_hero_ai()
     log("night roles ok (mid sprites face left/clean edges, 35~50 s nights with 4 phases & wave marks, variance by "
-        .. "difficulty, rusher/crusher/bombardier roles, rift bolts & charge breaks, melee hero: waits until an enemy enters the "
-        .. "detection range, engages, holds the kill spot, slipped-past threats first, never targeted, guard only near the wall, "
-        .. "gear wear, resets to the door each night)")
+        .. "difficulty, rusher/crusher/bombardier roles, rift bolts & charge breaks, melee hero: walks out, advances toward the portal, "
+        .. "fights what it meets within reach, keeps advancing, holds the front line; wall attackers stay and keep hitting, the hero "
+        .. "runs back to cut them down; bosses still crash and vanish; guard only near the wall, gear wear, resets each night)")
 end
 
 return SmokeNightRoles

@@ -5,6 +5,7 @@
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
 local I18n = require("systems.I18n")
+local WaveCrowd = require("systems.WaveCrowd")
 local Slots = require("ui.Slots")
 local SpriteBank = require("ui.SpriteBank")
 local FeedbackEconomy = require("ui.FeedbackEconomy")
@@ -255,6 +256,14 @@ function Feedback:_subscribe_flow()
     self:_on("phase:night_started", function(p)
         fx:flash({ 0.05, 0.08, 0.3 }, 0.45, 0.6)
         hud:toast(I18n.t("fx.night_started", { date = CalendarText.date(p.day), seconds = math.floor(self._workshop.combat.duration + 0.5) }), "bad")
+        local threat, w = self._workshop.combat.threat, self._workshop      -- 날마다 강해지는 마물: 위협도와 어젯밤 대비
+        if threat ~= nil then
+            local before = p.day > 1 and WaveCrowd.threat(w:wave_day(p.day - 1), w.endless and w.endless:night_scaling(p.day - 1)).percent
+                or threat.percent
+            hud:toast(I18n.t(p.day > 1 and "fx.threat_rise" or "fx.threat_first", { percent = threat.percent, delta = threat.percent - before,
+                hp = string.format("%.2f", threat.hp), damage = string.format("%.2f", threat.damage),
+                speed = math.floor((threat.speed - 1) * 100 + 0.5) }), "warn")
+        end
     end)
     self:_on("combat:boss_arrived", function(p)
         fx:flash(C.danger, 0.35, 0.8)

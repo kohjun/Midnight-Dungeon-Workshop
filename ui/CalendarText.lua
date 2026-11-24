@@ -35,7 +35,11 @@ function CalendarText.span(day, max)
     return I18n.t("calendar.full", { now = day, max = max })
 end
 
+-- 심연 무한 모드 공방이면 "61일 (무한)" / "Day 61 (Endless)"
 function CalendarText.full(workshop, day)
+    if workshop.endless ~= nil then
+        return I18n.t("endless.hud_day", { day = day or workshop.day })
+    end
     return CalendarText.span(day or workshop.day, workshop.max_days)
 end
 

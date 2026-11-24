@@ -8,6 +8,7 @@
 
 local QuestRules = require("systems.QuestRules")
 local BalanceGrid = require("tools.BalanceGrid")
+local ITEMS = require("data.items")
 
 local BalanceGuild = {}
 
@@ -162,9 +163,29 @@ end
 local CORE_UPGRADES = { { "foundation", 1 }, { "conduit", 1 }, { "lens_tune", 1 }, { "supply_cache", 1 }, { "conduit", 2 },
     { "supply_cache", 2 }, { "salvage", 1 }, { "wall", 2 }, { "conduit", 3 }, { "supply_cache", 3 }, { "salvage", 2 },
     { "lens_tune", 3 }, { "conduit", 4 }, { "salvage", 3 }, { "wall", 5 } }
-local EXTRA_UPGRADES = { "cooling", "synergy", "furnace", "hero_drill", "durability", "haggle", "precision",
+local EXTRA_UPGRADES = { "cooling", "synergy", "furnace", "hero_drill", "durability", "haggle", "precision", "swift_appraisal",
+    "keen_insight",
     "night_watch", "display_income", "guild_ledger", "master_forge", "resonance_core",
     "vanguard", "rare_finds", "forge_thrift", "hero_armor", "hero_might", "forge_ward", "hero_stride", "legend_smith" }
+
+-- 공방 개조 '자동 판별 보조'(flaw_hint)가 있으면 전체를 훑지 않고 표식 자리만 본다: 결함 의심 자리 · (1단계이거나 위조 표식이
+-- 뜬 유물만) 가운데 등급 자리. 반환: 그렇게 끝냈으면 true (표식이 알려 주는 것만 쓴다 — 사람도 표식을 보고 그 자리만 훑는다)
+function BalanceGuild.hinted_scan(w, dt)
+    local hint, a = w.upgrades:stat("flaw_hint", 0), w.appraisal
+    local item = a:bench_item()
+    if hint <= 0 or item == nil or item.owned then
+        return false
+    end
+    local cx, cy, size = a.bench_geometry()
+    local forged = ITEMS.grades[item.grade].rank < ITEMS.grades[item.claimed_grade].rank
+    local spots = { item.flaw ~= nil and { item.flaw_mark.x, item.flaw_mark.y } or nil, (hint < 2 or forged) and { 0, 0 } or nil }
+    for _, spot in pairs(spots) do
+        for _ = 1, 3 do
+            a:scan(cx + spot[1] * size, cy + spot[2] * size, dt, true)
+        end
+    end
+    return true
+end
 
 function BalanceGuild.buy_upgrades(w, base_reserve)
     local up = w.upgrades

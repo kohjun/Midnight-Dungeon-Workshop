@@ -25,6 +25,7 @@ local Lettering = require("ui.Lettering")
 local ItemRenderer = require("ui.ItemRenderer")
 local CompendiumDetail = require("ui.CompendiumDetail")
 local CompendiumEndings = require("ui.CompendiumEndings")
+local CompendiumAchievements = require("ui.CompendiumAchievements")
 local ITEMS = require("data.items")
 local ACHIEVEMENTS = require("data.achievements")
 local ENDINGS = require("data.endings")
@@ -37,6 +38,8 @@ local C = UI.color
 local SIZE = UI.font_size
 local L = LAYOUT.compendium
 local HOVER_PRIORITY = 1
+local TABS = { "relics", "achievements" }           -- [유물] [도전과제] (도전과제 = ui/CompendiumAchievements)
+local TAB = { w = 150, h = 32, gap = 8 }
 local CATEGORY_RANK = {}
 for rank, id in ipairs(ITEMS.role_order) do            -- 무기 → 증폭기 → 유물 (세부 구분)
     CATEGORY_RANK[id] = rank
@@ -46,13 +49,27 @@ local function role(proto)
 end
 local RELIC_ACHIEVEMENT = {}
 for _, id in ipairs(ACHIEVEMENTS.order) do
-    RELIC_ACHIEVEMENT[ACHIEVEMENTS.list[id].relic] = id
+    local relic = ACHIEVEMENTS.list[id].relic          -- 특수 유물이 걸린 도전과제만
+    if relic ~= nil then
+        RELIC_ACHIEVEMENT[relic] = id
+    end
 end
 
 function CompendiumModal.cell_rect(row, col)
     local x = L.x + L.grid_x + L.label_w + (col - 1) * (L.cell + L.gap)
     local y = L.y + L.grid_y + (row - 1) * L.row_h + (L.row_h - L.cell) / 2
     return { x = x, y = y, w = L.cell, h = L.cell }
+end
+
+-- 탭 버튼 (1 = 유물 · 2 = 도전과제): 창 왼쪽 위
+function CompendiumModal.tab_rect(index)
+    return { x = L.x + 24 + (index - 1) * (TAB.w + TAB.gap), y = L.y + 16, w = TAB.w, h = TAB.h }
+end
+
+-- [도전과제] 탭 카드가 깔리는 영역 (닫기 버튼 위)
+function CompendiumModal.achievements_area()
+    local top = L.y + L.grid_y - 4
+    return { x = L.x + 24, y = top, w = L.w - 48, h = CompendiumModal.close_rect().y - 10 - top }
 end
 
 function CompendiumModal.close_rect()
@@ -116,12 +133,16 @@ function CompendiumModal:new(workshop)
     end
     self._selected = self._rows[1].entries[1]
     self._hover = nil
+    self.tab = "relics"
     self._close = Button(CompendiumModal.close_rect(), function() return I18n.t("modal.close") end, {
         style = "accent", on_click = function() self.closed = true end,
     })
 end
 
 function CompendiumModal:_entry_at(x, y)
+    if self.tab ~= "relics" then
+        return nil
+    end
     for _, row in ipairs(self._rows) do
         for _, entry in ipairs(row.entries) do
             local r = entry.rect
@@ -149,6 +170,13 @@ function CompendiumModal:mousepressed(x, y)
         self._close:press()
         return true
     end
+    for index, id in ipairs(TABS) do
+        local r = CompendiumModal.tab_rect(index)
+        if x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h then
+            self.tab = id
+            return true
+        end
+    end
     local entry = self:_entry_at(x, y)
     if entry ~= nil then
         self._selected = entry
@@ -159,6 +187,23 @@ end
 function CompendiumModal:keypressed(key)
     if Input.is_action(key, "back") then
         self.closed = true
+    elseif key == "tab" then                   -- 탭 전환
+        self.tab = self.tab == "relics" and "achievements" or "relics"
+    end
+end
+
+function CompendiumModal:_draw_tabs()
+    for index, id in ipairs(TABS) do
+        local r, active = CompendiumModal.tab_rect(index), self.tab == id
+        Frame.inset(r.x, r.y, r.w, r.h, 7, active and { 0.3, 0.22, 0.1 } or { 0.1, 0.09, 0.12 })
+        if active then
+            Draw.set_color(C.gold, 0.9)
+            love.graphics.setLineWidth(2)
+            love.graphics.rectangle("line", r.x + 1, r.y + 1, r.w - 2, r.h - 2, 7, 7)
+        end
+        local label = I18n.t("steam.tab_" .. id)
+        Draw.label_text(label, r.x, r.y + (r.h - 18) / 2, r.w, "center", Draw.fit_size(label, r.w - 12, { "button", SIZE.small }),
+            active and C.gold or C.text_dim)
     end
 end
 
@@ -225,6 +270,13 @@ function CompendiumModal:draw()
     local total = 0
     for _, row in ipairs(self._rows) do
         total = total + #row.entries
+    end
+    self:_draw_tabs()
+    if self.tab == "achievements" then          -- 도전과제 24종 (스팀 도전과제와 1:1)
+        CompendiumAchievements.draw(CompendiumModal.achievements_area(), L.y + 56, self._time)
+        self._close:draw()
+        love.graphics.pop()
+        return
     end
     Draw.text(I18n.t("compendium.subtitle", {
         owned = self._unlocked_count, total = total, achieved = achieved, achievements = #ACHIEVEMENTS.order,

@@ -4,6 +4,8 @@
 --   love . --portal [warden|master] [lit=0~4] [weapon=<무기 id>] [gear=none] [seed=N]
 --     warden : 캠페인 30일차 낮 (정찰 수문장) · master : 60일차 낮 (최종 결전 — 봉인진 lit 칸 점화, 기본 4/4 = 진엔딩 경로)
 --     장비는 그날 수준의 기본 세트(무기 + 투구 · 갑옷 · 신발 — KITS), gear=none 이면 맨손 · 맨몸, weapon= 은 주인공 무기만 바꾼다
+--     공방 진열장(5x5 — 공명 필살기가 투영하는 무기)도 그날 수준으로 채운다: 봉인 공명 슬롯 lit 칸 점화(그 계열 +5) + 나머지
+--     열린 칸에 대표 무기(GRID_WEAPONS · 수문장 +3 · 스승 +5, 진열장 4x4). gear=none 이면 진열장도 비워 공방 영체 망치 폴백을 본다
 --     (원거리 무기 예: lightning_orb · storm_rod · frost_crossbow · inferno_musket — 손맛이 근접과 다르다)
 --   타이틀 대신 그 공방의 낮 화면(상단 예고 띠 · 툴팁)에서 시작한다 — Space 로 포탈 돌입. 결투가 끝나면 런이 그대로 이어진다.
 --   진행도 · 메타(RP · 업적 · 엔딩 · 진엔딩 훈장) · 런 저장은 메모리에만 둔다 — 실제 세이브는 읽기만 하고(서명 이름) 건드리지 않는다.
@@ -26,6 +28,10 @@ local KITS = {
         boots = { "rune_sabatons", 3 } },
 }
 local SOCKET_ITEMS = { fire = "flame_sword", lightning = "storm_rod", curse = "hex_scythe", gold = "midas_gauntlet" }
+-- 진열장 대표 무기 (공명 필살기 영체 — 화염 · 번개 · 서리 · 물리 · 저주가 골고루) · 단계 · 진열장 개방 단계(conduit)
+local GRID_WEAPONS = { "inferno_musket", "lightning_orb", "frost_crossbow", "coin_golem", "flame_sword", "storm_rod",
+    "midas_gauntlet", "hex_scythe", "starforge_hammer" }
+local GRID_LEVEL, GRID_STAGE = { warden = 3, master = 5 }, 3
 
 local function warn(message)
     print("[DEV] " .. message)
@@ -110,6 +116,35 @@ local function light_sockets(w, lit)
     end
 end
 
+-- 공방 진열장을 그날 수준으로: 개방 단계 GRID_STAGE · 봉인 슬롯 lit 칸 점화 · 나머지 열린 칸에 대표 무기 (gear=none 이면 비운다)
+local function stock_grid(w, options)
+    local ItemFactory = require("systems.ItemFactory")
+    if w.upgrades:rank("foundation") < 1 then
+        w.upgrades:buy("foundation")
+    end
+    while w.upgrades:grid_stage() < GRID_STAGE and w.upgrades:buy("conduit") do
+        -- 진열장 확장 (살 수 없으면 거기서 멈춘다)
+    end
+    for index = 1, w.inventory:size("grid") do
+        local old = w.inventory:get("grid", index)
+        if old ~= nil then
+            w.inventory:remove(old)
+        end
+    end
+    if options.gear == "none" then
+        return
+    end
+    light_sockets(w, options.lit)
+    local next_weapon = 1
+    for index = 1, w.inventory:size("grid") do
+        if w:is_cell_open(index) and w.inventory:get("grid", index) == nil and w.master_trace.slot_at(index) == nil
+            and next_weapon <= #GRID_WEAPONS then
+            w.inventory:place(ItemFactory.make_ready(GRID_WEAPONS[next_weapon], GRADE, GRID_LEVEL[options.boss]), "grid", index)
+            next_weapon = next_weapon + 1
+        end
+    end
+end
+
 -- 막 시작한 '스승의 흔적' 공방을 원정 날 낮으로 맞춘다. 반환: 그 일차
 function DevPortal.prepare(w, options)
     local day = nil
@@ -121,13 +156,14 @@ function DevPortal.prepare(w, options)
     assert(day ~= nil and w.master_trace ~= nil, "DevPortal: needs a master_trace workshop and a known portal boss")
     w.day, w.gold = day, math.max(w.gold, GOLD)
     equip(w, options)
-    if options.boss == "master" then
-        light_sockets(w, options.lit)
-    end
+    w.gold = w.gold + 100000                    -- 진열장 개방 단계용 (stock_grid 가 쓴다)
+    stock_grid(w, options)
+    w.gold = math.max(GOLD, w.gold - 100000)
     local weapon = w:hero_gear().weapon
-    warn(string.format("portal %s: day %d, weapon %s, armor %s, seals %d/4, seed %s - press Space to enter the portal",
+    warn(string.format("portal %s: day %d, weapon %s, armor %s, seals %d/4, showcase %d, seed %s - press Space to enter the portal",
         options.boss, day, weapon and (weapon.proto_id .. " +" .. weapon.level) or "bare hands",
-        options.gear == "none" and "none" or "kit", w.master_trace:lit_count(), tostring(options.seed or "random")))
+        options.gear == "none" and "none" or "kit", w.master_trace:lit_count(), w.inventory:count("grid"),
+        tostring(options.seed or "random")))
     return day
 end
 

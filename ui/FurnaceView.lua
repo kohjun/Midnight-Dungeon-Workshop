@@ -116,32 +116,6 @@ local function draw_seat(fx, fy, fw, size, heat)
     LG.ellipse("fill", fx, fy + 1, size * 0.42, 4, 20)
 end
 
--- 강화 중: 망치가 박자에 맞춰 작업면 위 유물을 두드리고 불티가 튄다 (망치 원화가 없으면 생략)
-local function draw_hammer(x, y, w, fx, fy, progress, time)
-    local spec = ART.anvil
-    local hammer = SpriteBank.image("cursor_hammer")
-    if progress == nil or hammer == nil then
-        return
-    end
-    local top = fy
-    local beat = (time * spec.beat) % 1                     -- 들어 올렸다(0) → 내려찍음(0.55) → 다시 들어 올림
-    local down = beat < 0.55 and beat / 0.55 or 1 - (beat - 0.55) / 0.45
-    local hs = spec.hammer_size / hammer:getWidth()
-    LG.push()
-    LG.translate(x + w - 4, y + 18)
-    LG.rotate(-0.9 + down * 0.75)
-    LG.setColor(1, 1, 1, 1)
-    LG.draw(hammer, -0.92 * hammer:getWidth() * hs, -0.92 * hammer:getHeight() * hs, 0, hs, hs)
-    LG.pop()
-    if beat > 0.5 and beat < 0.62 then                      -- 내려찍는 순간 금빛·백색 불티
-        for i = 1, 4 do
-            local a = -math.pi / 2 + (i - 2.5) * 0.5
-            Draw.set_color(i % 2 == 0 and C.gold or { 1, 1, 1 }, 1 - (beat - 0.5) * 8)
-            LG.circle("fill", fx + math.cos(a) * 18, top + math.sin(a) * 14, 1.8, 6)
-        end
-    end
-end
-
 -- 결과 확률 막대: 성공 · 유지 · 하락 · 파괴 비율대로 칸을 나눈다
 function FurnaceView.draw_odds(odds, x, y, w, h)
     Draw.set_color(INK)
@@ -272,7 +246,9 @@ function FurnaceView.draw(workshop, input, time, ambient)
         draw_seat(fx, fy, fw, size, heat)
         ItemRenderer.draw(item, fx, fy - size * ART.anvil.rest + (ambient and ambient:hop(item) or 0), size, { time = time })
     end
-    draw_hammer(x, y, w, fx, fy, progress, time)
+    if ambient ~= nil then          -- 망치 모으기 → 내려찍기 (ui/ForgeStrike)
+        ambient.forge_strike:draw_hammer(x, y, w, fx, fy)
+    end
     LG.pop()
 
     local info = DAY.furnace_info

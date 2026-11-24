@@ -1,11 +1,12 @@
 -- tools/SmokeBenchSteps.lua
--- 스모크 스텝 확장 (SmokeSteps.new 가 install 한다): 작업대 몸짓 — UV 렌즈 훑기(sweep_bench) · 세척 브러시 문지르기(scrub).
+-- 스모크 스텝 확장 (SmokeSteps.new 가 install 한다): 작업대 몸짓 — UV 렌즈 훑기(sweep_bench) · 세척 브러시 문지르기(scrub) ·
+-- 새 아침에 스스로 뜬 창 닫기(dismiss_guild — 해금 안내 · 각성 3택1 · 길드 창).
 
 local SmokeBenchSteps = {}
 
 local SWEEP_STEPS = 9      -- UV 훑기 격자 한 변의 점 수
 
-function SmokeBenchSteps.install(S, step, push_move)
+function SmokeBenchSteps.install(S, step, push_move, press_at)
     local StateManager = require("core.StateManager")
     local TransitionManager = require("ui.TransitionManager")
     local Slots = require("ui.Slots")
@@ -65,6 +66,41 @@ function SmokeBenchSteps.install(S, step, push_move)
         return steps
     end
 
+
+    -- 새 아침: 길드 창이 스스로 열렸으면(ui/MorningGuild) ESC 로 닫는다 — 갱신일 창(잠김)은 첫 카드를 수락한 뒤. 안 열리면 지나간다
+    function S.dismiss_guild()        -- 해금 안내 · 각성 창이 먼저 뜨면 닫고, 길드 창이 뜨면 닫는다
+        local waited = 0
+        return step("close the auto-opened guild window (if any)", function()
+            if TransitionManager.is_active() then
+                return false
+            end
+            local state = StateManager.current()
+            local menu = state.get_menu and state:get_menu()
+            if menu ~= nil and menu.kind == "unlock" then        -- 점진적 해금 안내 (엘리나 · 과부하 레버): [알겠습니다]
+                local r = menu:confirm_rect()
+                press_at(r.x + r.w / 2, r.y + r.h / 2)
+                waited = 0
+                return false
+            elseif menu ~= nil and menu.kind == "awaken" then     -- 강화 돌파 각성: 첫 카드
+                love.event.push("keypressed", "1", "1", false)
+                love.event.push("keyreleased", "1", "1")
+                waited = 0
+                return false
+            end
+            if menu ~= nil and menu.kind == "guild" then
+                if menu.locked ~= nil and menu:locked() then
+                    local r = menu:tab_view():accept_rect(1)
+                    press_at(r.x + r.w / 2, r.y + r.h / 2)
+                    return false
+                end
+                love.event.push("keypressed", "escape", "escape", false)
+                love.event.push("keyreleased", "escape", "escape")
+                return true
+            end
+            waited = waited + 1
+            return waited > 20
+        end, 6)
+    end
 end
 
 return SmokeBenchSteps

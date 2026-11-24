@@ -44,7 +44,7 @@ end
 local function track(workshop, x, y, w, time)
     local day = workshop.day
     local next_day = workshop.quests:next_refresh(day)
-    local start = math.max(1, next_day - QUESTS.refresh_every)
+    local start = workshop.quests:last_refresh(day) or math.max(1, next_day - QUESTS.refresh_every)
     local count = next_day - start
     local step = w / math.max(1, count)
     Draw.set_color(DIM, 0.8)

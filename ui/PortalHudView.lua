@@ -2,8 +2,9 @@
 -- 포탈 결투 전용 HUD (states/PortalBattleState 가 소유 — 규칙 계산 없음, 배치 data/layout.lua 의 portal).
 --   왼쪽 위  : 주인공 HP 바 · 장착 4부위 미니 아이콘과 내구도 · 과부하 각성 남은 시간 · 균열 침식 — 가리키면 주인공 스탯/스킬 상세
 --   가운데 위: 보스 이름 · HP 바 · 균열 아이기스(보호막 줄무늬 + 파훼 게이지) · 2페이즈 · 그로기 · 원정 날짜 배지
---   아래     : 바닥 아래 12% 여백의 조작 · 스킬 바 (LMB 공격 · RMB 방어 · Space 구르기 · Q · E · R) — 실시간 쿨타임 오버레이,
---              가리키면 스킬 · 조작 설명 (ui/PortalText)
+--   아래     : 바닥 아래 12% 여백의 조작 · 스킬 바 (X 공격 · C 방어 · Space 구르기 · A · S · D · F 공명 필살기) — 실시간 쿨타임
+--              오버레이, F 칸은 공명 게이지가 아래에서 위로 차오르고 100% 면 황금으로 맥동 · 가리키면 스킬 · 조작 설명 (ui/PortalText)
+--   오른쪽 위: 실시간 스타일 등급 배지 (ui/PortalStyleBadge) · 그 아래 ESC 안내
 --   가운데   : 등장 배너(결투 전 정지 동안) · 아이기스 안내 · 토스트(장비 마모 등)
 
 local Class = require("lib.classic")
@@ -15,6 +16,7 @@ local Lettering = require("ui.Lettering")
 local ItemRenderer = require("ui.ItemRenderer")
 local ItemStatus = require("ui.ItemStatus")
 local PortalText = require("ui.PortalText")
+local PortalStyleBadge = require("ui.PortalStyleBadge")
 local HERO = require("data.hero")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
@@ -27,11 +29,14 @@ local SIZE = UI.font_size
 local L = LAYOUT.portal
 local W = LAYOUT.screen.w
 local PANEL, BORDER = { 0.05, 0.03, 0.07 }, { 0.62, 0.46, 0.82 }
+local INK = { 0.12, 0.08, 0.04 }                 -- 금빛 공명 게이지 위의 글자 · 아이콘
 local HP_COLOR, BOSS_COLOR, VIOLET = { 0.86, 0.22, 0.24 }, { 0.78, 0.18, 0.42 }, { 0.72, 0.46, 1 }
+local KEYS = require("data.controls").portal_keys          -- 방향키 이동 · X 공격 · C 방어 · Space 회피 · A / S / D 스킬
 local SLOTS = {
-    { id = "attack", key = "LMB", icon = "hammer" }, { id = "block", key = "RMB", icon = "shield" },
-    { id = "roll", key = "Space", icon = "back" }, { id = "q", key = "Q", icon = "flame" },
-    { id = "e", key = "E", icon = "shield" }, { id = "r", key = "R", icon = "star" },
+    { id = "attack", key = KEYS.attack, icon = "hammer" }, { id = "block", key = KEYS.block, icon = "shield" },
+    { id = "roll", key = KEYS.roll, icon = "back" }, { id = "q", key = KEYS.q, icon = "flame" },
+    { id = "e", key = KEYS.e, icon = "shield" }, { id = "r", key = KEYS.r, icon = "star" },
+    { id = "ultimate", key = KEYS.ultimate, icon = "grid" },          -- F 공명 필살기 (진열장 무기 투영)
 }
 local HOVER_DELAY = 0.25
 
@@ -47,6 +52,11 @@ PortalHudView.SLOTS = SLOTS
 function PortalHudView:new(combat, workshop)
     self._combat, self._workshop = combat, workshop
     self.toasts, self.hover, self._hover_time = {}, nil, 0
+    self.badge = PortalStyleBadge()
+end
+
+function PortalHudView:destroy()
+    self.badge:destroy()
 end
 
 function PortalHudView:toast(text, kind)
@@ -61,6 +71,7 @@ local function inside(px, py, x, y, w, h)
 end
 
 function PortalHudView:update(dt, pointer)
+    self.badge:update(dt)
     for i = #self.toasts, 1, -1 do
         self.toasts[i].life = self.toasts[i].life - dt
         if self.toasts[i].life <= 0 then
@@ -97,7 +108,8 @@ function PortalHudView:_hero_panel(time)
     local p, hero = L.hero_panel, self._combat.hero
     Draw.panel(p.x, p.y, p.w, p.h, PANEL, BORDER, 8, 0.88)
     Draw.text(I18n.t("portal.hud.hero"), p.x + 12, p.y + 6, 120, "left", "item_name", C.gold)
-    Draw.text(I18n.t("portal.hud.hp", { hp = math.ceil(hero.hp), max = math.floor(hero.max_hp + 0.5) }), p.x + 12, p.y + 6, p.w - 24,
+    local max_hp = math.floor(hero.max_hp + 0.5)
+    Draw.text(I18n.t("portal.hud.hp", { hp = math.min(math.ceil(hero.hp), max_hp), max = max_hp }), p.x + 12, p.y + 6, p.w - 24,
         "right", SIZE.small, C.text)
     Draw.bar(p.x + 12, p.y + 30, p.w - 24, 14, hero.hp / hero.max_hp, HP_COLOR)
     if hero.shield > 0 then
@@ -163,8 +175,16 @@ function PortalHudView:_skill_bar()
         local x, y, w, h = PortalHudView.slot_rect(i)
         local active = (slot.id == "block" and hero.blocking) or (slot.id == "attack" and hero.swing > 0)
             or (slot.id == "r" and hero:is_overdrive())
+        if slot.id == "ultimate" then
+            active = combat.resonance:ready()
+        end
         Draw.panel(x, y, w, h, PANEL, active and C.gold or BORDER, 7, 0.9)
-        Icons.draw(slot.icon, x + w / 2, y + 30, 26, active and C.gold or C.text, 0.9)
+        local ratio = slot.id == "ultimate" and combat.resonance:ratio() or 0
+        if slot.id == "ultimate" then                     -- 공명 게이지: 아래에서 위로 차오르고 100% 면 황금 맥동
+            Draw.set_color(active and C.gold or { 0.55, 0.42, 0.22 }, active and 0.45 + 0.3 * math.sin(self._time * 7) or 0.55)
+            LG.rectangle("fill", x + 3, y + 3 + (h - 6) * (1 - ratio), w - 6, (h - 6) * ratio, 5, 5)
+        end
+        Icons.draw(slot.icon, x + w / 2, y + 30, 26, ratio > 0.62 and INK or (active and C.gold or C.text), 0.9)   -- 금빛 게이지 위는 먹색
         local left, total = 0, 1
         if skills.cooldowns[slot.id] ~= nil then
             left, total = skills.cooldowns[slot.id], hero.stats.skills[slot.id].cooldown
@@ -178,7 +198,8 @@ function PortalHudView:_skill_bar()
         end
         Draw.label_text(slot.key, x + 4, y + 3, w - 8, "left", SIZE.tiny, C.gold)
         local label = I18n.t("portal.keys." .. slot.id)
-        Draw.text(label, x + 2, y + h - 18, w - 4, "center", Draw.fit_size(label, w - 4, { SIZE.tiny, 11 }), C.text_dim)
+        Draw.text(label, x + 2, y + h - 18, w - 4, "center", Draw.fit_size(label, w - 4, { SIZE.tiny, 11 }),
+            ratio > 0.3 and INK or C.text_dim)
     end
 end
 
@@ -198,11 +219,13 @@ function PortalHudView:_messages(time)
         LG.rectangle("fill", (W - tw) / 2, y, tw, 24, 12, 12)
         Draw.text(toast.text, 0, y + 4, W, "center", SIZE.small, toast.kind == "bad" and C.danger or toast.kind == "warn" and C.accent or C.text)
     end
-    Draw.text(I18n.t("portal.hud.pause"), W - 160, L.boss_bar.y + 4, 146, "right", SIZE.tiny, C.text_dim)
+    Draw.text(I18n.t("portal.hud.pause"), W - 160, L.pause_y, 146, "right", SIZE.tiny, C.text_dim)
 end
 
 function PortalHudView:draw(time)
+    self._time = time
     self:_hero_panel(time)
+    self.badge:draw(self._combat.style, time)
     self:_boss_bar(time)
     self:_skill_bar()
     self:_messages(time)

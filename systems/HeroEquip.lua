@@ -53,6 +53,9 @@ end
 
 -- move_item 의 3분류 검사: 옮기는 유물이 목적지에, (맞바꾸면) 밀려나는 유물이 출발지에 맞는가. 안 맞으면 거절하고 false
 function Mixin:check_fit(item, target, from_area, from_index, to_area, to_index)
+    if (to_area == AREA or (target ~= nil and from_area == AREA)) and not self:gear_open() then
+        return self:_reject(item, to_area, to_index, "msg.gear_locked")        -- 3일차 아침에 열린다 (systems/RunUnlock)
+    end
     local ok, reason = HeroEquip.fits(item, to_area, to_index)
     if ok and target ~= nil then
         ok, reason = HeroEquip.fits(target, from_area, from_index)
@@ -62,6 +65,11 @@ function Mixin:check_fit(item, target, from_area, from_index, to_area, to_index)
         return self:_reject(item, to_area, to_index, reason, { slot = I18n.t("hero.slots." .. slot) })
     end
     return true
+end
+
+-- 주인공 장비창이 열렸는가 (점진적 해금 — 3일차 아침)
+function Mixin:gear_open()
+    return self.unlock == nil or self.unlock:is_open("gear")
 end
 
 -- 진열장의 첫 열린 빈칸 (봉인 공명 슬롯은 다른 빈칸이 없을 때만). 없으면 nil
@@ -82,7 +90,7 @@ end
 function Mixin:route_item(item)
     if item.category == "armor" then
         local slot = INDEX[item.equip_slot]
-        if self.inventory:get(AREA, slot) == nil then
+        if self.inventory:get(AREA, slot) == nil and self:gear_open() then
             return AREA, slot
         end
     else
@@ -137,6 +145,9 @@ function Mixin:quick_move(area, index)
     if item == nil or not item.owned or not self:is_day() then
         return false
     end
+    if area == "bench" then             -- 작업대: 자동 배치와 같은 순서 (무기·유물 → 진열장 첫 빈칸 → 거치대 / 방어구 → 빈 부위 → 거치대)
+        return self:auto_place(area, index)
+    end
     local to_area, to_index
     if area == AREA then                                    -- 벗기: 거치대 (무기는 거치대가 찼으면 진열장 빈칸)
         to_area, to_index = RACK, inventory:find_empty(RACK)
@@ -145,6 +156,9 @@ function Mixin:quick_move(area, index)
         end
     elseif item.category == "armor" then                    -- 입기 (입고 있던 것과 맞바꾼다)
         to_area, to_index = AREA, INDEX[item.equip_slot]
+    elseif item.category == "weapon" and not self:gear_open() then     -- 장비창이 잠긴 동안: 거치대 무기 → 진열장 · 진열장 무기 → 거치대
+        to_area = area == "grid" and RACK or "grid"
+        to_index = area == "grid" and inventory:find_empty(RACK) or self:free_grid_cell()
     elseif item.category == "weapon" then
         local weapon_slot = INDEX.weapon
         if area == "grid" or inventory:get(AREA, weapon_slot) == nil then
