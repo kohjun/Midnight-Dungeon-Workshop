@@ -41,11 +41,10 @@ function SmokeDayNightScenario.build(S, ctx, env)
         local input = StateManager.current():get_input()
         return Slots.mode() == "day" and Slots.is_visible("storage") and Slots.is_visible("hero") and Slots.is_visible("grid")
             and not input:button("overclock"):is_visible()
-    end), S.call("note the gold before calling", function() ctx.gold_before_call = workshop().gold end),
-        S.button("summon"), S.expect_event("appraisal:customer_arrived"), S.check("the first guest of the day already costs gold",
-        function()
-            local S0 = require("data.balance").workshop.summon
-            return workshop().gold == ctx.gold_before_call - S0.base_cost and workshop().summons_today == 1
+    end), S.check("the free morning guest is already at the counter; the next call is paid", function()
+            local w, S0 = workshop(), require("data.balance").workshop.summon
+            return w.appraisal:bench_item() ~= nil and w.summons_today == 1 and w.gold == w.rules.start_gold
+                and w.appraisal:summon_cost() == S0.base_cost and w.appraisal:visits_left() == S0.daily_cap - 1
         end), S.check("customers are named adventurers",
         function() return workshop().appraisal:bench_item().adventurer ~= nil end), S.wait(5), S.shot("day_layout"))
     add(S.call("this walkthrough needs a showcase relic: swap an armor guest's item for a weapon", function()

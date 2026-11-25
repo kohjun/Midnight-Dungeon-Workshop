@@ -60,6 +60,8 @@ return {
         -- 아래: 5x5 진열장 + 시너지 미리보기 띠
         grid_section = { x = 732, y = 256, w = 520, h = 440 },
         grid = { x = 811, y = 288, cell = 70, gap = 3, item_size = 54 },
+        -- 낮 웨이브 제보 배지 (ui/WaveIntelView — 작업대 위 '나의 작업대' 간판 왼쪽, 호버 = 예상 구성 툴팁)
+        wave_intel = { x = 18, y = 63, w = 274, h = 24 },
     },
 
     -- ── 밤 (방어) ──────────────────────────────────────────
@@ -74,6 +76,8 @@ return {
         field_scale = 1.27,
         sprite_scale = 1.35,            -- 그림만 더 크게 (충돌 반경·밸런스와 무관)
         portal = { x = 1170, size = 270 },  -- 포탈 아치 중심 x · 그림 높이 (몬스터는 이 x, 보행 띠 안에서 나온다)
+        -- 실시간 딜미터 (ui/DamageMeterView — [피해] 버튼 · G): 레인 하늘, 중간 보스 체력 바 아래 · 연쇄 카운터 왼쪽 (rows = 보이는 줄 수)
+        meter = { x = 690, y = 150, w = 320, h = 186, rows = 6 },
     },
 
     buttons = {
@@ -85,7 +89,9 @@ return {
         stash = { x = 550, y = 170, w = 132, h = 48 },
         uv = { x = 30, y = 238, w = 108, h = 128 },
         brush = { x = 30, y = 372, w = 108, h = 128 },
-        scroll = { x = 432, y = 456, w = 246, h = 36 },
+        scroll = { x = 558, y = 458, w = 120, h = 34 },          -- 감정 꼬리표 아래 줄 (오염도 게이지 아래)
+        history = { x = 432, y = 458, w = 120, h = 34 },        -- 손님 유물: [이력 · 전과 N]
+        catalyst = { x = 432, y = 458, w = 120, h = 34 },       -- 작업대의 내 무기: [촉매 N] (손님 유물이 아니라 [이력]과 겹치지 않는다)
         forge = { x = 504, y = 578, w = 172, h = 54 },
         -- 상단 바 (오른쪽 구역): 메뉴 버튼 5개 · [영업 마감]은 정중앙 시계 바로 아래
         guild = { x = 790, y = 10, w = 84, h = 40 },
@@ -100,6 +106,7 @@ return {
         speed_1 = { x = 1150, y = 93, w = 36, h = 30 },         -- [x1 | x2 | x3] 각 칸
         speed_2 = { x = 1186, y = 93, w = 36, h = 30 },
         speed_3 = { x = 1222, y = 93, w = 36, h = 30 },
+        meter = { x = 1150, y = 147, w = 108, h = 26 },          -- 밤: [피해] 딜미터 토글 (G — 배속 틀 · "Esc 일시정지" 안내 아래)
         -- 밤 과부하 레버 (레버 패널 안)
         overclock = { x = 42, y = 548, w = 130, h = 136 },
         -- '스승의 흔적' 캠페인의 [수기 N/6 · 봉인진 N/4] (ui/MasterJournalModal 을 연다, ui/TraceButtons):
@@ -109,6 +116,12 @@ return {
         journal_night = { x = 482, y = 152, w = 198, h = 22 },
         elite_portal = { x = 732, y = 61, w = 548, h = 18 },       -- 심연 무한 모드 정예 결전 띠 (숨은 버튼 = portal.notice 자리)
     },
+
+    -- 손님 [이력] 장부 (ui/CustomerHistoryModal): 머리 · 칩 줄 · 최근 10회 표 (table_y = 창 위에서 표까지, row_h = 줄 높이)
+    history = { x = 330, y = 86, w = 620, h = 560, table_y = 122, row_h = 36 },
+    -- 무기 3성 분기 2택1 (ui/EvolutionBranchModal): 위 무기 그림 · 제목 · 카드 2장
+    evolution = { x = 250, y = 70, w = 780, h = 580, item_y = 70, title_y = 120, sub_y = 168,
+        card = { y = 206, w = 320, h = 320, gap = 40 }, hint_y = 542 },
 
     -- '스승의 흔적' 수기 창 (ui/MasterJournalModal): 양피지 — 왼쪽 위 봉인진 상자 · 그 아래 수기 6편 목록 · 오른쪽 본문
     --   x 기준 오프셋(list_x · detail_x)과 y 기준 오프셋(array_top · list_top · page_top · text_top)은 창 왼쪽 위 기준
@@ -129,7 +142,11 @@ return {
     intro_skip = { right = 1252, cy = 698, pad = 8, font = { role = "ui", size = 15 }, alpha_min = 0.30, alpha_max = 0.95, blink_speed = 2.6 },   -- 인트로 오른쪽 아래 깜빡이는 건너뛰기 글자 (ui/IntroSkipHint — 아래 검은 띠 가운데 높이)
 
     -- 새벽 방어 정산 결과창 (ui/DawnSummary): 밤 화면 가운데, 위 상단 바는 밝게 둔다
-    dawn_summary = { x = 410, y = 150, w = 460, h = 360, button_w = 260, button_h = 48 },
+    --   graph = [다음 날로] 위 [피해 그래프] 버튼 · detail = 그 그래프 판 (ui/DamageMeterView — 열려 있어도 Space · [다음 날로]만 넘긴다)
+    dawn_summary = { x = 410, y = 140, w = 460, h = 420, button_w = 260, button_h = 48, graph_w = 220, graph_h = 34, graph_gap = 8,
+        detail = { x = 370, y = 146, w = 540, h = 296, rows = 9 } },
+    -- 돌발 용사 매입 제안 (ui/SpecialBuyerModal)
+    special_buyer = { x = 340, y = 150, w = 600, h = 400, button_w = 220, button_h = 46 },
 
     -- 공용 모달 (상납 직후 길드 상점 · 영구 강화 · 시스템 메뉴)
     modal = { x = 240, y = 84, w = 800, h = 572, row_top = 92, row_h = 64, row_gap = 6,
@@ -149,7 +166,10 @@ return {
         strip_h = 40, strip_gap = 6, card_gap = 12, button_h = 38,
         -- [길드 상점] 진열 선반: 품목 칸 shelf(한 줄 4칸) · 그 아래 고른 품목 안내판 counter (ui/GuildShopTab)
         shelf = { x = 484, y = 222, w = 692, h = 214, slot_gap = 12, plank_h = 22 },
-        shop_counter = { x = 484, y = 448, w = 692, h = 220 } },
+        shop_counter = { x = 484, y = 448, w = 692, h = 220 },
+        -- [경매장] 탭 (ui/GuildAuctionTab): 위 상태 띠(top — [경매 시작] 또는 남은 시간 막대) · 매물 줄(row — 위에서부터 max_listings 줄)
+        auction = { top = { x = 484, y = 162, w = 692, h = 66 }, start = { x = 496, y = 172, w = 240, h = 46 },
+            row = { x = 484, y = 240, w = 692, h = 78, gap = 7 }, button_w = 176 } },
 
     -- 공방 개조 설계도 창 (ui/UpgradeTreeModal — [공방 개조] 버튼이 길드를 거치지 않고 바로 연다): 왼쪽 가지뻗기 트리 · 오른쪽 상세
     upgrade_tree = { x = 50, y = 50, w = 1180, h = 634, title_y = 60,

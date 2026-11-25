@@ -6,12 +6,12 @@ return {
     difficulty = {
         apprentice = {
             name = "Apprentice Appraiser", tier = "Easy", playtime = "about 1 hour",
-            summary = { "30 days · Start 200 G", "Upkeep x0.9 · due every 10 days", "Forge +10%p · Overclock x1.4 · No extra wear" },
+            summary = { "30 days · Start 400 G", "Upkeep x0.9 · due every 10 days", "Forge +10%p · Overclock x1.4 · No extra wear" },
             briefing = "The guild's shortest contract: thirty days. Learn appraisal and night defense free of overclock wear while you save for the move.",
         },
         broker = {
             name = "Midnight Broker", tier = "Normal", playtime = "about 2 hours",
-            summary = { "60 days · Start 180 G", "Upkeep x1.4 · More grade fakers", "Overclock wear x1.8" },
+            summary = { "60 days · Start 400 G", "Upkeep x1.4 · More grade fakers", "Overclock wear x1.8" },
             briefing = "For sixty days the guild collector comes every tenth day. Spot the liars and ration your overclock.",
         },
         veteran = {
@@ -63,7 +63,7 @@ return {
             forge_info = "^Furnace(4)^: +1 costs only gold; +2 and up also take stones.\nHigher levels hit harder (+10 = x4.8) but failures can drop or destroy the relic.\nSuccess restores durability to 100%, and +10 is immortal!\nPress ^[Next]^ to `continue`.",
             stash = "Send the cleaned relic with ^[Auto-place]^ to `put it on the showcase`.\nWeapons · relics → first free showcase cell (no room? the spare rack)\n^Right-click^ your relic on the workbench to send it there instantly too.",
             place = "Weapons and relics on the showcase hold off monsters every night.\n`Drag to move` or ^right-click^ to swap between showcase and rack.\nArmor and the ^hero's gear^ open on the morning of Day 3.",
-            night = "All set! Press ^[Close Shop](Space)^ to `start your first defense`.\nFrom tomorrow you call guests with ^[Call Guest]^ — each call costs more, resetting each morning.",
+            night = "All set! Press ^[Close Shop](Space)^ to `start your first defense`.\nGuests: `5 a day` — the first each morning is free, the rest come via ^[Call Guest]^ (pricier each time).",
             night_grid = "Night has fallen (the battle waits while you read).\nNeighboring relics amplify each other along the mana conduits.\n^Amplifiers^ boost adjacent weapons — `keep them next to weapons`.",
             night_lever = "^Overclock lever (Space)^: fire rate x{rate} · kill gold x{gold}!\nBut showcase relics wear faster (gauges under the cells).\nAt 0% they stop, so `forge them by day to restore 100%`.",
             night_speed = "Switch battle speed with ^[x1 x2 x3](Tab)^ at the top right.\nHover monsters for HP and resistances; ^[Menu](Esc)^ pauses in a pinch.\nPress ^[Next]^ and `the battle begins`.",

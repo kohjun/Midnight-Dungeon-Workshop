@@ -2,6 +2,8 @@
 -- --tune [효과음] 탭 (개발 도구 — 배포 빌드에서 빠진다): 효과음 · 루프 44개를 지터 분류별로 나열(휠 스크롤).
 -- 줄을 누르면 고르고 지금 설정으로 한 번 재생(Audio.preview). 아래에 고른 소리의 볼륨 · 지터 배율 슬라이더(분류에 지터가 있을 때만),
 -- 맨 위 [오디오 파일 다시 읽기] = Audio.reload() — assets/sfx_custom/<이름>.ogg|wav 교체 파일을 재시작 없이 듣는다.
+-- 고른 소리의 시안 줄: [현재] = 지금 읽힌 소리 · [A] [B] = tools/sfx_drafts/<id>/<이름>.wav (tools/generate_sfx_drafts.py) 를
+-- 그 소리의 볼륨 · 지터로 들어 보고, [이 소리에 적용] = host.apply_sound 가 assets/sfx_custom/ 로 복사 · [기본으로] = 교체 파일 삭제.
 
 local I18n = require("systems.I18n")
 local Audio = require("systems.Audio")
@@ -20,7 +22,24 @@ local Sfx = {}
 local LG = love.graphics
 local C = UI.color
 local LINE_H = 19
-local DETAIL_H = 84
+local DETAIL_H = 112
+local DRAFT_ROOT = "tools/sfx_drafts"
+
+-- 시안 폴더 id 목록 (정렬)
+function Sfx.drafts()
+    local list = {}
+    for _, name in ipairs(love.filesystem.getDirectoryItems(DRAFT_ROOT)) do
+        if love.filesystem.getInfo(DRAFT_ROOT .. "/" .. name, "directory") ~= nil then
+            list[#list + 1] = name
+        end
+    end
+    table.sort(list)
+    return list
+end
+
+function Sfx.draft_path(draft, name)
+    return DRAFT_ROOT .. "/" .. draft .. "/" .. name .. ".wav"
+end
 
 -- 분류 순서대로 { kind = "category" | "sound", id, table("sfx" | "loops") }
 local function entries()
@@ -115,13 +134,29 @@ local function selected(panel)
     return nil
 end
 
+-- 시안 줄: [현재] [A] [B] … · [이 소리에 적용] · [기본으로]
+local function draft_buttons(detail, entry)
+    local buttons = { { id = nil, rect = W.rect(detail.x, detail.y + 22, 58, 24), label = I18n.t("tune.sfx.current") } }
+    if entry.table == "sfx" then
+        for i, id in ipairs(Sfx.drafts()) do
+            if love.filesystem.getInfo(Sfx.draft_path(id, entry.id)) ~= nil then
+                buttons[#buttons + 1] = { id = id, rect = W.rect(detail.x + 62 + (i - 1) * 40, detail.y + 22, 36, 24),
+                    label = id:upper() }
+            end
+        end
+    end
+    local apply = W.rect(detail.x + detail.w - 202, detail.y + 22, 110, 24)
+    local clear = W.rect(detail.x + detail.w - 88, detail.y + 22, 88, 24)
+    return buttons, apply, clear
+end
+
 local function detail_rows(detail, entry)
     local rows = { { path = "audio." .. entry.table .. "." .. entry.id .. ".volume", label = "tune.sfx.volume", spec = SCHEMA.sfx.volume } }
     if entry.table == "sfx" and AudioJitter.range({ category = entry.spec.category }) ~= nil then
         rows[2] = { path = "audio.sfx." .. entry.id .. ".jitter", label = "tune.sfx.jitter", spec = SCHEMA.sfx.jitter, fallback = 1 }
     end
     for i, row in ipairs(rows) do
-        row.rect = W.rect(detail.x, detail.y + 24 + (i - 1) * W.ROW, detail.w, W.ROW)
+        row.rect = W.rect(detail.x, detail.y + 52 + (i - 1) * W.ROW, detail.w, W.ROW)
     end
     return rows
 end
@@ -134,8 +169,14 @@ function Sfx.draw(panel, area)
     if entry == nil then
         return
     end
-    local path = (AudioBank.path(entry.id, entry.spec))
+    local path, custom = AudioBank.path(entry.id, entry.spec)
     Draw.text(entry.id .. "  ·  " .. path, detail.x, detail.y + 2, detail.w, "left", W.SMALL, C.text_dim)
+    local buttons, apply, clear = draft_buttons(detail, entry)
+    for _, button in ipairs(buttons) do
+        W.button(button.rect, button.label, { active = button.id == panel.sfx_draft, hot = W.inside(button.rect, panel.px, panel.py) })
+    end
+    W.button(apply, I18n.t("tune.sfx.apply"), { dim = panel.sfx_draft == nil, hot = W.inside(apply, panel.px, panel.py) })
+    W.button(clear, I18n.t("tune.sfx.clear"), { dim = not custom, hot = custom and W.inside(clear, panel.px, panel.py) })
     for _, row in ipairs(detail_rows(detail, entry)) do
         local value = TuneOverrides.get(row.path)
         local default = TuneOverrides.default(row.path)
@@ -155,13 +196,32 @@ function Sfx.press(panel, area, x, y)
         local index = math.floor((y - list.y + panel.sfx_scroll) / LINE_H) + 1
         local entry = entries()[index]
         if entry ~= nil and entry.kind == "sound" then
-            panel.sound = entry.id
+            panel.sound, panel.sfx_draft = entry.id, nil
             Audio.preview(entry.id)
         end
         return true
     end
     local entry = selected(panel)
     if entry ~= nil then
+        local buttons, apply, clear = draft_buttons(detail, entry)
+        for _, button in ipairs(buttons) do
+            if W.inside(button.rect, x, y) then
+                panel.sfx_draft = button.id
+                if button.id == nil then
+                    Audio.preview(entry.id)
+                else
+                    Audio.preview_file(entry.id, Sfx.draft_path(button.id, entry.id))
+                end
+                return true
+            end
+        end
+        if W.inside(apply, x, y) and panel.sfx_draft ~= nil then
+            panel:apply_sound(entry.id, panel.sfx_draft)
+            return true
+        elseif W.inside(clear, x, y) then
+            panel:clear_sound(entry.id)
+            return true
+        end
         for _, row in ipairs(detail_rows(detail, entry)) do
             if W.inside(row.rect, x, y) then
                 panel:start_drag(row.path, row.rect, row.spec, x)

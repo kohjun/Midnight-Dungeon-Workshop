@@ -1,7 +1,8 @@
 -- ui/GuildModalView.lua
 -- 그레이븐 던전 관리 길드 창 (ui/RunOverlays 의 menu — 열려 있는 동안 게임 정지, 좌표 LAYOUT.guild).
 --   왼쪽 카운터(약 33%): 접수원 엘리나 + 이름표 + 말풍선 (ui/GuildClerkView)
---   오른쪽 업무 구역: 큰 탭 2개 [길드 의뢰] [길드 상점] (의뢰 탭에는 고를 의뢰가 있으면 배지 1) → 탭 내용
+--   오른쪽 업무 구역: 큰 탭 3개 [길드 의뢰] [길드 상점] [경매장] (의뢰 탭에는 고를 의뢰가 있으면 배지 1, 경매 중이면 경매장 탭에 남은 초)
+--   → 탭 내용 (경매장 ui/GuildAuctionTab — 하루 한 번 [경매 시작] · 40초 · 팝니다 / 삽니다 매물)
 --   (ui/GuildQuestTab — 맨 위 DAY 갱신 패널 + 카드 3장 · ui/GuildShopTab — 보유 골드 · 연마석 · 날짜 · 유지비 줄 + 진열 선반)
 --   상단 [길드]가 의뢰 탭으로 열고, 밤이 끝나 아침이 오면 RunState 가 고를 의뢰 · 받을 보상이 있을 때 의뢰 탭으로 스스로 연다
 --   ([의뢰] = 수락한 의뢰 핀 게시판 ui/AcceptedQuestBoardView · [공방 개조] = 설계도 창 ui/UpgradeTreeModal 은 길드를 거치지 않는다).
@@ -23,12 +24,13 @@ local CalendarText = require("ui.CalendarText")
 local GuildClerkView = require("ui.GuildClerkView")
 local GuildQuestTab = require("ui.GuildQuestTab")
 local GuildShopTab = require("ui.GuildShopTab")
+local GuildAuctionTab = require("ui.GuildAuctionTab")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
 local GuildModalView = Class:extend()
 
-GuildModalView.TABS = { "quests", "shop" }
+GuildModalView.TABS = { "quests", "shop", "auction" }
 local LG = love.graphics
 local L = LAYOUT.guild
 local C = UI.color
@@ -60,6 +62,7 @@ function GuildModalView:new(workshop, tab, opts)
     self.clerk = GuildClerkView(workshop)
     self._views = {
         quests = GuildQuestTab(workshop, self.clerk), shop = GuildShopTab(workshop, self.clerk),
+        auction = GuildAuctionTab(workshop, self.clerk),
     }
     self.tab = self._views[tab] ~= nil and tab or "quests"
     self._close = Button(GuildModalView.close_rect(), function() return I18n.t("guild_ui.close") end, {
@@ -147,10 +150,12 @@ function GuildModalView:_tabs()
         local label = I18n.t("guild_ui.tabs." .. tab)
         Draw.label_text(label, r.x, r.y + (r.h - Draw.font("button"):getHeight()) / 2, r.w, "center",
             Draw.fit_size(label, r.w - 20, { "button", SIZE.small }), active and GOLD or C.text)
-        if tab == "quests" and badge > 0 then                  -- 고를 의뢰가 있으면 배지 (보상 수령은 [의뢰] 핀 게시판)
+        local count = (tab == "quests" and badge > 0) and badge         -- 고를 의뢰 (보상 수령은 [의뢰] 핀 게시판) · 경매 남은 초
+            or (tab == "auction" and self._workshop.auction.active and math.ceil(self._workshop.auction.time_left)) or nil
+        if count ~= nil then
             Draw.set_color(C.danger)
-            LG.circle("fill", r.x + r.w - 14, r.y + 12, 10, 20)
-            Draw.text(tostring(badge), r.x + r.w - 24, r.y + 3, 20, "center", "label", { 1, 1, 1 })
+            LG.circle("fill", r.x + r.w - 16, r.y + 12, 12, 20)
+            Draw.text(tostring(count), r.x + r.w - 28, r.y + 3, 24, "center", "label", { 1, 1, 1 })
         end
     end
 end

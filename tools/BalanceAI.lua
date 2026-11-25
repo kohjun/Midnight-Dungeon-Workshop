@@ -18,6 +18,12 @@ local BalanceGuild = require("tools.BalanceGuild")
 local BalanceForge = require("tools.BalanceForge")
 local BalanceTrace = require("tools.BalanceTrace")
 local BalanceHero = require("tools.BalanceHero")
+local BalanceNight = require("tools.BalanceNight")
+local BalanceEvolve = require("tools.BalanceEvolve")
+local BalanceAuction = require("tools.BalanceAuction")
+local BalanceBuyer = require("tools.BalanceBuyer")
+local BalanceBuy = require("tools.BalanceBuy")
+local EVOLUTION = require("data.weapon_evolution")
 
 local BalanceAI = {}
 
@@ -31,16 +37,10 @@ local SCRUB_STEP = 30           -- 한 번 문지르는 거리(px)
 local BUY_MARGIN = 1.15         -- 기대 판매가 ≥ 제시가 × 이 배율이면 매입
 local WEAPON_BUY_MARGIN = 0.9   -- 진열장 무기가 목표보다 적을 때의 무기 매입 기준
 local SWAP_MARGIN = 1.25        -- 새 유물이 진열장 최약체보다 이만큼 비싸면 교체
-local BASE_CALLS = 3            -- 하루 기본 손님 호출 수 (무료 손님은 없다 — 1회차부터 유료): 호출비 + CALL_RESERVE + 오늘 상납금이 있으면 부른다
-local EXTRA_CALLS = 2           -- 그다음 호출은 SUMMON_RESERVE + 이틀 안의 상납금까지 남을 때만
+local BASE_CALLS = 3            -- 하루 정규 손님 중 앞 BASE_CALLS 명(아침 무료 1 포함): 호출비 + CALL_RESERVE + 오늘 상납금이 있으면 부른다
 local CALL_RESERVE = 40         -- 부른 손님의 유물을 살 돈은 남겨 둔다
-local SUMMON_RESERVE = 250
+local SUMMON_RESERVE = 250      -- 그다음(상한 5명까지)은 SUMMON_RESERVE + 이틀 안의 상납금까지 남을 때만
 local UPGRADE_RESERVE = 120
-local REPAIR_BELOW = 0.6
-local OVERCLOCK_SHARE = 0.5     -- 밤 길이의 앞 절반만 과부하 (보통 실력의 플레이어 기준, 초당 과열 OVERCLOCK_REF 일 때 — 30초 밤 = 15초)
-local OVERCLOCK_REF = 0.035     -- 과열 위험이 이보다 높으면 그만큼 짧게 켠다 (위험 0 = 밤새 켠다)
-local OVERCLOCK_MIN = 4
-local WEAR_GUARD = 12           -- AI 가 정비하는 진열품이 이 % 이하로 닳았으면 과부하를 쓰지 않는다 (과부하는 마모를 가속한다)
 
 local function bench_center()
     local s = LAYOUT.day.bench_slot
@@ -71,14 +71,14 @@ local function sweep(w)
     end
 end
 
--- 지금 드러난 정보로 추정한 세척 후 판매가
+-- 지금 드러난 정보로 추정한 세척 후 처분가 (기준 가치 × 50% — systems/ItemValuation). 드러나지 않은 결함은 모른다
 local function expected_sale(w, item)
     local grade = item.revealed.grade and item.grade or item.claimed_grade
-    local value = item.proto.value * ITEMS.grades[grade].mult * w.appraisal:clean_mult() * item:sale_forge_mult()
+    local value = item.proto.value * BALANCE.economy.value_scale * ITEMS.grades[grade].mult * w.appraisal:clean_mult() * EVOLUTION.value_mult[item:star_level()]
     if item.flaw ~= nil and item.revealed.flaw then
         value = value * ITEMS.flaws[item.flaw].value_mult
     end
-    return value * (1 + w:meta_value("sale_bonus"))
+    return value * BALANCE.economy.sale_ratio * (1 + w:meta_value("sale_bonus"))
 end
 
 local function to_bench(w, item)
@@ -120,6 +120,9 @@ local function process(w, item, record)
     if BalanceTrace.stash(w, item) then         -- 캠페인 봉인 후보는 팔지 않고 둔다
         return
     end
+    if BalanceEvolve.try_absorb(w, item, record, false) then        -- 같은 원형 무기가 있으면 흡수 진화 재료로
+        return
+    end
     local weapons, target, empty = weapon_balance(w)
     local cell = open_empty_cell(w)
     -- 빈 칸: 무기는 언제나, 비무기는 무기 몫을 남겨 둘 수 있을 때만 (저주 대가 유물은 예산 안에서만)
@@ -138,8 +141,8 @@ local function process(w, item, record)
         w:move_item("bench", 1, "grid", index)      -- 교체: 약한 유물이 작업대로 밀려난다
         item = weakest
     end
-    if not BalanceHero.take_weapon(w, item, record, sell) then      -- 남는 무기는 주인공이 든다, 아니면 판다
-        sell(w, item, record)
+    if not BalanceHero.take_weapon(w, item, record, sell) and not BalanceEvolve.try_absorb(w, item, record, true) then
+        sell(w, item, record)           -- 남는 무기는 주인공이 들거나 같은 계열 무기의 진화 재료로, 아니면 판다
     end
 end
 
@@ -147,9 +150,13 @@ local function handle_customer(w, record)
     local a = w.appraisal
     local item = a:bench_item()
     if BalanceHero.skips(w, item) then return a:dismiss() end     -- 감정 자원이 빠듯하면 방어구 손님은 돌려보낸다
-    sweep(w)
+    local priors = item.adventurer and w.history:priors(item.adventurer) or 0
+    if priors > 0 or BalanceTrace.wants_scan(w) then
+        sweep(w)                    -- 전과가 있으면 UV 로 훑는다 (전과 0 = 언제나 정직 — 배터리를 아끼고 [바로 매입])
+    end
+    if item:is_forged() and item.revealed.flaw then return a:dismiss() end     -- UV 로 찾은 위조품은 사지 않는다
     local price = item:asking_price()
-    local keep = BalanceAI.due_soon(w, 0)
+    local keep = BalanceGuild.savings(w)
     local margin = BUY_MARGIN
     if item:is_weapon() then
         local weapons, target = weapon_balance(w)
@@ -157,7 +164,8 @@ local function handle_customer(w, record)
     end
     local wanted = BalanceTrace.wants(w, item) and BalanceTrace.can_afford(w, price, keep)     -- 인장 · 빈 계열 후보
     wanted = wanted or BalanceHero.wants(w, item, price, keep)                              -- 더 좋은 방어구 (여유 골드 안에서)
-    if (wanted or expected_sale(w, item) >= price * margin and w.gold - price >= keep * 0.5) and a:buy() then
+    local worth = BalanceBuy.worth(w, item, expected_sale(w, item))       -- 처분가 · 진열 수익 · 진화 재료 가치
+    if (wanted or worth >= price * margin and w.gold - price >= keep * 0.5) and a:buy() then
         record.bought = record.bought + 1
         process(w, item, record)
     else
@@ -165,13 +173,17 @@ local function handle_customer(w, record)
     end
 end
 
--- 유료 손님 호출 (같은 날 부를수록 비싸진다 — data/balance.lua 의 workshop.summon)
+-- 손님 호출 (하루 5명 — 아침 1명 무료, 그 뒤 유료 · 부를수록 비싸진다 — data/balance.lua 의 workshop.summon)
 local function should_summon(w)
     local cost = w.appraisal:summon_cost()
-    if w.summons_today < BASE_CALLS then
-        return w.gold >= cost + CALL_RESERVE + BalanceAI.due_soon(w, 0)
+    if w.appraisal:visits_left() <= 0 then
+        return false
+    elseif cost <= 0 then
+        return true
+    elseif w.summons_today < BASE_CALLS then
+        return w.gold >= cost + CALL_RESERVE + BalanceGuild.savings(w)
     end
-    return w.summons_today < BASE_CALLS + EXTRA_CALLS and w.gold >= cost + SUMMON_RESERVE + BalanceAI.due_soon(w, 2)
+    return w.gold >= cost + SUMMON_RESERVE + math.max(BalanceGuild.savings(w), BalanceAI.due_soon(w, 2))
 end
 
 -- 상납일인데 모자라면 보관함 → 진열장(약한 것부터) 순으로 처분
@@ -230,12 +242,17 @@ function BalanceAI.play_day(w, record)
     BalanceHero.tidy(w, record, sell)
     for _ = 1, 12 do
         BalanceGuild.top_up(w, TOP_UP_BELOW)            -- 손님마다: 배터리 · 정화수가 바닥이면 [길드]에서 보급
-        local arrived = should_summon(w) and w.appraisal:summon_customer()
+        local waiting = w.appraisal:has_customer()      -- 아침 무료 손님이 이미 와 있다
+        local arrived = waiting or (should_summon(w) and w.appraisal:summon_customer())
         if not arrived then
             break
         end
         handle_customer(w, record)
+        BalanceBuyer.answer(w, record)                  -- 돌발 용사 진열장 고가 매입 제안 (tools/BalanceBuyer)
     end
+    BalanceGuild.buy_upgrades(w, UPGRADE_RESERVE)                  -- 진열장 확장 · 방벽 같은 핵심 개조가 경매보다 먼저
+    BalanceAuction.play(w, record, BalanceAI.due_soon(w, 10), function(item) process(w, item, record) end)   -- 길드 경매 (하루 한 번)
+    BalanceEvolve.use_catalysts(w, record)
     for index = 1, w.inventory:size("storage") do       -- 남은 보관품(상점 유물·봉인 상자) 정리
         local item = w.inventory:get("storage", index)
         if item ~= nil and not place_direct(w, item) then
@@ -245,51 +262,12 @@ function BalanceAI.play_day(w, record)
     BalanceTrace.plan_day(w, record)
     BalanceForge.plan_day(w, record)
     BalanceGuild.deliver(w)
+    BalanceBuyer.answer(w, record)                      -- 진열장이 늦게 차서 저녁에 온 용사
     raise_tribute(w, record)
     BalanceGuild.buy_upgrades(w, UPGRADE_RESERVE)
 end
 
--- 이번 밤 과부하를 켤 시간: 과열 위험이 없으면 밤새, 높을수록 짧게
-local function overclock_seconds(w)
-    local chance = w:overheat_chance()
-    if chance <= 0 then
-        return math.huge
-    end
-    return math.max(OVERCLOCK_MIN, OVERCLOCK_SHARE * w.combat.duration * math.min(1, OVERCLOCK_REF / chance))
-end
-
--- 밤: 앞 몇 초(과부하 시험 의뢰가 있으면 그 목표까지) 동안 과부하. 단, 과부하가 마모를 가속하는 계약에서 AI 가 정비하는
--- 진열품(BalanceForge.maintained)이 거의 닳았으면(0% 초과 WEAR_GUARD% 이하) 시험 목표를 채운 뒤에는 끈다
-function BalanceAI.night_tick(w)
-    local goal = BalanceGuild.overclock_goal(w)
-    local want = w.combat.elapsed < math.max(overclock_seconds(w), goal)
-    if want and w.combat.elapsed >= goal and w:overclock_wear_mult() > 1 then
-        for index = 1, w.inventory:size("grid") do
-            local item = w.inventory:get("grid", index)
-            if item ~= nil and item.durability > 0 and item.durability <= WEAR_GUARD and BalanceForge.maintained(item) then
-                want = false
-                break
-            end
-        end
-    end
-    want = BalanceTrace.overclock(w, want)
-    if want ~= w.combat.overclock then
-        w:set_overclock(want)
-    end
-end
-
-function BalanceAI.shop(w)
-    local shop = w.shop
-    while w.hp < w.max_hp * REPAIR_BELOW and shop:availability("repair_kit") do
-        shop:buy("repair_kit")
-    end
-    if w.supplies:get("water") < 40 and shop:availability("water_barrel") then
-        shop:buy("water_barrel")
-    end
-    if w.supplies:get("uv") < 30 and shop:availability("uv_pack") then
-        shop:buy("uv_pack")
-    end
-    BalanceGuild.buy_stones(w)
-end
+BalanceAI.night_tick = BalanceNight.tick         -- 밤 과부하 · 상납 직후 길드 상점 (tools/BalanceNight)
+BalanceAI.shop = BalanceNight.shop
 
 return BalanceAI

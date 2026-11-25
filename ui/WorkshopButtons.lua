@@ -8,10 +8,11 @@
 -- '스승의 흔적' 캠페인의 [수기 · 봉인진] 버튼(낮 · 밤 자리 둘)은 ui/TraceButtons 가 정의해 목록 끝에 붙는다.
 
 local I18n = require("systems.I18n")
-local Settings = require("systems.Settings")
 local PortalExpedition = require("systems.PortalExpedition")
+local WeaponEvolution = require("systems.WeaponEvolution")
 local TransitionManager = require("ui.TransitionManager")
 local TraceButtons = require("ui.TraceButtons")
+local NightButtons = require("ui.NightButtons")
 local Draw = require("ui.Draw")
 local BALANCE = require("data.balance")
 local CONTROLS = require("data.controls")
@@ -22,7 +23,7 @@ local WorkshopButtons = {}
 -- 낮에만 보이는 버튼
 local DAY_ONLY = {
     summon = true, buy = true, dismiss = true, sell = true, stash = true, uv = true, brush = true,
-    forge = true, scroll = true,
+    forge = true, scroll = true, history = true, catalyst = true,
 }
 
 local HINTS = CONTROLS.hints
@@ -71,15 +72,6 @@ local function tool_button(input, w, tool, kind, color, block)
     return opts
 end
 
--- 밤 전투 배속 칸 i — [x1 | x2 | x3] (숨은 버튼: 그림은 ui/SpeedToggle, 값은 Settings 의 night_speed)
-local function speed_segment(w, i)
-    return { "speed_" .. i, function() return I18n.t("buttons.speed_" .. i) end, {
-        hidden = true, visible = function() return w.phase == "night" end,
-        active = function() return Settings.get("night_speed") == i end,
-        on_click = function() Settings.set("night_speed", i) end,
-    } }
-end
-
 local function build_blocks(w)
     local appraisal, forge = w.appraisal, w.forge
     local function bench()
@@ -89,8 +81,15 @@ local function build_blocks(w)
     function blocks.summon()
         if not w:is_day() then return "disabled.day_only" end
         if not w:allows("new_customer") then return "disabled.finish_customer" end
+        if appraisal:visits_left() <= 0 then return "disabled.summon_cap", { cap = BALANCE.workshop.summon.daily_cap } end
         local cost = appraisal:summon_cost()
         if w.gold < cost then return "disabled.cannot_summon", { cost = cost } end
+    end
+    function blocks.catalyst()
+        local item = bench()
+        if not w:is_day() or item == nil or not item.owned or not item:is_weapon() then return "disabled.catalyst_weapon" end
+        if w.evolution:catalyst_total() <= 0 then return "disabled.no_catalyst" end
+        if WeaponEvolution.need(item) == nil then return "msg.evo_max" end
     end
     function blocks.buy()
         if not w:is_day() or not appraisal:has_customer() then return "disabled.no_customer_item" end
@@ -157,10 +156,17 @@ function WorkshopButtons.build(input, w)
         return function() return I18n.t(key, vars_fn and vars_fn() or nil) end
     end
 
+    local cap = BALANCE.workshop.summon.daily_cap
     local specs = {
-        { "summon", label("buttons.summon", function() return { cost = appraisal:summon_cost() } end),     -- 유료 손님 호출 (무료 손님 없음)
-            gated(blocks.summon, { icon = "bell", style = "accent", key_hint = HINTS.summon, visible = counter("empty"),
-                on_click = function() appraisal:summon_customer() end }) },
+        { "summon", function()          -- 하루 손님 5명: "손님 호출 100G · 2/5" · 무료 몫 "무료 손님 · 1/5" · 상한 "5/5 마감"
+            local count = w.summons_today
+            if appraisal:visits_left() <= 0 then
+                return I18n.t("buttons.summon_closed", { count = count, cap = cap })
+            end
+            local cost = appraisal:summon_cost()
+            return I18n.t(cost > 0 and "buttons.summon" or "buttons.summon_free", { cost = cost, count = count + 1, cap = cap })
+        end, gated(blocks.summon, { icon = "bell", style = "accent", key_hint = HINTS.summon, visible = counter("empty"),
+            on_click = function() appraisal:summon_customer() end }) },
         { "buy", function()
             local item = appraisal:bench_item()
             if item == nil or item.owned then
@@ -170,9 +176,25 @@ function WorkshopButtons.build(input, w)
             if price < list then            -- 감정으로 깎은 값: "매입 78G -35%"
                 return I18n.t("buttons.buy_discount", { price = price, pct = math.floor((1 - price / list) * 100 + 0.5) })
             end
-            return I18n.t("buttons.buy_price", { price = price })
+            return I18n.t(item.revealed.complete and "buttons.buy_price" or "buttons.buy_blind", { price = price })    -- 감정 전 = [바로 매입]
         end, gated(blocks.buy, { style = "accent", key_hint = HINTS.buy, icon = "buy", visible = counter("customer"),
             on_click = function() appraisal:buy() end }) },
+        { "history", function()         -- [이력 · 전과 2] → 그 모험가의 최근 10회 거래 (ui/CustomerHistoryModal)
+            local item = appraisal:bench_item()
+            return I18n.t("buttons.history", { priors = item and item.adventurer and w.history:priors(item.adventurer) or 0 })
+        end, { icon = "scroll", text = "button_small", on_click = function() input:request_modal("history") end,
+            visible = function()
+                local item = appraisal:bench_item()
+                return w:is_day() and item ~= nil and not item.owned and item.adventurer ~= nil
+            end } },
+        { "catalyst", function()        -- [촉매 +300] 작업대의 내 무기에 진화 촉매 하나 (중급부터)
+            return I18n.t("buttons.catalyst", { count = w.evolution:catalyst_total() })
+        end, gated(blocks.catalyst, { icon = "star", text = "button_small", on_click = function()
+            w.evolution:use_catalyst(appraisal:bench_item())
+        end, visible = function()
+            local item = appraisal:bench_item()
+            return w:is_day() and item ~= nil and item.owned and item:is_weapon() and w.evolution:catalyst_total() > 0
+        end }) },
         { "dismiss", label("buttons.dismiss"), gated(blocks.dismiss, { icon = "dismiss", visible = counter("customer"),
             on_click = function() appraisal:dismiss() end }) },
         { "sell", label("buttons.sell_price", function()
@@ -217,7 +239,8 @@ function WorkshopButtons.build(input, w)
                 return key, vars
             end
             return not w:is_day() and "disabled.guild_day_only" or nil
-        end, { icon = "banner", sprite = "icon_guild", on_click = function() input:request_modal("guild") end }) },
+        end, { icon = "banner", sprite = "icon_guild", on_click = function() input:request_modal("guild") end,
+            badge = function() return w.auction.active and math.ceil(w.auction.time_left) or 0 end }) },     -- 경매 남은 초
         { "quests", label("buttons.quests"), gated(function() return locked(w, "quests") end, {
             icon = "quest", sprite = "icon_quest", on_click = function() input:request_modal("quests") end,
             badge = function() return w.quests:pending_total() end,
@@ -236,18 +259,10 @@ function WorkshopButtons.build(input, w)
             key_hint = HINTS.settings, icon = "gear", sprite = "icon_settings",
             on_click = function() input:request_modal("menu") end,
         } },
-        speed_segment(w, 1), speed_segment(w, 2), speed_segment(w, 3),        -- [x1 | x2 | x3] (그림은 ui/SpeedToggle)
-        { "speed", "", {                    -- Tab: x1 → x2 → x3 → x1 (숨은 버튼 — 칸 버튼이 먼저 클릭을 받는다)
-            hidden = true, key_hint = HINTS.speed, visible = function() return w.phase == "night" end,
-            on_click = function() Settings.set("night_speed", Settings.get("night_speed") % 3 + 1) end,
-        } },
-        { "overclock", "", {
-            hidden = true, key_hint = HINTS.overclock, visible = function() return w.phase == "night" end,
-            enabled = function() return w.phase == "night" and w.result == nil end,
-            on_click = function() w:set_overclock(not w.combat.overclock) end,
-            disabled_message = function() return I18n.t("disabled.overclock_night_only") end,
-        } },
     }
+    for _, spec in ipairs(NightButtons.build(input, w)) do     -- 밤: 배속 [x1 | x2 | x3] · Tab · 과부하 레버 · [피해] 딜미터
+        specs[#specs + 1] = spec
+    end
     for _, spec in ipairs(TraceButtons.build(input, w)) do     -- '스승의 흔적' [수기 · 봉인진] (그 계약에서만 보인다)
         specs[#specs + 1] = spec
     end

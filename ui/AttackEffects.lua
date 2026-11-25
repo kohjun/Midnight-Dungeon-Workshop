@@ -14,6 +14,7 @@ local RNG = require("core.RNG")
 local Draw = require("ui.Draw")
 local SpriteBank = require("ui.SpriteBank")
 local AttackMarks = require("ui.AttackMarks")
+local ChainCounter = require("ui.ChainCounter")
 local ATTACKS = require("data.attacks")
 
 local AttackEffects = Class:extend()
@@ -42,6 +43,7 @@ function AttackEffects:new(fx)
     self._fx = fx
     self._rng = RNG.stream("fx")
     self._marks = AttackMarks(fx)
+    self.chain = ChainCounter(fx)                   -- 연쇄 처치 카운터 (레인 위쪽 가운데)
     self._time = 0
     EventBus.subscribe("combat:fired", function(p) self:_on_fired(p) end, { owner = self, priority = -100 })
     EventBus.subscribe("combat:splash", function(p)          -- 화염 스플래시: 퍼지는 충격 고리 두 겹 + 불티 파편
@@ -60,6 +62,7 @@ end
 
 function AttackEffects:destroy()
     EventBus.unsubscribe_owner(self)
+    self.chain:destroy()
 end
 
 -- 칸 정중앙 점화 플래시 + 발사 반대 방향 반동
@@ -74,6 +77,7 @@ end
 function AttackEffects:update(dt, combat)
     self._time = self._time + dt
     self._marks:update(dt)
+    self.chain:update(dt)
     for _, shot in ipairs(combat.projectiles) do          -- 화염탄 불티 · 심연 구체 잉크 궤적
         local style = AttackEffects.style(shot.item)
         local spec = STYLES[style]
@@ -198,6 +202,7 @@ function AttackEffects:draw(combat)
         self:_draw_shot(shot)
     end
     self._marks:draw()
+    self.chain:draw()
 end
 
 return AttackEffects

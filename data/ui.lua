@@ -92,6 +92,11 @@ return {
     -- 강화 +min_level 이상 유물 아이콘의 포일 광택 (shaders/foil.glsl, ui/Foil — 색은 data/forge.lua 의 강화 등급)
     foil = { min_level = 5, strength = 0.5, per_level = 0.08, max_strength = 0.9, speed = 0.32 },
 
+    -- 밤 레인 연쇄 처치 카운터 (ui/ChainCounter · 새벽 정산 연쇄 최고 · tools/BalanceSpike 의 폭발 판정 — --tune 손맛 탭):
+    --   window 초 안의 처치를 센다 · show 마리부터 "연쇄 ×N" · burst 마리에 닿으면 폭발 고리 · 섬광 · 소리 ·
+    --   life 초 동안 처치가 없으면 사라진다 · style 1 = 금박 숫자 / 2 = 붉은 잉크 도장 (시안)
+    chain = { window = 1.5, show = 4, burst = 8, life = 1.2, style = 1 },
+
     fx = {
         max_particles = 1400,
         max_shake = 14,             -- px

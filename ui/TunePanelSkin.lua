@@ -2,6 +2,7 @@
 -- --tune [UI] 탭 (개발 도구 — 배포 빌드에서 빠진다): 9-슬라이스 스킨 슬롯(data/ui_skin.lua) 10개의 인식 상태(파일 · 크기),
 -- 고른 슬롯의 여백 L · R · T · B 슬라이더(실시간 — 쿼드는 여백마다 새로 만든다) · 미리보기,
 -- [스킨 다시 읽기] = UiSkin.reload() · [이미지 스킨 | 코드 폴백] 토글 = UiSkin.set_enabled (코드 그림과 바로 비교).
+-- 스킨 이미지는 사람이 직접 그려 assets/ui/ 에 넣는다 — 이 탭은 넣은 그림의 여백만 맞춘다.
 
 local I18n = require("systems.I18n")
 local TuneOverrides = require("systems.TuneOverrides")
@@ -17,12 +18,14 @@ local LG = love.graphics
 local C = UI.color
 local LINE_H = 21
 local PREVIEW_H = 92
+Skin.LIST_TOP = 32            -- 탭 영역 위에서 슬롯 목록까지 (스모크 테스트가 같은 값으로 누른다)
+Skin.LINE_H = LINE_H
 
 local function areas(area)
     local half = (area.w - 8) / 2
     local reload = W.rect(area.x, area.y, half, 24)
     local mode = W.rect(area.x + half + 8, area.y, half, 24)
-    local list = W.rect(area.x, area.y + 32, area.w, LINE_H * 10)
+    local list = W.rect(area.x, area.y + Skin.LIST_TOP, area.w, LINE_H * #require("data.ui_skin").order)
     local sliders = W.rect(area.x, list.y + list.h + 8, area.w, W.ROW * 4)
     local preview = W.rect(area.x, area.y + area.h - PREVIEW_H, area.w, PREVIEW_H)
     return reload, mode, list, sliders, preview

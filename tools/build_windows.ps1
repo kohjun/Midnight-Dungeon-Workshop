@@ -25,16 +25,28 @@
 .PARAMETER ListFiles
     Also print every file of the manifest (default: one line per folder).
 
+.PARAMETER Playtest
+    The .love carries data/edition.lua with `playtest_log = true,` (systems/PlaytestLog appends run/day/session lines to
+    playtest_log.csv in the save folder - local only, testers send the file). Combine with -Demo for a demo playtest build.
+
+.PARAMETER Demo
+    Free demo build: the .love carries data/edition.lua with `demo = true,` (systems/Edition - apprentice contract only,
+    other contracts locked as full game, no endless mode, no Steam achievements) and the outputs are named
+    MidnightDungeonWorkshopDemo (.love / folder / .exe). The project file itself is not changed.
+
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\build_windows.ps1 -DryRun
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\build_windows.ps1
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\build_windows.ps1 -LovePath "D:\love-11.5-win64"
+    powershell -NoProfile -ExecutionPolicy Bypass -File tools\build_windows.ps1 -Demo
 #>
 [CmdletBinding()]
 param(
     [switch]$DryRun,
     [string]$LovePath = "",
-    [switch]$ListFiles
+    [switch]$ListFiles,
+    [switch]$Demo,
+    [switch]$Playtest
 )
 
 Set-StrictMode -Version 2.0
@@ -46,6 +58,9 @@ trap {
 }
 
 $GameName = "MidnightDungeonWorkshop"
+if ($Demo) { $GameName = "MidnightDungeonWorkshopDemo" }
+$EditionFile = "data/edition.lua"
+$EditionDemoText = $null           # -Demo: data/edition.lua with demo = true (written into the .love instead of the file)
 $ProjectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
 $Invariant = [System.Globalization.CultureInfo]::InvariantCulture
 
@@ -306,6 +321,25 @@ foreach ($entry in $Manifest) {
     }
 }
 
+# -Demo / -Playtest: flip single `<key> = false,` lines of data/edition.lua in memory (the project file is not changed)
+if ($Demo -or $Playtest) {
+    $editionPath = Join-Path $ProjectRoot $EditionFile
+    $editionText = [System.IO.File]::ReadAllText($editionPath, (New-Object System.Text.UTF8Encoding($false)))
+    $flips = @()
+    if ($Demo) { $flips += "demo" }
+    if ($Playtest) { $flips += "playtest_log" }
+    foreach ($key in $flips) {
+        $pattern = '(?m)^(\s*)' + $key + ' = false,'
+        if ([regex]::Matches($editionText, $pattern).Count -ne 1) {
+            $Problems.Add($EditionFile + " needs exactly one '" + $key + " = false,' line")
+        } else {
+            $editionText = [regex]::Replace($editionText, $pattern, '${1}' + $key + ' = true,')
+            Write-Output ("[BUILD] edition: " + $key + " = true inside the .love")
+        }
+    }
+    $EditionDemoText = $editionText
+}
+
 foreach ($warning in $Warnings) { Write-Output ("[BUILD] warning: " + $warning) }
 Write-Output ([string]::Format("[BUILD] checked {0} Lua files, {1} references; version {2}", $LuaCount, $Checked.Count, $VersionText))
 if ($Problems.Count -gt 0) {
@@ -373,6 +407,12 @@ try {
             $level = [System.IO.Compression.CompressionLevel]::NoCompression
         }
         # entry names are the forward-slash relative paths (LOVE / PhysFS need '/')
+        if ($null -ne $EditionDemoText -and $entry.Rel -eq $EditionFile) {
+            $bytes = (New-Object System.Text.UTF8Encoding($false)).GetBytes($EditionDemoText)
+            $stream = $zip.CreateEntry($entry.Rel, $level).Open()
+            try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+            continue
+        }
         [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $entry.Full, $entry.Rel, $level)
     }
 } finally {

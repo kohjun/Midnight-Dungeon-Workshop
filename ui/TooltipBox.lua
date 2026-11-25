@@ -138,7 +138,7 @@ function TooltipBox.place(pointer_x, pointer_y, width, height, offset)
 end
 
 local function frame(theme, x, y, w, h, accent)
-    if UiSkin.draw("parchment_card", x - 2, y - 2, w + 4, h + 4) then        -- assets/ui 스킨 (유물 툴팁은 등급색 테두리만 더)
+    if UiSkin.draw("tooltip_frame", x - 2, y - 2, w + 4, h + 4) then         -- assets/ui 스킨 (유물 툴팁은 등급색 테두리만 더)
         if accent ~= nil then
             Draw.set_color(accent)
             LG.setLineWidth(1.5)

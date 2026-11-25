@@ -18,6 +18,7 @@ local AmbientEffects = require("ui.AmbientEffects")
 local ResonanceView = require("ui.ResonanceView")
 local SpriteBank = require("ui.SpriteBank")
 local UiSkin = require("ui.UiSkin")
+local SynergyChips = require("ui.SynergyChips")
 local ConduitView = require("ui.ConduitView")
 local ART = require("data.art")
 local Grid = require("systems.Grid")
@@ -196,6 +197,7 @@ function GridView.draw_grid(workshop, input, time)
     end
     ResonanceView.draw(workshop, time)                   -- 봉인 공명 슬롯 (캠페인 런에서만)
     draw_links(workshop, time)
+    SynergyChips.draw(workshop, input, time)             -- 실효 배율 숫자 · 방향 화살촉 · 가리킨 칸과 이어진 칸
     for index, left in pairs(workshop.combat.webs) do
         draw_web(index, left, time)
     end

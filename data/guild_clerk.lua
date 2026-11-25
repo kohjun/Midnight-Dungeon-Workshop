@@ -22,7 +22,7 @@ return {
     lines = {
         greet_first = 2, greet_morning = 4, greet_night = 2, greet_upkeep = 3, greet_low_gold = 3, greet_portal = 2, greet_pick = 3,
         pick_required = 3,
-        tab_quests = 3, tab_shop = 3,
+        tab_quests = 3, tab_shop = 3, tab_auction = 2,
         pick_quest = 3, pick_uv_pack = 2, pick_water_barrel = 2, pick_repair_kit = 2, pick_tempering_stone = 2,
         thanks_buy = 4, thanks_accept = 4, thanks_reward = 4, thanks_deliver = 3,
         sorry_gold = 3, sorry_closed = 3, sorry_full = 2, sorry_night = 2,

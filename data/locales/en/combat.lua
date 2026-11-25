@@ -4,7 +4,8 @@
 return {
     dawn = {
         title = "Night of {date} Defended",
-        kills = "{progress} · {count} monsters slain · dawn breaks",
+        kills = "{progress} · {count} slain · best chain {chain} · damage {damage}",
+        best_weapon = "Top weapon",
         kill_gold = "Monster bounty",
         overclock_gold = "Overclock bonus",
         flawless = "Flawless wall bonus",
@@ -12,8 +13,8 @@ return {
         stones = "Stones gained",
         total = "Total earnings",
         total_value = "+{gold} G · {stones} stones",
-        next_day = "Open Shop Next Day",
-        hint = "Click or press Space to continue",
+        next_day = "Next Day",
+        hint = "Space · [Next Day]",
     },
     monster_tip = {
         tier_mid = "Mid-tier",

@@ -48,9 +48,9 @@ return {
         supply_locked = "아침 보충 · 처치 드랍은 [공방 개조]의 보급 창고 · 전리품 수습으로 열립니다",
         summon = {
             title = "손님 호출 {cost} G",
-            body = "모험가를 불러 유물을 감정대에 올려놓게 합니다. 무료 손님은 없습니다 — 첫 손님부터 골드가 듭니다.",
-            rule = "같은 날 부를 때마다 +{step} G 씩 비싸지고 {max} G 에서 멈춥니다. 다음 날 아침 다시 {base} G 부터.",
-            today = "오늘 {count}번 호출했습니다. 골드가 모자라면 버튼이 어두워집니다.",
+            body = "하루 {cap}명 · 아침 {free}명 무료",
+            rule = "유료 {base} G → +{step} G씩",
+            today = "오늘 {count} / {cap} · 아침 초기화",
         },
         settings = {
             title = "설정 (Esc)",

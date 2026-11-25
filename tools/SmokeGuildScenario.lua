@@ -65,8 +65,8 @@ function SmokeGuildScenario.build(S, workshop)
     add(S.click_fn("accept the first guild request", function() return quest_tab():accept_rect(1) end), S.expect_event("quest:accepted"),
         S.wait(10), S.shot("quest_accepted"))
     add(S.click_rect(GuildModalView.close_rect(), "close the guild window"), S.wait(5))
-    add(S.button("guild"), S.wait(15), S.check("[Guild] opens as a pausing window with two tabs", function()
-        return menu_kind() == "guild" and #GuildModalView.TABS == 2
+    add(S.button("guild"), S.wait(15), S.check("[Guild] opens as a pausing window with three tabs (requests · shop · auction)", function()
+        return menu_kind() == "guild" and #GuildModalView.TABS == 3 and GuildModalView.TABS[3] == "auction"
     end), S.click_rect(GuildModalView.tab_rect(2), "guild: shop tab"), S.wait(3))
     add(S.click_rect(GuildShopTab.slot_rect(4), "shelf: pick the tempering stone"), S.wait(3),
         S.check("picking a shelf item: Elina introduces it", function()

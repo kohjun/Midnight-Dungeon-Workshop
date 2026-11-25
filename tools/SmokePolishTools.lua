@@ -1,7 +1,8 @@
 -- tools/SmokePolishTools.lua
 -- 마감 기반 도구 검사 (SmokeTest 가 SmokeLocaleAudit 다음에 실행 — --tune 패널은 tools/SmokePolishPanel):
---   ① 9-슬라이스 스킨: assets/ui 가 비면 UiSkin 이 그리지 않고(false) 공용 그림(패널 · 칸 · 버튼 · 바 · 툴팁)이 스킨을 꺼도 켜도
---      1px 도 다르지 않다 · 임시 PNG(세이브 폴더의 assets/ui/panel_frame.png · bar_frame.png)를 넣고 다시 읽으면 모서리는 그대로 ·
+--   ① 9-슬라이스 스킨: 빈 스킨 폴더면 UiSkin 이 그리지 않고(false) 공용 그림(패널 · 칸 · 버튼 · 바 · 툴팁)이 스킨을 꺼도 켜도
+--      1px 도 다르지 않다 · 임시 PNG(세이브 폴더의 smoke_skin/panel_frame.png · bar_frame.png — UiSkin.set_dir 로 그 폴더만 읽어
+--      프로젝트 assets/ui 에 고른 스킨이 있어도 같은 검사)를 넣고 다시 읽으면 모서리는 그대로 ·
 --      가운데만 늘어난 9-슬라이스로 Frame.panel · Draw.bar 가 이미지를 쓴다 · 아주 작은 칸에서도 칸 밖으로 안 나간다 ·
 --      파일을 지우고 다시 읽으면 처음 그림과 똑같다
 --   ② 효과음 지터: 분류 범위(타격 0.94~1.06 · 0.93~1.00) 안 · 팡파르 · 종 · 루프 · jitter 0 은 늘 1 · 배율 2 는 두 배 폭 ·
@@ -21,7 +22,8 @@ local function kit()
     return require("tools.SmokeTraceBattle").kit
 end
 
-local SKIN_FILES = { "assets/ui/panel_frame.png", "assets/ui/bar_frame.png" }
+local SKIN_DIR = "smoke_skin"
+local SKIN_FILES = { SKIN_DIR .. "/panel_frame.png", SKIN_DIR .. "/bar_frame.png" }
 local CUSTOM_SOUND = "assets/sfx_custom/ui_click.wav"
 
 local function remove_temp()
@@ -29,7 +31,7 @@ local function remove_temp()
         love.filesystem.remove(path)
     end
     love.filesystem.remove(CUSTOM_SOUND)
-    for _, dir in ipairs({ "assets/ui", "assets/sfx_custom", "assets" }) do
+    for _, dir in ipairs({ SKIN_DIR, "assets/sfx_custom", "assets" }) do
         love.filesystem.remove(dir)             -- 세이브 폴더의 빈 폴더만 지워진다 (프로젝트 폴더는 건드릴 수 없다)
     end
 end
@@ -75,9 +77,9 @@ end
 
 local function check_skin(shots)
     local UiSkin, NineSlice, TuneOverrides = require("ui.UiSkin"), require("ui.NineSlice"), require("systems.TuneOverrides")
-    UiSkin.reload()
+    UiSkin.set_dir(SKIN_DIR)                        -- 아직 없는 폴더 = 빈 스킨
     for _, status in ipairs(UiSkin.status()) do
-        check(not status.found and UiSkin.has(status.slot) == nil, "assets/ui is empty here, so " .. status.slot .. " is not found")
+        check(not status.found and UiSkin.has(status.slot) == nil, "the skin folder is empty here, so " .. status.slot .. " is not found")
     end
     check(not UiSkin.draw("panel_frame", 0, 0, 10, 10) and not UiSkin.bar(0, 0, 10, 4, 0.5, { 1, 1, 1 }),
         "without images the skin draws nothing and callers keep their code drawing")
@@ -86,7 +88,7 @@ local function check_skin(shots)
     check(kit().render(nil, false, sample):getString() == base, "an empty skin folder draws exactly the code fallback")
     UiSkin.set_enabled(true)
 
-    love.filesystem.createDirectory("assets/ui")
+    love.filesystem.createDirectory(SKIN_DIR)
     for _, path in ipairs(SKIN_FILES) do
         write_skin(path)
     end
@@ -115,6 +117,7 @@ local function check_skin(shots)
     TuneOverrides.reset()
     UiSkin.reload()
     check(kit().render(nil, false, sample):getString() == base, "removing the images restores the code drawing exactly")
+    UiSkin.set_dir(nil)
 end
 
 -- 16비트 모노 PCM WAV (짧은 사인파)
@@ -215,7 +218,7 @@ function SmokePolishTools.run(log, shots, missing_assets)
         check_custom(missing_assets)
     end)
     remove_temp()
-    require("ui.UiSkin").reload()
+    require("ui.UiSkin").set_dir(nil)
     require("systems.TuneOverrides").reset()
     if not ok then
         error(err, 0)

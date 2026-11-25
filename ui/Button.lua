@@ -229,7 +229,7 @@ function Button:draw()
     love.graphics.scale(self:scale())
     local state = not (enabled or active) and "disabled" or ((active or self._anim.press > 0.3) and "pressed"
         or (self._anim.hover > 0.5 and "hover" or "normal"))
-    local skinned = UiSkin.button(state, -r.w / 2, -r.h / 2, r.w, r.h)       -- assets/ui 의 btn_* 4상태 (없으면 코드 몸체)
+    local skinned = UiSkin.button(state, -r.w / 2, -r.h / 2, r.w, r.h, 1, fill)  -- assets/ui 의 btn_* 4상태 × 스타일 색 (없으면 코드 몸체)
     if not skinned then
         draw_body(r, fill, active and colors.accent or colors.panel_border, active and 0.6 or self._anim.press, enabled or active)
     end

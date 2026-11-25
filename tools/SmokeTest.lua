@@ -159,10 +159,19 @@ end
 
 -- main.lua 최상단에서 호출. 플래그가 없으면 아무것도 하지 않는다.
 function SmokeTest.install_if_requested(raw_args)
+    if has_flag(raw_args, "--demo") then                                -- --demo: 무료 체험판으로 실행 (data/edition.lua)
+        require("systems.Edition").set_demo(true)
+    end
+    if has_flag(raw_args, "--playtest") then                            -- --playtest: 플레이테스트 기록 켜기 (playtest_log.csv)
+        require("systems.PlaytestLog").set_enabled(true)
+    end
     if require("tools.BalanceSim").install_if_requested(raw_args) then   -- --balance-sim [runs]
         return true
     end
     local tuning = require("tools.DevTune").install_if_requested(raw_args)    -- --tune (손맛 · 효과음 · UI 스킨 패널 — --portal 과 함께 가능)
+    if require("tools.DevCapture").install_if_requested(raw_args) then   -- --capture day|night|forge (트레일러 촬영 장면)
+        return true
+    end
     if require("tools.DevPortal").install_if_requested(raw_args) then    -- --portal [warden|master] (개발용 결투 바로 열기)
         return true
     end
@@ -232,6 +241,9 @@ function SmokeTest.install_if_requested(raw_args)
         require("tools.SmokeTraceScreens").run(log, _context.shots, _context.missing_assets)
         require("tools.SmokeTraceUI").run(log, _context.shots)
         require("tools.SmokeTraceBattle").run(log, _context.shots)
+        require("tools.SmokeEvolution").run(log, _context.shots)        -- 결함 규칙 · 무기 1 ~ 5성 흡수 진화
+        require("tools.SmokeAuctionHistory").run(log, _context.shots)   -- 손님 이력 · 정가 50% · 길드 경매
+        require("tools.SmokePatchB").run(log, _context.shots)           -- 웨이브 제보 · 딜미터 · 정산 넘김 · 돌발 용사 · 해금 · 스승의 기록
         require("tools.SmokeLaneHero").run(log, _context.shots, _context.missing_assets)     -- 공명 회로 · 레인의 주인공
         require("tools.SmokeNightUI").run(log, _context.shots)                               -- 등급 윤곽선 · 배속 · 새벽 막대
         require("tools.SmokeReadability").run(log, _context.shots)                           -- 건너뛰기 글자 · 일수 표기 · 툴팁 · 튜토리얼
@@ -244,6 +256,10 @@ function SmokeTest.install_if_requested(raw_args)
         require("tools.SmokeLocaleAudit").run(log, _context.shots)                           -- 영문 로케일 전수 감사 · 영문 화면
         require("tools.SmokePolishTools").run(log, _context.shots, _context.missing_assets)   -- 9-슬라이스 스킨 · 효과음 지터 · 교체 소리
         require("tools.SmokePolishPanel").run(log, _context.shots)                           -- --tune 패널 · 메모리 세이브 · 오버라이드
+        require("tools.SmokeDemo").run(log, _context.shots)                                  -- 무료 체험판(데모 계약 · 본편 잠금 · 완료 화면)
+        require("tools.SmokeNightFeedback").run(log, _context.shots)                          -- 연쇄 카운터 · 새벽 정산 숫자 · 시너지 배율
+        require("tools.SmokeSfxDrafts").run(log, _context.shots, _context.missing_assets)      -- 효과음 시안 A/B · 적용 · 기본으로
+        require("tools.SmokeCapture").run(log)                                                 -- 트레일러 촬영 장면 (--capture)
         require("tools.SmokeTransitions").run(log)
         require("tools.SmokeAnimation").run(log, _context.shots)
         require("tools.SmokeCursor").run(log, _context.shots)

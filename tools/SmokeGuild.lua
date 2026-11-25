@@ -40,10 +40,10 @@ local function check_adventurers()
         check((seen[id] or 0) > 50, id .. " visits regularly")
         check(I18n.t("adventurers." .. id .. ".name") ~= "adventurers." .. id .. ".name", id .. " has a name")
     end
-    local function sample(id, count, test)
+    local function sample(id, count, test)                 -- 같은 사기 확률(전과)에서 모험가 성향만 견준다
         local hits = 0
         for _ = 1, count do
-            local item = ItemFactory.customer_item(rng, 10, nil, nil, id)
+            local item = ItemFactory.customer_item(rng, 10, nil, nil, id, 0.6)
             check(item.adventurer == id and item.ask_mult == ADVENTURERS.list[id].haggle, "items remember their adventurer")
             hits = hits + (test(item) and 1 or 0)
         end
@@ -52,8 +52,12 @@ local function check_adventurers()
     local function cursed(item) return item.flaw == "curse" end
     check(sample("kain", 300, cursed) > sample("bern", 300, cursed) * 2, "Kain carries far more cursed relics than Bern")
     check(sample("rina", 100, function(item) return item.contamination >= 60 end) == 100, "Rina's relics are filthy (60%+)")
-    local function inflated(item) return item:claimed_grade_info().rank > item:grade_info().rank end
-    check(sample("cedric", 300, inflated) > sample("thorin", 300, inflated) * 2, "Cedric inflates grades far more than Thorin")
+    local function forged(item) return item.flaw == "forged" and item:claimed_grade_info().rank >= item:grade_info().rank end
+    check(sample("cedric", 300, forged) > sample("thorin", 300, forged) * 1.3, "Cedric fakes more than Thorin")
+    local seeded = new_workshop()                           -- 전과는 런 시작 이력이 정한다 (data/customer_history.lua 의 seed)
+    local history = seeded.history
+    check(history:priors("cedric") > history:priors("thorin") and history:priors("bern") == 0, "Cedric starts with priors, Bern clean")
+    seeded:destroy()
     local function fire(item) return item.proto.archetype == "fire" end
     local thorin_fire, ellen_fire = sample("thorin", 600, fire), sample("ellen", 600, fire)
     check(thorin_fire > ellen_fire * 2, string.format("Thorin prefers fire relics (%d vs %d)", thorin_fire, ellen_fire))

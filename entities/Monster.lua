@@ -90,7 +90,9 @@ function Monster:take_damage(amount)
     return self.hp <= 0
 end
 
-function Monster:apply_burn(dps, duration)
+-- source: 화상을 건 유물 (딜미터 출처만 — 규칙에는 쓰지 않는다)
+function Monster:apply_burn(dps, duration, source)
+    self.burn_source = source or self.burn_source
     self.burn_stacks = math.min(COMBAT.area.max_burn_stacks, self.burn_stacks + 1)
     self.burn_dps = math.max(self.burn_dps, dps)
     self.burn_time = math.max(self.burn_time, duration)

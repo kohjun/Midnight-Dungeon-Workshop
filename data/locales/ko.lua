@@ -21,5 +21,9 @@ return {
         require("data.locales.ko.progression"),
         require("data.locales.ko.endless"),
         require("data.locales.ko.tune"),
+        require("data.locales.ko.edition"),
+        require("data.locales.ko.market"),
+        require("data.locales.ko.intel"),
+        require("data.locales.ko.lore"),
     },
 }

@@ -48,6 +48,10 @@ return {
             "When you finish a request, collect your reward right here.",
             "Miss a deadline and there's a fine. Pick one you can handle.",
         },
+        tab_auction = {
+            "One auction a day. Forty seconds.",
+            "Good lots vanish fast. Hurry, {address}.",
+        },
         tab_shop = {
             "Supplies always cost the same. The guild's ledger is honest.",
             "Grab UV batteries and purifying water before you run dry.",

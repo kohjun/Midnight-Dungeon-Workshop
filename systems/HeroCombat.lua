@@ -90,7 +90,7 @@ function HeroCombat:_strike(monster, stats, mult, counter)
         monster = monster, damage = damage, crit = crit, counter = counter == true, item = weapon, x = monster.x, y = monster.y,
         hero_x = self.ai.x,
     })
-    self._combat:damage_monster(monster, damage, weapon, false, stats.damage_type, false, crit)
+    self._combat:damage_monster(monster, damage, weapon, false, stats.damage_type, false, crit, "hero")
     self:_wear(weapon, "weapon", WEAR.per_shot * HERO.wear.per_strike)
 end
 

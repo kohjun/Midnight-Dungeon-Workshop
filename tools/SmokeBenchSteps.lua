@@ -81,9 +81,14 @@ function SmokeBenchSteps.install(S, step, push_move, press_at)
                 press_at(r.x + r.w / 2, r.y + r.h / 2)
                 waited = 0
                 return false
-            elseif menu ~= nil and menu.kind == "awaken" then     -- 강화 돌파 각성: 첫 카드
+            elseif menu ~= nil and (menu.kind == "awaken" or menu.kind == "evolution") then   -- 각성 3택1 · 3성 분기: 첫 카드
                 love.event.push("keypressed", "1", "1", false)
                 love.event.push("keyreleased", "1", "1")
+                waited = 0
+                return false
+            elseif menu ~= nil and menu.kind == "buyer" then      -- 돌발 용사 매입 제안: 거절 (Esc)
+                love.event.push("keypressed", "escape", "escape", false)
+                love.event.push("keyreleased", "escape", "escape")
                 waited = 0
                 return false
             end

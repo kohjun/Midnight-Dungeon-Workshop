@@ -22,6 +22,7 @@ local HoverTooltip = Class:extend()
 local C = UI.color
 local HeroText = require("ui.HeroText")
 local PortalNotice = require("ui.PortalNotice")
+local WaveIntelView = require("ui.WaveIntelView")
 local LaneHero = require("ui.LaneHero")
 
 local HUD, B, DAY, NIGHT = LAYOUT.hud, LAYOUT.buttons, LAYOUT.day, LAYOUT.night
@@ -52,6 +53,7 @@ local REGIONS = {
     { id = "hero", rect = DAY.hero_title, phase = "day" }, { id = "hero", rect = DAY.hero_stats, phase = "day" },
     { id = "hero", rect = HERO_NIGHT, phase = "night" },
     { id = "portal", rect = PortalNotice.RECT, phase = "day", when = PortalNotice.active },
+    { id = "intel", rect = WaveIntelView.RECT, phase = "day", when = WaveIntelView.active },     -- 낮 웨이브 제보
     { id = "storage", rect = DAY.rack_title, phase = "day" },
     { id = "grid", rect = header(DAY.grid_section), phase = "day" },
     { id = "grid", rect = { x = NIGHT.grid_panel.x + 80, y = NIGHT.grid_panel.y - 16, w = NIGHT.grid_panel.w - 160, h = 30 }, phase = "night" },
@@ -61,12 +63,13 @@ local function percent(v)
     return math.floor(v * 100 + 0.5)
 end
 
--- [손님 호출]: 다음 비용 · 호출마다 오르는 폭 · 상한 · 아침 초기화 (data/balance.lua 의 workshop.summon)
+-- [손님 호출]: 다음 비용 · 하루 상한 · 무료 몫 · 유료 시작가와 오르는 폭 · 오늘 수 (data/balance.lua 의 workshop.summon)
 local function summon_content(w)
     local S = BALANCE.workshop.summon
-    return I18n.t("hover.summon.title", { cost = w.appraisal:summon_cost() }), { { I18n.t("hover.summon.body") },
-        { I18n.t("hover.summon.rule", { step = S.step_cost, max = S.max_cost, base = w.appraisal:summon_cost(0) }), C.gold },
-        { I18n.t("hover.summon.today", { count = w.summons_today }), nil, "hint" } }
+    return I18n.t("hover.summon.title", { cost = w.appraisal:summon_cost() }),
+        { { I18n.t("hover.summon.body", { cap = S.daily_cap, free = S.free_visits }) },
+        { I18n.t("hover.summon.rule", { step = S.step_cost, base = w.appraisal:summon_cost(S.free_visits) }), C.gold },
+        { I18n.t("hover.summon.today", { count = w.summons_today, cap = S.daily_cap }), nil, "hint" } }
 end
 
 -- UV 배터리 · 정화수 보충 경로: 기본은 [길드] 상점뿐 · 공방 개조(보급 창고 · 전리품 수습)가 연 아침 보충 · 처치 드랍 (실제 값)
@@ -188,6 +191,7 @@ CONTENT.summon = summon_content
 CONTENT.portal = function(w)
     return PortalNotice.tooltip(w)
 end
+CONTENT.intel = WaveIntelView.tooltip       -- 오늘 밤 예상 구성 · 특성 · 권장 (ui/WaveIntelView)
 
 -- 주인공 전용 툴팁: 스탯 · 장착 4부위(+N · 내구도) · 스킬 Q / E / R (ui/HeroText)
 CONTENT.hero = function(w)

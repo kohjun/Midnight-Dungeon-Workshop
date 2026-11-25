@@ -180,7 +180,9 @@ local function check_tab(K, shots)
     end
     I18n.set_language("ko")
     modal:keypressed("tab")
-    check(modal.tab == "relics", "Tab switches back to relics")
+    check(modal.tab == "lore", "Tab moves on to the master's records")
+    modal:keypressed("tab")
+    check(modal.tab == "relics", "Tab cycles back to relics")
     fresh()
 end
 

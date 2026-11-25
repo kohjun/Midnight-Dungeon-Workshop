@@ -67,6 +67,9 @@ function FeedbackEconomy.subscribe(feedback)
             effect = CalendarText.season_effect(p.workshop.rules, p.day) }), "warn")
     end)
     on("appraisal:summoned", function(p)
+        if p.cost <= 0 then                  -- 무료 손님: 호출비 숫자를 띄우지 않는다
+            return
+        end
         local slot = LAYOUT.day.bench_slot
         fx:float_text(slot.x + slot.w / 2, slot.y + 20, I18n.t("fx.summon_cost", { cost = p.cost }), C.gold, { size = SIZE.body })
     end)

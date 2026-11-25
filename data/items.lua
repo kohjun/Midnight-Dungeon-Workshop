@@ -35,8 +35,14 @@ return {
         arcane = { color = { 0.58, 0.68, 1.00 } },
     },
 
+    -- 3대 결함 (손님이 숨겨 오는 것 — 전과 비례 확률, data/customer_history.lua):
+    --   crack  = 균열: 가치 -40% · 자신 마모 x wear_mult · 진열장 상하좌우 이웃의 마모도 x neighbor_wear (systems/Wear) ·
+    --            무기 진화 재료로는 충전량 x absorb_ratio (data/weapon_evolution.lua)
+    --   curse  = 저주: 자신 공격 x1.5 · 인접 공격 x0.75 (그대로)
+    --   forged = 위조: 진짜 등급이 주장보다 한 단계 낮은 가짜 — 가치 x value_mult · 화력 x attack_mult · 무기 진화 흡수 불가
     flaws = {
-        crack = { value_mult = 0.6, wear_mult = 1.6 },       -- 균열: 가치 -40% · 내구도가 1.6배 빨리 닳는다 (data/durability.lua)
+        crack = { value_mult = 0.6, wear_mult = 1.6, neighbor_wear = 1.35, absorb_ratio = 0.45 },
+        forged = { value_mult = 0.4, attack_mult = 0.35, no_absorb = true },       -- 균열: 가치 -40% · 내구도가 1.6배 빨리 닳는다 (data/durability.lua)
         curse = {
             value_mult = 0.5,
             self_attack_mult = 1.5,   -- 저주 = 인접 디버프 + 고화력

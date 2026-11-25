@@ -14,6 +14,8 @@ local Input = require("core.Input")
 local Viewport = require("core.Viewport")
 local I18n = require("systems.I18n")
 local MetaProgression = require("systems.MetaProgression")
+local Edition = require("systems.Edition")
+local LoreBadge = require("ui.LoreBadge")
 local Button = require("ui.Button")
 local MetaUpgradeView = require("ui.MetaUpgradeView")
 local Draw = require("ui.Draw")
@@ -66,13 +68,23 @@ function GameOverState:enter(result)
     self._modal = nil
     local x, y = Viewport.mouse_position()
     self._pointer = { x = x, y = y }
-    local pair = self._result.endless_snapshot ~= nil      -- 계약 승리: [영구 능력치 강화] 옆에 [심연 무한 모드 이어하기]
+    -- 계약 승리: [영구 능력치 강화] 옆에 [심연 무한 모드 이어하기] — 체험판 완료면 그 자리가 [본편 상점](주소가 있을 때)
+    self._demo_done = Edition.is_demo() and self._result.reason == "victory"
+    local store = self._demo_done and Edition.store_url() or nil
+    local pair = (self._result.endless_snapshot ~= nil and Edition.endless()) or store ~= nil
     self._meta_button = Button(pair and LAYOUT.gameover.meta_pair or LAYOUT.gameover.meta_button, function()
         return I18n.t("title.meta_button", { rp = MetaProgression.rp() })
     end, { style = "accent", on_click = function() self._modal = MetaUpgradeView.open() end })
-    self._endless_button = pair and Button(LAYOUT.gameover.endless_button, function() return I18n.t("endless.button") end, {
-        style = "danger", icon = "moon", key_hint = "E", on_click = function() self:_start_endless() end,
-    }) or nil
+    self._endless_button = nil
+    if store ~= nil then
+        self._endless_button = Button(LAYOUT.gameover.endless_button, function() return I18n.t("edition.store") end, {
+            style = "accent", on_click = function() love.system.openURL(store) end,
+        })
+    elseif pair then
+        self._endless_button = Button(LAYOUT.gameover.endless_button, function() return I18n.t("endless.button") end, {
+            style = "danger", icon = "moon", key_hint = "E", on_click = function() self:_start_endless() end,
+        })
+    end
     self._time = 0
     if self._result.medal_new then
         Audio.play("forge_success")         -- 진엔딩 훈장: 맑은 울림
@@ -178,6 +190,18 @@ function GameOverState:draw()
     if result.medal_new then
         self:_draw_medal(UNLOCK_Y + #unlocked * 30, alpha)
     end
+    if not self._demo_done then             -- 새로 열린 '스승의 기록' (도감 탭에 배지)
+        LoreBadge.line(result.lore_new, UNLOCK_Y + (#unlocked + (result.medal_new and 1 or 0)) * 30, alpha, self._time)
+    end
+    if self._demo_done then             -- 체험판 완료: 키워드 한 줄 (본편에서 열리는 것)
+        local names = {}
+        for _, id in ipairs(Edition.full_features()) do
+            names[#names + 1] = I18n.t("edition.features." .. id)
+        end
+        Draw.centered_text(I18n.t("edition.complete"), UNLOCK_Y, SIZE.large, C.gold, alpha)
+        Draw.centered_text(I18n.t("edition.full_line", { list = table.concat(names, " · ") }), UNLOCK_Y + 32, SIZE.body, C.text,
+            alpha)
+    end
     self:_draw_footer(result, alpha)
 end
 
@@ -199,7 +223,7 @@ function GameOverState:_draw_footer(result, alpha)
     if self._endless_button ~= nil then
         self._endless_button:draw()
     end
-    Draw.centered_text(I18n.t(self._endless_button ~= nil and "gameover.hint_endless" or "gameover.hint"), HINT_Y, SIZE.small,
+    Draw.centered_text(I18n.t(self._endless_button ~= nil and not self._demo_done and "gameover.hint_endless" or "gameover.hint"), HINT_Y, SIZE.small,
         C.text_dim, alpha)
     if self._modal ~= nil then
         self._modal:draw()
@@ -229,7 +253,7 @@ end
 function GameOverState:keypressed(key)
     if self._modal ~= nil then
         self._modal:keypressed(key)
-    elseif key == "e" and self._endless_button ~= nil then
+    elseif key == "e" and self._endless_button ~= nil and not self._demo_done then
         self._endless_button:press()
     elseif Input.is_action(key, "retry") and self._result.seed ~= nil then
         StateManager.switch("RunState", { seed = self._result.seed, difficulty = self._result.difficulty, name = self._result.name,

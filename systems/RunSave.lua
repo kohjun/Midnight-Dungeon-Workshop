@@ -6,19 +6,20 @@
 --   밤 도중에 저장하면 밤이 시작되기 직전(영업 마감 직전)의 스냅숏(phase:night_starting 에서 잡은 것)을 쓴다 → 그 밤을 다시 치른다.
 --   restore(workshop, data): RNG 상태를 먼저 되돌린 뒤(RunState) 새로 만든 공방에 값을 되붓고 유물을 제자리에 놓는다
 --     (Inventory:place 로 놓아 유물 효과 구독도 다시 걸린다).
---   옛 저장(OLDEST ~ VERSION - 1)은 migrate 가 지금 형식으로 고쳐 읽는다 — 2 → 3: 유물 내구도 정수 칸(최대 1~3) → 0~100%,
---   3 → 4: '스승의 흔적' 캠페인(master_trace 하위 시스템 — 수기 · 인장 Pity · 점화 · 최종 보스 결과, 유물의 silver_seal)이 생겼다
---   (그 전 저장에는 캠페인 런이 없으므로 고칠 것이 없다). 없는 하위 시스템(일반 계약의 master_trace)은 건너뛴다.
+--   옛 저장(OLDEST ~ VERSION - 1)은 migrate 가 지금 형식으로 고쳐 읽는다 (아래 VERSION 주석). 없는 하위 시스템은 건너뛴다.
 -- 스모크 테스트는 use_memory_only() 로 디스크를 건드리지 않는다.
 
 local RNG = require("core.RNG")
 local Item = require("entities.Item")
+local ItemValuation = require("systems.ItemValuation")
 local DURABILITY = require("data.durability")
 
 local RunSave = {}
 
 local FILE = "save_run.lua"
-local VERSION = 10         -- 10: 심연 무한 모드(하위 시스템 endless — 있으면 무한 모드 공방으로 되살린다, 그 전 저장은 계약 런) /
+local VERSION = 12         -- 12: 돌발 용사 고가 매입(buyer — 그날 계획 · 거래 수 · 제안, 예전 저장은 없음) / 11: 무기 성급 · 진화 게이지 ·
+                          --     3성 분기(예전 무기 = 1성 · 게이지 0) · 진화 촉매(evolution) · 손님 거래 이력(history) · 길드 경매(auction) /
+                          -- 10: 심연 무한 모드(하위 시스템 endless — 있으면 무한 모드 공방으로 되살린다, 그 전 저장은 계약 런) /
                           -- 9: 1 · 2 · 3일차 점진적 해금(unlock 하위 시스템 — 그 전 저장은 모두 열림) · 각성 특성(유물의 awakenings ·
                           --    awaken_marks · awaken_offer — 평범한 값이라 고칠 것 없음) · 의뢰 갱신일 2 · 4 · 7 · 10 …일(GuildQuests 의 after_restore) /
                           -- 8: 의뢰 갱신일 2 · 5 · 8 …일 · 기한 초과 위약금 · 암시장 제거 / 7: 길드 의뢰 3일 주기(picked_cycle · posted_day) · 위약금 없는 만료 · 유료 손님 호출 / 6: 길드 통합 — 의뢰 3택1(후보 offers · 보상 대기 done) · 공방 개조 분기 트리(_ranks) /
@@ -31,7 +32,7 @@ local AREAS = { "storage", "grid", "bench", "furnace", "hero" }
 local FIELDS = { "day", "gold", "tempering_stones", "max_hp", "hp", "phase", "summons_today", "scrolls",
     "stats", "unlocked_relics", "_pending_income" }
 local SUBSYSTEMS = { "supplies", "upgrades", "tribute", "shop", "quests", "achievements", "appraisal", "forge",
-    "drops", "master_trace", "unlock", "endless" }
+    "drops", "master_trace", "unlock", "endless", "evolution", "history", "auction", "buyer" }
 local ITEM_SKIP = { proto = true }
 
 local _persist = true
@@ -174,7 +175,7 @@ function RunSave.rehome(workshop, item)
         workshop.inventory:place(item, "bench", 1)
         return "bench"
     end
-    workshop.gold = workshop.gold + item:sale_value()
+    workshop.gold = workshop.gold + ItemValuation.sale_value(item)
     return "refunded"
 end
 

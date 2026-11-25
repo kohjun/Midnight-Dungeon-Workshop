@@ -18,6 +18,10 @@ return {
             { path = "hero.lane.speed", label = "lane_speed", min = 100, max = 400, step = 5 },
             { path = "hero.lane.engage", label = "lane_engage", min = 40, max = 240, step = 5 },
             { path = "hero.lane.stagger", label = "lane_stagger", min = 0, max = 1.2, step = 0.05 },
+            { path = "ui.chain.window", label = "chain_window", min = 0.5, max = 3, step = 0.1 },
+            { path = "ui.chain.show", label = "chain_show", min = 2, max = 10, step = 1 },
+            { path = "ui.chain.burst", label = "chain_burst", min = 4, max = 20, step = 1 },
+            { path = "ui.chain.style", label = "chain_style", min = 1, max = 2, step = 1 },
         } },
         { id = "portal", demo = "portal", items = {
             { path = "portal_combat.hero.speed", label = "portal_speed", min = 120, max = 420, step = 5 },

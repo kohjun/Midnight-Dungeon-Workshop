@@ -148,6 +148,7 @@ local function check_seals()
     w = campaign()
     trace = w.master_trace
     local DayCycle = require("systems.DayCycle")
+    w.inventory:place(require("systems.ItemFactory").make_ready("flame_sword", "common", 0), "bench", 1)   -- 아침 무료 손님도 못 오게
     for day = 2, 1 + TRACE.clues.pity_days do
         DayCycle.start_next_day(w)
         check(w.day == day and trace.dry_days == day - 1, "a seal-less day adds pity (day " .. day .. ")")

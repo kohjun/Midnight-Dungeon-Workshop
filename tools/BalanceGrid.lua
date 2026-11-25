@@ -2,6 +2,8 @@
 -- 밸런스 AI(tools/BalanceAI)의 진열장 판단 도우미: 빈 칸, 진열 가치, 가장 약한 진열품, 무기 비율,
 -- 저주 대가(밤마다 방벽을 깎는 유물) 예산 — 방벽이 넉넉할 때만, 진열장 합계 TOLL_BUDGET 안에서만 진열한다.
 
+local ItemValuation = require("systems.ItemValuation")
+
 local BalanceGrid = {}
 
 local WEAPON_SHARE = 0.6        -- 열린 진열 칸 중 무기 비율 목표
@@ -31,7 +33,7 @@ function BalanceGrid.power(item)
     if item:is_worn_out() then
         return 0
     end
-    local value = item:is_weapon() and item:attack() * item:fire_rate() * 4 or item:sale_value()
+    local value = item:is_weapon() and item:attack() * item:fire_rate() * 4 or ItemValuation.sale_value(item)
     return BalanceGrid.toll(item) > 0 and value * TOLL_POWER or value
 end
 

@@ -21,5 +21,9 @@ return {
         require("data.locales.en.progression"),
         require("data.locales.en.endless"),
         require("data.locales.en.tune"),
+        require("data.locales.en.edition"),
+        require("data.locales.en.market"),
+        require("data.locales.en.intel"),
+        require("data.locales.en.lore"),
     },
 }

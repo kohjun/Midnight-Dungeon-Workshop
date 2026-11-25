@@ -12,6 +12,7 @@ local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
 local Grid = require("systems.Grid")
 local PORTAL = require("data.portal_combat")
+local EVOLUTION = require("data.weapon_evolution")
 
 local PortalResonance = Class:extend()
 
@@ -60,7 +61,9 @@ function PortalResonance.volley(workshop, hero_attack)
         local item = workshop.inventory:get("grid", index)
         if item ~= nil and item:is_weapon() and not item:is_worn_out() then
             local lit = trace ~= nil and trace:is_lit(index)
-            list[#list + 1] = { item = item, lit = lit, index = index, damage = item:attack() * SPEC.share * (lit and SPEC.lit_mult or 1) }
+            local star = EVOLUTION.resonance[item:star_level()] or 1          -- 4 · 5성 무기의 영체는 더 세다
+            list[#list + 1] = { item = item, lit = lit, index = index,
+                damage = item:attack() * SPEC.share * (lit and SPEC.lit_mult or 1) * star }
         end
     end
     table.sort(list, function(a, b) return a.damage > b.damage or (a.damage == b.damage and a.index < b.index) end)

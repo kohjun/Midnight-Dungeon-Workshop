@@ -7,23 +7,24 @@ return {
         storage_slots = 3,          -- 임시 거치대 칸 수 (Inventory "storage" — 방어구 교체 · 강화 대기 · 진열장 만석 때)
         -- 시작 지급 유물: 튜토리얼이 아닌 런은 진열장 cell 칸에 이 유물을 두고 시작한다 (무기 없이 밤을 맞는 소프트락 방지)
         starter_items = { { id = "flame_sword", grade = "common", cell = 12 } },
-        -- [손님 호출]: 무료 손님은 없다 — 첫 손님부터 골드를 낸다. 같은 날 부를 때마다 step_cost 씩 비싸지다가 max_cost 에서
-        -- 멈추고, 다음 날 아침 1회차(base_cost)로 돌아간다. 할인(영구 스탯 · [공방 개조] 흥정)은 그 뒤에 빼고 min_cost 아래로는 안 내려간다
+        -- 하루 정규 손님 daily_cap 명: 첫 free_visits 명은 아침에 무료로 찾아오고(작업대가 비어 있으면 저절로, 아니면 [손님 호출] 0 G),
+        -- 그 뒤는 [손님 호출] 유료 — n 번째 유료 호출 = base_cost + step_cost × (n − 1). 할인(영구 스탯 · [공방 개조] 흥정)은 그 뒤에 빼고
+        -- min_cost 아래로는 안 내려간다. daily_cap 을 다 부르면 [손님 호출]은 "5/5 마감" — 다음 날 아침 초기화.
+        -- 돌발 이벤트 손님(Appraisal:present_special — is_special_visit)은 이 상한을 쓰지 않는다
         summon = {
-            base_cost = 25,
-            step_cost = 15,
-            max_cost = 85,
-            min_cost = 5,
+            daily_cap = 5,
+            free_visits = 1,
+            base_cost = 100,
+            step_cost = 40,
+            min_cost = 50,
         },
     },
 
+    -- 손님 유물: 결함 · 위조 여부는 그 모험가의 최근 거래 이력(전과 수)이 정한다 (data/customer_history.lua · systems/CustomerHistory)
     customer = {
-        ask_ratio = 0.8,            -- 손님 제시가 = 원형 가치 × 주장 등급 배율 × 0.8
-        flaw_discount = 0.5,        -- 결함을 찾아내면 제시가 × 0.5
-        forgery_discount = 0.9,     -- 등급 위조를 들키면 진짜 등급 값에서 다시 × 0.9 (손님이 체면을 지키려 더 깎아 준다)
-        honest_chance = 0.6,        -- 등급을 정직하게 말할 확률
-        overclaim_chance = 0.5,     -- 거짓말일 때 부풀려 말할 확률 (나머지는 낮춰 말함)
-        flaw_chance = 0.4,
+        ask_ratio = 0.6,            -- 손님 제시가 = 성급 기본가(원형 가치 × 주장 등급 × 성급) × 이 비율 × 흥정
+        forgery_discount = 0.9,     -- 위조를 들키면 진짜 등급 값에서 다시 × 0.9 (UV 결함 할인과 겹친다)
+        honest_chance = 0.6,        -- 기준 정직도 — 난이도 · 계절의 honest_chance 가 이보다 낮으면 사기 확률이 그만큼 오른다
         contamination = { min = 25, max = 95 },   -- 오염도(%)
         grime_spots = { min = 6, max = 11 },
     },
@@ -87,5 +88,13 @@ return {
         income_full = 12,
         income_tail_share = 0.4,
         kill_gold_mult = 0.45,      -- 밤 처치 골드 = 몬스터 gold(data/combat) × 이 배율 × 과부하 골드 배율 (감정·매매가 주 수입)
+        -- 기준 가치(정가, systems/ItemValuation) = 성급 기본가 + 지금 강화 단계까지 기대 강화 비용 누적합
+        --   기대 강화 비용(+N) = (골드 + 연마석 × stone_gold) / 기본 성공률 (data/forge.lua 의 levels — 난이도 · 개조 보정 없이)
+        -- 일반 판매(작업대 [판매] · 처분) = 기준 가치 × sale_ratio. 길드 경매는 data/auction.lua 의 시세 비율
+        stone_gold = 60,
+        sale_ratio = 0.5,
+        -- 아이템 단가 스케일: 원형 가치(data/items.lua · armors.lua 의 value) × 이 배율이 모든 값의 바탕 — 손님 제시가 · 기준 가치 ·
+        -- 일일 수익 · 길드 상점 유물 값 (하루 손님 5명 · 유료 호출 100 G 부터에 맞춘 경제 규모)
+        value_scale = 2,
     },
 }

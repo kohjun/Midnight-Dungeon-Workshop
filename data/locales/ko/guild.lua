@@ -21,7 +21,7 @@ return {
     -- 그레이븐 던전 관리 길드 창 (ui/GuildModalView · GuildQuestTab · GuildShopTab · UpgradeTreeView)
     guild_ui = {
         title = "그레이븐 던전 관리 길드",
-        tabs = { quests = "길드 의뢰", shop = "길드 상점" },
+        tabs = { quests = "길드 의뢰", shop = "길드 상점", auction = "경매장" },
         header = "보유 {gold} G · 연마석 {stones}개 · {date}",
         upkeep = "다음 결계 유지비 {date} · {amount} G (D-{days})",
         upkeep_today = "오늘 밤 결계 유지비 {amount} G",

@@ -151,7 +151,7 @@ local function check_shop_and_clerk(shots, missing_assets)
     local w = Workshop({ difficulty = "broker" })
     w.supplies.uv = 40
     local view = GuildModalView.open(w, "quests")
-    check(#GuildModalView.TABS == 2 and GuildModalView.open(w, "upgrades").tab == "quests", "the guild window has two tabs only")
+    check(#GuildModalView.TABS == 3 and GuildModalView.TABS[3] == "auction" and GuildModalView.open(w, "upgrades").tab == "quests", "the guild window has three tabs: requests, shop, auction")
     click(view, GuildModalView.tab_rect(2))
     check(view.tab == "shop" and view.clerk.line_kind == "tab_shop", "switching tabs: Elina introduces the shop")
     local slot = GuildShopTab.slot_rect(2)
@@ -278,7 +278,7 @@ function SmokeGuildOverhaul.run(log, shots, missing_assets)
     check_tree(shots)
     check_rule_edges()
     check_board(shots)
-    log("guild overhaul ok (morning auto-open rules + ESC, 3-pick cards close the rest, collect on the strip, two tabs, Elina "
+    log("guild overhaul ok (morning auto-open rules + ESC, 3-pick cards close the rest, collect on the strip, three tabs, Elina "
         .. "click-only (card/shelf pick, accept, buy, sorry), blueprint window: ??? nodes reveal after their parent, legacy ids, "
         .. "pin board (empty note, held only, collect, guild redirect), refresh-morning pick lock, "
         .. "meta-expanded grid node, rewards settled before the dawn upkeep)")

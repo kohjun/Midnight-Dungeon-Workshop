@@ -3,6 +3,7 @@
 -- 렌즈는 UV 모드에서 왼쪽 버튼을 누르고 있는 동안에만 켜진다 — 켜짐 판정과 배터리 소모는 Appraisal:scan 이 맡고,
 -- 여기 scan() 은 렌즈가 켜져 있는 프레임에만 호출된다.
 -- 4x4 샘플 지점의 커버리지가 기준 이상이면 정밀 스캔 완료 (숨은 결함도 이때 반드시 드러난다).
+-- 3대 결함(균열 · 저주 · 위조)은 모두 표식(flaw_mark)으로 드러난다 — 위조는 표식을 찾거나 유물 중심을 비추면 진짜 등급이 드러난다.
 -- 스승의 은빛 인장(item.silver_seal — '스승의 흔적' 캠페인, systems/MasterTrace)은 결함처럼 렌즈가 표식 근처를 지나거나
 -- 렌즈로 정밀 스캔을 끝내면 드러난다 (appraisal:seal_revealed). UV 로만 보인다 — 즉시 감정 주문서로는 드러나지 않는다.
 
@@ -44,12 +45,16 @@ function Scanner.reveal_grade(item, cx, cy)
     end
 end
 
+-- 위조품의 표식(가짜 길드 인장)을 찾으면 진짜 등급도 함께 드러난다 (위조 적발)
 function Scanner.reveal_flaw(item, cx, cy, size)
     if item.flaw ~= nil and not item.revealed.flaw then
         item.revealed.flaw = true
         EventBus.emit("appraisal:flaw_revealed", {
             item = item, x = cx + item.flaw_mark.x * size, y = cy + item.flaw_mark.y * size,
         })
+        if item.flaw == "forged" then
+            Scanner.reveal_grade(item, cx, cy)
+        end
     end
 end
 

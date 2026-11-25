@@ -2,10 +2,12 @@
 -- 공용 9-슬라이스 스킨 레이어 (슬롯 규격 data/ui_skin.lua, 렌더러 ui/NineSlice). assets/ui/ 에 슬롯 PNG 가 있으면 그 이미지로 그리고
 -- true 를 돌려준다 — 없거나 꺼져 있으면 false 를 돌려주고, 부른 쪽이 원래 코드 그림을 그대로 그린다(--missing-assets · 빈 assets/ui = 지금 화면).
 --   UiSkin.draw(slot, x, y, w, h, opts)      : 9-슬라이스 한 장 (opts.color · opts.alpha — 색을 곱한다)
---   UiSkin.button(state, x, y, w, h, alpha)  : 4상태 버튼 (normal · hover · pressed · disabled — 없는 상태는 btn_normal)
+--   UiSkin.button(state, x, y, w, h, alpha, tint) : 4상태 버튼 (normal · hover · pressed · disabled — 없는 상태는 btn_normal),
+--                                            tint = 버튼 스타일 색 (밝은 무채색 그림에 곱한다)
 --   UiSkin.bar(x, y, w, h, ratio, color)     : 진행 바 (bar_frame 필수 · bar_fill 은 있으면 색을 곱해 비율만큼)
 --   UiSkin.divider(x, y, w, color, alpha)    : 가로 구분선 (높이는 원본 그대로, 가운데 정렬)
 --   UiSkin.has(slot) · status() · reload() · set_enabled(on) · enabled() — --tune 의 UI 탭 (인식 상태 · 다시 읽기 · 이미지/코드 토글)
+--   UiSkin.set_dir(dir) · dir() — 다른 폴더를 잠깐 대신 읽는다 (스모크 테스트의 임시 스킨 — nil = data/ui_skin.lua 의 dir)
 -- 처음 쓸 때 한 번 탐지하고, reload() 가 이미지 · 쿼드 캐시를 다시 만든다. 그리기 외 규칙 없음.
 
 local NineSlice = require("ui.NineSlice")
@@ -16,9 +18,10 @@ local UiSkin = {}
 local LG = love.graphics
 local _images = nil           -- slot -> Image | false
 local _enabled = true
+local _dir = nil              -- 시안 미리보기 폴더 (nil = SKIN.dir)
 
 local function path_of(slot)
-    return SKIN.dir .. "/" .. SKIN.slots[slot].file
+    return (_dir or SKIN.dir) .. "/" .. SKIN.slots[slot].file
 end
 
 local function load()
@@ -61,12 +64,12 @@ function UiSkin.draw(slot, x, y, w, h, opts)
     return true
 end
 
-function UiSkin.button(state, x, y, w, h, alpha)
+function UiSkin.button(state, x, y, w, h, alpha, tint)
     local slot = "btn_" .. state
     if UiSkin.has(slot) == nil then
         slot = "btn_normal"
     end
-    return UiSkin.draw(slot, x, y, w, h, { alpha = alpha })
+    return UiSkin.draw(slot, x, y, w, h, { alpha = alpha, color = tint })
 end
 
 function UiSkin.bar(x, y, w, h, ratio, color)
@@ -111,6 +114,15 @@ end
 function UiSkin.reload()
     NineSlice.clear()
     load()
+end
+
+function UiSkin.set_dir(dir)
+    _dir = dir
+    UiSkin.reload()
+end
+
+function UiSkin.dir()
+    return _dir or SKIN.dir
 end
 
 function UiSkin.set_enabled(on)

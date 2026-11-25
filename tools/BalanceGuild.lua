@@ -7,6 +7,7 @@
 --   길드: 여유 골드로 연마석(하루 제한) · UV 배터리 · 정화수가 바닥나기 전에 보급 (낮 영업 중 [길드] 창과 같은 값)
 
 local QuestRules = require("systems.QuestRules")
+local ItemValuation = require("systems.ItemValuation")
 local BalanceGrid = require("tools.BalanceGrid")
 local ITEMS = require("data.items")
 
@@ -33,6 +34,17 @@ local function due_soon(w, within)
     return 0
 end
 BalanceGuild.due_soon = due_soon
+
+-- 다음 결계 유지비를 위해 지금 남겨 둘 몫: 징수일 SAVE_DAYS 일 전부터 남은 날에 비례해 쌓는다 (징수일 = 전액)
+-- (일반 처분이 기준 가치의 50% 라 징수일에 진열품을 팔아 메우면 진열장이 비어 버린다)
+local SAVE_DAYS = 6
+function BalanceGuild.savings(w)
+    local due, amount = w.tribute:next_due(w.day)
+    if due == nil then
+        return 0
+    end
+    return amount * math.max(0, math.min(1, 1 - (due - w.day) / SAVE_DAYS))
+end
 
 local function wants(w, quest)
     if quest.kind == "overclock" then
@@ -89,7 +101,7 @@ local function stage_from_grid(w, quest)
         local item = w.inventory:get("grid", index)
         if item ~= nil and item ~= strongest and QuestRules.matches(quest, item)
             and (not item:is_weapon() or item:is_worn_out() or active > MIN_WEAPONS) then
-            local key = (item:is_weapon() and 1e9 or 0) + item:sale_value()
+            local key = (item:is_weapon() and 1e9 or 0) + ItemValuation.sale_value(item)
             if pick_key == nil or key < pick_key then
                 pick, pick_index, pick_key = item, index, key
             end

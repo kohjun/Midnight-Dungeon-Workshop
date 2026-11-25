@@ -12,6 +12,8 @@ local ConduitView = require("ui.ConduitView")
 local HeroText = require("ui.HeroText")
 local AwakenText = require("ui.AwakenText")
 local TooltipBox = require("ui.TooltipBox")
+local EvolutionText = require("ui.EvolutionText")
+local ItemValuation = require("systems.ItemValuation")
 local BALANCE = require("data.balance")
 local ITEMS = require("data.items")
 local LAYOUT = require("data.layout")
@@ -69,15 +71,17 @@ local function combat_lines(lines, item, stat)
     }), nil, nil, "stats")
 end
 
+-- 손님 유물 = 제시가 / 내 유물 = 기준 가치 · 처분가(일반 판매 50%) + 일일 수익
 local function price_line(lines, item, stat, workshop)
     if not item.owned then
         add(lines, I18n.t("tooltip.asking_price", { price = item:asking_price() }), C.gold, SIZE.body, "stats")
-    elseif item:is_armor() then
-        add(lines, I18n.t("tooltip.sale_only", { price = workshop:sale_price(item) }), C.gold, nil, "stats")
-    else
-        local income = stat and stat.income or item:base_income()
-        local key = stat and "tooltip.sale_income" or "tooltip.sale_income_shelf"
-        add(lines, I18n.t(key, { price = workshop:sale_price(item), income = income }), C.gold, nil, "stats")
+        return
+    end
+    add(lines, I18n.t("tooltip.value_sale", { value = math.floor(ItemValuation.base_value(item) + 0.5),
+        price = workshop:sale_price(item) }), C.gold, nil, "stats")
+    if not item:is_armor() then
+        local key = stat and "tooltip.income" or "tooltip.income_shelf"
+        add(lines, I18n.t(key, { income = stat and stat.income or item:base_income() }), C.gold, nil, "stats")
     end
 end
 
@@ -126,12 +130,18 @@ function Tooltip.lines(item, stat, workshop)
     end
     local flaw, flaw_color = flaw_line(item)
     add(lines, flaw, flaw_color, nil, "stats")
+    for _, line in ipairs(EvolutionText.stat_lines(item, workshop)) do      -- 무기 성급 · 게이지 · 결함의 진화 · 이웃 마모 규칙
+        lines[#lines + 1] = line
+    end
     if item.silver_seal ~= nil and item.revealed.seal then        -- '스승의 흔적' 은빛 인장 (UV 로 찾은 것만)
         add(lines, I18n.t("trace.seal.tag") .. " · " .. I18n.t(item.silver_seal.claimed and "trace.seal.claimed"
             or "trace.seal.tag_value"), SEAL_COLOR, nil, "stats")
     end
     price_line(lines, item, stat, workshop)
     add(lines, I18n.item_description(item), C.text_dim, nil, "effects")
+    for _, line in ipairs(EvolutionText.effect_lines(item)) do               -- 1성 잠김 · 3성 분기 · 4성 스킬
+        lines[#lines + 1] = line
+    end
     if stat ~= nil then
         for _, bonus in ipairs(stat.bonuses) do
             add(lines, I18n.t("tooltip.bonus", { text = bonus }), C.link_boost, nil, "effects")

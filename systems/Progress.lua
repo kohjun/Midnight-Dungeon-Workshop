@@ -1,5 +1,6 @@
 -- systems/Progress.lua
--- 영구 진행도: 클리어한 난이도(해금 판정 — 베테랑 클리어 → 악몽, 악몽 클리어 → 5단계 스승의 흔적), 튜토리얼 완료 여부,
+-- 영구 진행도: 클리어한 난이도(해금 판정 — 1~3단계 중 하나 클리어 → 악몽, 악몽 클리어 → 5단계 스승의 흔적 · 스승의 기록 해금은
+-- systems/MasterLore 가 이 클리어 기록으로 계산하고, 읽은 기록 lore_seen 만 여기 남는다), 튜토리얼 완료 여부,
 -- 계약서에 서명한 이름, 진엔딩 훈장(data/endings.lua 의 medal 엔딩을 본 기록), 포탈 결투 보스별 최고 스타일 등급(portal_style —
 -- 스팀 도전과제 연동 기반, states/PortalBattleState 가 승리 때 기록), 심연 무한 모드 최고 도달 일수(best_endless_day · 그 계약
 -- best_endless_contract — systems/EndlessMode.finish 가 기록). 세이브 디렉토리의 progress.txt 에 저장한다
@@ -8,10 +9,12 @@
 -- 스모크 테스트는 use_memory_only() 로 실제 세이브를 건드리지 않는다.
 
 local Text = require("lib.text")
+local Edition = require("systems.Edition")
 local DIFFICULTIES = require("data.difficulties")
 local ENDINGS = require("data.endings")
 local STORY = require("data.story")
 local PORTAL = require("data.portal_combat")
+local MASTER_LORE = require("data.master_lore")
 
 local Progress = {}
 
@@ -22,7 +25,7 @@ local _persist = true
 
 local function defaults()
     return { cleared = {}, tutorial_done = false, player_name = nil, medals = {}, portal_style = {}, best_endless_day = 0,
-        best_endless_contract = nil }
+        best_endless_contract = nil, lore_seen = {} }
 end
 
 local function load()
@@ -45,7 +48,7 @@ function Progress.import(text)
             _data.tutorial_done = value == "1"
         elseif key == "player_name" and value ~= "" then
             _data.player_name = Text.sanitize_name(value, STORY.contract.name_max_chars)
-        elseif key == "cleared" or key == "medals" then
+        elseif key == "cleared" or key == "medals" or key == "lore_seen" then
             for id in value:gmatch("[%w_]+") do
                 _data[key][id] = true
             end
@@ -64,10 +67,15 @@ end
 
 -- 진행도 → progress.txt 내용 (정해진 순서 — 같은 진행도면 같은 글자)
 function Progress.export()
-    local data, cleared, medals, styles = load(), {}, {}, {}
+    local data, cleared, medals, styles, seen = load(), {}, {}, {}, {}
     for _, id in ipairs(DIFFICULTIES.order) do
         if data.cleared[id] then
             cleared[#cleared + 1] = id
+        end
+    end
+    for _, id in ipairs(MASTER_LORE.order) do
+        if data.lore_seen[id] then
+            seen[#seen + 1] = id
         end
     end
     for _, id in ipairs(ENDINGS.order) do
@@ -82,8 +90,9 @@ function Progress.export()
         end
     end
     return string.format("tutorial_done=%s\ncleared=%s\nplayer_name=%s\nmedals=%s\nportal_style=%s\nbest_endless_day=%d\n"
-        .. "best_endless_contract=%s\n", data.tutorial_done and "1" or "0", table.concat(cleared, ","), data.player_name or "",
-        table.concat(medals, ","), table.concat(styles, ","), data.best_endless_day or 0, data.best_endless_contract or "")
+        .. "best_endless_contract=%s\nlore_seen=%s\n", data.tutorial_done and "1" or "0", table.concat(cleared, ","),
+        data.player_name or "", table.concat(medals, ","), table.concat(styles, ","), data.best_endless_day or 0,
+        data.best_endless_contract or "", table.concat(seen, ","))
 end
 
 local function save()
@@ -108,6 +117,18 @@ function Progress.is_cleared(id)
     return load().cleared[id] == true
 end
 
+-- 스승의 기록(data/master_lore.lua)을 읽었는지 · 읽음 표시 (새 기록 배지 — systems/MasterLore)
+function Progress.lore_seen(id)
+    return load().lore_seen[id] == true
+end
+
+function Progress.mark_lore_seen(id)
+    if MASTER_LORE.entries[id] ~= nil and not load().lore_seen[id] then
+        _data.lore_seen[id] = true
+        save()
+    end
+end
+
 -- 해금 조건 난이도 id 목록 (unlock_after 는 id 하나 또는 목록 — 목록이면 하나만 클리어해도 해금)
 function Progress.unlock_requirements(id)
     local mode = DIFFICULTIES.modes[id]
@@ -120,6 +141,9 @@ function Progress.unlock_requirements(id)
 end
 
 function Progress.is_unlocked(id)
+    if not Edition.allows(id) then          -- 체험판: 데모 계약 밖은 본편 전용 (systems/Edition)
+        return false
+    end
     local requirements = Progress.unlock_requirements(id)
     if #requirements == 0 then
         return true

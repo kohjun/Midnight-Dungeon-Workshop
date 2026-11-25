@@ -7,6 +7,7 @@
 --   sale_price                  → "economy:sale_price" 구독자(상인의 저울·장물아비 의뢰)가 수정
 
 local EventBus = require("core.EventBus")
+local ItemValuation = require("systems.ItemValuation")
 local BALANCE = require("data.balance")
 
 local WorkshopEconomy = {}
@@ -89,11 +90,32 @@ function METHODS:raise_max_hp(amount)
     self.hp = self.hp + amount
 end
 
--- 실제 판매가: 기본가 × 거래 수완, 이후 "economy:sale_price" 구독자(상인의 저울·장물아비 의뢰)가 수정
+-- 실제 판매가: 일반 판매가(기준 가치 × 50% — systems/ItemValuation) × 거래 수완, 이후 "economy:sale_price" 구독자(상인의 저울)가 수정
 function METHODS:sale_price(item)
-    local price = item:sale_value() * (1 + self:meta_value("sale_bonus"))
+    local price = ItemValuation.sale_value(item) * (1 + self:meta_value("sale_bonus"))
     local payload = EventBus.emit("economy:sale_price", { item = item, price = price, workshop = self })
     return math.max(1, math.floor(payload.price + 0.5))
+end
+
+-- 새벽 방벽 무피해 보너스 금액 (그 밤 방벽 피해가 있으면 0)
+function METHODS:dawn_bonus()
+    if (self.night_damage or 0) > 0 then
+        return 0
+    end
+    return BALANCE.dawn.flawless_base + BALANCE.dawn.flawless_per_day * self.day
+end
+
+-- 한 밤에 한 번만 지급 (새벽 정산창 확인 · 화면이 없으면 DayCycle.finish_night). 지급한 금액 반환
+function METHODS:claim_dawn_bonus()
+    if self._dawn_claimed or self.phase ~= "night" then
+        return 0
+    end
+    self._dawn_claimed = true
+    local amount = self:dawn_bonus()
+    if amount > 0 then
+        self:add_gold(amount, "dawn_bonus")
+    end
+    return amount
 end
 
 function WorkshopEconomy.install(class)

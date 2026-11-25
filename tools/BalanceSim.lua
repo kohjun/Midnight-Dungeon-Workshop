@@ -61,6 +61,9 @@ function BalanceSim.run_one(difficulty, seed)
         w.awaken:choose(p.item, require("tools.BalanceForge").pick_awakening(p.choices))
         record.awakened = (record.awakened or 0) + 1
     end, { owner = record })
+    require("core.EventBus").subscribe("evolution:branch_offered", function(p)  -- 무기 3성 분기: AI 가 바로 고른다
+        w.evolution:choose_branch(p.item, require("tools.BalanceEvolve").pick_branch(p.item))
+    end, { owner = record })
     BalanceReport.track(w, record)
     w:begin()
     for _ = 1, w.max_days * 4 do

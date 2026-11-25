@@ -5,7 +5,8 @@
 --   발사      : 무기 한 발마다 per_shot % 더
 --   과부하 ON : 두 마모 모두 Workshop:overclock_wear_mult() 배 (견습 = 1 — 가속 없음). "combat:wear_check" 수정자
 --              (냉각 핀·균열 프리즘)가 가속분(extra = 배율 - 1)을 줄인다 — 틱마다 한 번 발행
---   균열 결함 : x Item:wear_mult()
+--   균열 결함 : x Item:wear_mult(), 그리고 진열장 상하좌우 이웃 칸의 유물도 x neighbor_wear (작동 중인 균열 유물 하나마다 곱한다 —
+--              Wear.neighbor_mult)
 --   봉인 공명 슬롯('스승의 흔적' 캠페인): 그 칸에 놓인 유물은 x MasterTrace:wear_mult(index) (data/master_trace.lua 의 resonance)
 -- 경계: warn_below 아래로 내려가는 순간 "combat:item_wear_warning", 0% 가 되는 순간 "combat:item_worn_out"
 -- (Workshop 이 진열장 스탯을 다시 계산하고 ItemEffects 가 그 유물의 효과 구독을 끊는다 — 공격·증폭·시너지 정지).
@@ -23,6 +24,27 @@ local WEAR = DURABILITY.wear
 function Wear:new(workshop)
     self._workshop = workshop
     self._mult = 1
+    self._field = {}
+end
+
+-- 균열 유물이 이웃에게 주는 마모 배율: 칸 → 배율 (작동 중인 균열 유물 하나마다 곱한다)
+function Wear.crack_field(inventory)
+    local field = {}
+    for index = 1, inventory:size("grid") do
+        local item = inventory:get("grid", index)
+        local flaw = item and item:flaw_info()
+        if flaw ~= nil and flaw.neighbor_wear ~= nil and not item:is_worn_out() then
+            for _, neighbor in ipairs(Grid.neighbors(index)) do
+                field[neighbor] = (field[neighbor] or 1) * flaw.neighbor_wear
+            end
+        end
+    end
+    return field
+end
+
+-- 진열장 index 칸이 이웃 균열 때문에 받는 마모 배율 (툴팁 · 스모크 테스트)
+function Wear.neighbor_mult(inventory, index)
+    return Wear.crack_field(inventory)[index] or 1
 end
 
 function Wear:reset()
@@ -46,7 +68,8 @@ end
 function Wear:_wear(item, index, amount)
     local before, trace = item.durability, self._workshop.master_trace
     local guard = self._workshop.upgrades:stat("wear_mult", 1)          -- 공방 개조: 장비·유물 내구도 보호
-    item.durability = math.max(0, before - amount * item:wear_mult() * guard * (trace and trace:wear_mult(index) or 1))
+    local field = (self._field[index] or 1) * (trace and trace:wear_mult(index) or 1)
+    item.durability = math.max(0, before - amount * item:wear_mult() * guard * field)
     if item.durability >= before then
         return
     end
@@ -68,6 +91,7 @@ function Wear:update(dt, overclock)
     self._mult = overclock and overclock_mult(workshop) or 1
     local amount = WEAR.per_second * dt * self._mult
     local inventory = workshop.inventory
+    self._field = Wear.crack_field(inventory)
     for index = 1, inventory:size("grid") do
         local item = inventory:get("grid", index)
         if wears(item) then

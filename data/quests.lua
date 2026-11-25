@@ -12,7 +12,8 @@
 --           | "overclock"(하룻밤 과부하 targets 초 유지 + 생존) | "boss"(within 일 안의 월 중순·월말 보스 처치)
 --           | "deliver_clean"(지정 속성 유물을 오염도 0% 로 [납품])
 --   targets / levels / grades : 난이도 quest_tier(1 견습 · 2 브로커 · 3 베테랑 · 4 악몽) 번째 값 — 계약 기간에 비례
---   reward : gold(달마다 reward_growth 씩 증가) · stones · discount(다음 결계 유지비 할인 비율) · repair(방벽 긴급 수리)
+--   reward : gold(달마다 reward_growth 씩 증가) · stones · discount(다음 결계 유지비 할인 비율) · repair(방벽 긴급 수리) ·
+--            catalyst(고위 의뢰 — 난이도 quest_tier 가 from_tier 이상이면 진화 촉매 kind 하나, data/weapon_evolution.lua)
 -- 이름·배경·조건 문구는 data/locales/<언어>/guild.lua 의 quests.<id> · quest_ui.*. 로직 없음.
 
 return {
@@ -30,13 +31,13 @@ return {
     quests = {
         forge_delivery = { category = "forge", kind = "deliver_forged", weight = 3, days = 4,
             levels = { 3, 4, 5, 6 }, grades = { "common", "rare", "common", "rare" },
-            reward = { gold = 105, stones = 1, discount = 0.05 }, risk = "high" },
+            reward = { gold = 105, stones = 1, discount = 0.05, catalyst = { from_tier = 2, kind = "mid" } }, risk = "high" },
         expose_fraud = { category = "appraisal", kind = "expose", weight = 3, days = 3,
             targets = { 2, 3, 3, 4 }, reward = { gold = 49, stones = 1 }, risk = "low" },
         overclock_trial = { category = "combat", kind = "overclock", weight = 2, days = 2,
             targets = { 10, 14, 18, 22 }, reward = { gold = 42, stones = 2 }, risk = "mid" },
         boss_hunt = { category = "combat", kind = "boss", weight = 2, within = 2,
-            reward = { gold = 63, stones = 1, repair = 25 }, risk = "high" },
+            reward = { gold = 63, stones = 1, repair = 25, catalyst = { from_tier = 2, kind = "mid" } }, risk = "high" },
         purify_delivery = { category = "purify", kind = "deliver_clean", weight = 3, days = 3,
             elements = { "fire", "lightning", "frost", "curse", "gold" }, element_weights = { 3, 3, 1, 3, 3 },
             reward = { gold = 77, discount = 0.03 }, risk = "none" },

@@ -18,7 +18,7 @@ return {
     first_customer_step = "scan",          -- 이 단계가 시작될 때 첫 손님이 온다 (그 전 HUD · 메뉴 · 구역 · 길드 안내 동안은 빈 작업대)
     first_customer = {
         proto = "flame_sword", grade = "rare", claimed_grade = "rare", flaw = "crack", adventurer = "bern",
-        flaw_mark = { x = 0.05, y = -0.22 }, contamination = 65,
+        flaw_mark = { x = 0.05, y = -0.22 }, contamination = 65, uv_discount = 0.3,
         grime = {
             { x = -0.15, y = -0.25, r = 0.14 }, { x = 0.12, y = 0.05, r = 0.16 },
             { x = -0.05, y = 0.3, r = 0.12 }, { x = 0.2, y = -0.35, r = 0.1 },

@@ -118,7 +118,7 @@ function AwakenEffects.chance_burn(item, effect)
         event = "combat:hit",
         fn = function(p)
             if p.item == item and not p.chained and RNG.stream("combat"):chance(effect.chance) then
-                p.monster:apply_burn(effect.dps * item:power_mult() * (p.burn_mult or 1), effect.duration)
+                p.monster:apply_burn(effect.dps * item:power_mult() * (p.burn_mult or 1), effect.duration, item)
             end
         end,
     } }

@@ -35,7 +35,7 @@ function CoreEffects.burn(item, effect)
         event = "combat:hit",
         fn = function(payload)
             if payload.item == item and not payload.chained then
-                payload.monster:apply_burn(effect.dps * item:power_mult() * (payload.burn_mult or 1), effect.duration)
+                payload.monster:apply_burn(effect.dps * item:power_mult() * (payload.burn_mult or 1), effect.duration, item)
             end
         end,
     } }

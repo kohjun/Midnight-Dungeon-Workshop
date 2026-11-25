@@ -21,6 +21,9 @@ local UpgradeTreeModal = require("ui.UpgradeTreeModal")
 local MasterJournalModal = require("ui.MasterJournalModal")
 local UnlockNotice = require("ui.UnlockNotice")
 local ForgeAwakenModal = require("ui.ForgeAwakenModal")
+local CustomerHistoryModal = require("ui.CustomerHistoryModal")
+local EvolutionBranchModal = require("ui.EvolutionBranchModal")
+local SpecialBuyerModal = require("ui.SpecialBuyerModal")
 
 local RunOverlays = Class:extend()
 
@@ -37,6 +40,9 @@ local MENU_VIEWS = {
     journal = function(workshop) return MasterJournalModal.open(workshop) end,
     unlock = function(workshop) return UnlockNotice.open(workshop) end,           -- 점진적 해금 안내 (엘리나 · 과부하 레버)
     awaken = function(workshop) return ForgeAwakenModal.open(workshop) end,       -- 강화 +5 · +8 · +10 돌파 각성 3택1 (반드시 고른다)
+    history = function(workshop) return CustomerHistoryModal.open(workshop) end,  -- 손님 [이력] 최근 10회 거래
+    evolution = function(workshop) return EvolutionBranchModal.open(workshop) end, -- 무기 3성 진화 분기 2택1 (반드시 고른다)
+    buyer = function(workshop) return SpecialBuyerModal.open(workshop) end,       -- 돌발 용사 진열장 고가 매입 제안
 }
 
 function RunOverlays:new(workshop, input, actions)

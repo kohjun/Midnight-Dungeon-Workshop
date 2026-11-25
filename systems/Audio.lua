@@ -3,6 +3,7 @@
 --   Audio.init()               : 한 번만 로드 + EventBus 구독 + 배경음 시작 (타이틀 진입 시 호출, 여러 번 불러도 안전)
 --   Audio.play(name)           : 효과음 1회 — 재생할 때마다 분류별 미세 지터(음높이 · 음량, systems/AudioJitter — core/RNG 와 분리)
 --   Audio.preview(name)        : --tune 효과음 탭 — 간격 제한 없이 지금 설정으로 한 번 (루프는 잠깐 맛보기)
+--   Audio.preview_file(name, path) : --tune 효과음 시안(tools/sfx_drafts/<id>/<name>.wav)을 그 소리의 볼륨 · 지터로 한 번
 --   Audio.reload()             : 모든 소스를 다시 읽는다 (assets/sfx_custom 교체 파일 포함 — systems/AudioBank), 장면 음악은 이어진다
 --   Audio.set_loop(name, on)   : 누르고 있는 동안만 이어지는 루프 (UV 홀드 스캔 · 세척). 음량이 부드럽게 오르내린다
 --   Audio.set_scene(name)      : 장면 배경음·앰비언스 크로스페이드 (title · menu · day · night — data/audio.lua 의 scenes)
@@ -91,6 +92,23 @@ function Audio.play(name)
     end
     entry.last = now
     return start(name, entry, voice)
+end
+
+function Audio.preview_file(name, path)
+    local spec = AUDIO.sfx[name]
+    if spec == nil or not available() or love.filesystem.getInfo(path) == nil then
+        return false
+    end
+    local ok, source = pcall(love.audio.newSource, path, "static")
+    if not ok then
+        return false
+    end
+    local pitch, volume = AudioJitter.roll(spec)
+    source:setPitch(pitch)
+    source:setVolume(spec.volume * volume * sfx_volume())
+    source:play()
+    _previews[#_previews + 1] = { source = source, left = source:getDuration() + 0.1 }
+    return true
 end
 
 -- 효과음 = 간격 제한 없이 한 번 / 루프 = PREVIEW_TIME 초 맛보기 (장면 음악과 따로). 없는 소리면 false

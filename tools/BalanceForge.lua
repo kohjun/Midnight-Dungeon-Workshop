@@ -1,7 +1,7 @@
 -- tools/BalanceForge.lua
 -- 밸런스 시뮬레이터(tools/BalanceSim)용 용광로 판단 — +10 강화 체계와 0~100% 내구도 (tools/BalanceAI 가 부른다). 게임 API 만 쓴다.
 -- 하루 계획(plan_day, 낮 영업 끝무렵 한 번): 하루 최대 PER_DAY 번만 용광로를 돌린다 — 사람처럼 신중한 템포.
---   매입한 유물을 되팔려고 강화하지 않는다 (판매가에는 강화 몫의 일부만 붙는다, data/forge.lua 의 sale_share).
+--   매입한 유물을 되팔려고 강화하지 않는다 (일반 판매는 기준 가치의 50% — 기대 강화 비용의 절반만 돌아온다, systems/ItemValuation).
 --   1) 정비: 진열장 무기·증폭기 중 내구도 MAINTAIN_BELOW% 이하(강한 것부터) → 다음 단계 강화 성공 = 100% 복구.
 --      +6 이상 시도(파괴 위험)는 이미 0% 로 멈춘 유물만. 비용이 모자라면 그대로 둔다 (0% 유물은 매입품이 밀어낸다)
 --   2) 성장: 남은 횟수로 진열장의 가장 강한 무기(다음은 증폭기)를 TARGET 단계까지 한 단계 — 파괴 위험 없는 단계만,
@@ -13,12 +13,16 @@
 -- 실험: 환경 변수 BALANCE_FORGE_PER_DAY 로 하루 상한을 바꿔 돌릴 수 있다 (예: 99 = 사실상 무제한 → 경제만으로 정해지는 템포).
 
 local BalanceGrid = require("tools.BalanceGrid")
+local ItemValuation = require("systems.ItemValuation")
 
 local BalanceForge = {}
 
 local PER_DAY = tonumber(os.getenv("BALANCE_FORGE_PER_DAY") or "") or 2      -- 하루 용광로 시도 상한
-local MIN_CHANCE = 0.5
-local TARGET = { weapon = 5, amplifier = 3 }
+-- 천장 측정(BALANCE_CEILING=1, tools/BalanceSpike): 위험을 즐기는 플레이어처럼 +10 까지 파괴 위험을 감수하고 키운다
+local CEILING = os.getenv("BALANCE_CEILING") == "1"
+local MIN_CHANCE = CEILING and 0.12 or 0.5
+local TARGET = CEILING and { weapon = 10, amplifier = 7 } or { weapon = 5, amplifier = 3 }
+local GROW_LIMIT = CEILING and 10 or 5        -- 성장 시도를 멈추는 단계 (5 = 파괴 위험 없는 단계까지)
 local MAINTAIN_BELOW = 15       -- 이 % 이하로 닳은 진열품을 강화로 복구한다
 local SAFE_LEVEL = 5            -- 이 단계까지의 시도는 파괴되지 않는다 (+6 부터 파괴 위험)
 
@@ -47,7 +51,7 @@ local function raw_power(item)
     if item:is_weapon() then
         return item:attack() * item:fire_rate() * 4
     end
-    return item:sale_value()
+    return ItemValuation.sale_value(item)
 end
 
 -- 용광로의 item 을 한 번 강화. "success" | "keep" | "down" | "destroyed" | "blocked"
@@ -129,7 +133,7 @@ local function needs_care(item)
 end
 
 local function can_grow(w, item)
-    return item.level < (TARGET[item:role()] or 0) and item.level < SAFE_LEVEL and w.forge:chance(item) >= MIN_CHANCE
+    return item.level < (TARGET[item:role()] or 0) and item.level < GROW_LIMIT and w.forge:chance(item) >= MIN_CHANCE
 end
 
 -- 하루 상한에 걸렸는데 아직 감당할 수 있는 강화가 남았으면 그날을 센다 (하루 한 번)

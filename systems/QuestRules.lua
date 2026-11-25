@@ -212,7 +212,8 @@ function QuestRules.build(id, workshop, day, rng, options)
     local quest = {
         id = id, kind = spec.kind, category = spec.category, risk = spec.risk, state = "offer", progress = 0, target = 1,
         posted = day, deadline = math.min(workshop.max_days, day + (spec.days or 1) - 1), days = spec.days,
-        reward = { gold = gold, stones = spec.reward.stones or 0, discount = spec.reward.discount or 0, repair = spec.reward.repair or 0 },
+        reward = { gold = gold, stones = spec.reward.stones or 0, discount = spec.reward.discount or 0, repair = spec.reward.repair or 0,
+            catalyst = spec.reward.catalyst ~= nil and tier >= spec.reward.catalyst.from_tier and spec.reward.catalyst.kind or nil },
         penalty = math.floor(gold * QUESTS.penalty_ratio + 0.5),
     }
     if spec.targets ~= nil then

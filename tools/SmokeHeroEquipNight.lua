@@ -156,7 +156,7 @@ local function check_save(check, ready)
     local first, second = ready("storm_rod"), ready("hex_scythe")
     check(RunSave.rehome(w, first) == "bench" and w.inventory:get("bench", 1) == first, "no cell or rack slot: the relic waits on the bench")
     local gold = w.gold
-    check(RunSave.rehome(w, second) == "refunded" and w.gold == gold + second:sale_value(), "no room at all: refunded at its sale value")
+    check(RunSave.rehome(w, second) == "refunded" and w.gold == gold + require("systems.ItemValuation").sale_value(second), "no room at all: refunded at its sale value")
     w:destroy()
 end
 

@@ -12,6 +12,7 @@ local ItemFactory = require("systems.ItemFactory")
 local HeroEquip = require("systems.HeroEquip")
 local ITEMS = require("data.items")
 local SHOP = require("data.shop")
+local BALANCE = require("data.balance")
 
 local GuildShop = Class:extend()
 
@@ -48,7 +49,7 @@ function GuildShop:open(day)
     local offer = SHOP.offers.rare_relic
     self.relic = ItemFactory.ready_item(RNG.stream("shop"), offer.grade, 0, self._workshop.unlocked_relics)
     local grade_mult = ITEMS.grades[offer.grade].mult
-    self.relic_price = math.floor(self.relic.proto.value * grade_mult * offer.price_mult + 0.5)
+    self.relic_price = math.floor(self.relic.proto.value * BALANCE.economy.value_scale * grade_mult * offer.price_mult + 0.5)
     self.day = day
 end
 

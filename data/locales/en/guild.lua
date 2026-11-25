@@ -21,7 +21,7 @@ return {
     -- Graven Dungeon Wardens' Guild window (ui/GuildModalView · GuildQuestTab · GuildShopTab · UpgradeTreeView)
     guild_ui = {
         title = "Graven Dungeon Wardens' Guild",
-        tabs = { quests = "Guild Requests", shop = "Guild Shop" },
+        tabs = { quests = "Guild Requests", shop = "Guild Shop", auction = "Auction" },
         header = "{gold} G · {stones} stones · {date}",
         upkeep = "Next upkeep {date} · {amount} G (D-{days})",
         upkeep_today = "Upkeep due tonight: {amount} G",

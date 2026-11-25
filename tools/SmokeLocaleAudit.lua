@@ -211,6 +211,13 @@ local function screens(K, shots)
         shot("compendium", function() book:draw() end)
         book:keypressed("tab")
         shot("achievements", function() book:draw() end)
+        local Progress = require("systems.Progress")              -- [스승의 기록]: 악몽 클리어 프로필로 6편을 모두 연 화면
+        local saved = Progress.export()
+        Progress.import("cleared=abyss\n")
+        book:set_tab("lore")
+        book:update(0.5, 0, 0)
+        shot("lore", function() book:draw() end)
+        Progress.import(saved)
     end)
     Draw.print_text = original
     Button.watch_overflow(nil)

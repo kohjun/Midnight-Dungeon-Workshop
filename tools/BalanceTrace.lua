@@ -13,6 +13,7 @@
 --   밤         : 점화된 슬롯이 있으면 과부하를 끈다 (마모 가속). 30 · 60일차 포탈 결투는 tools/BalancePortal
 
 local BalanceGrid = require("tools.BalanceGrid")
+local ItemValuation = require("systems.ItemValuation")
 
 local BalanceTrace = {}
 
@@ -37,10 +38,15 @@ local function min_level()
 end
 
 local function rank(item)
-    return item.level * 10000 + (RANK[item:role()] or 0) * 1000 + math.min(999, item:sale_value())
+    return item.level * 10000 + (RANK[item:role()] or 0) * 1000 + math.min(999, ItemValuation.sale_value(item))
 end
 
 -- 계열별 봉인 후보 { archetype = item } (보유 유물 · 저주 대가 없음 · 영역/칸 순서로 결정론적)
+-- 전과 0 손님도 UV 로 훑어야 하는가: 캠페인은 은빛 인장이 UV 로만 보인다
+function BalanceTrace.wants_scan(w)
+    return w.master_trace ~= nil
+end
+
 function BalanceTrace.candidates(w)
     local best, score = {}, {}
     for _, area in ipairs(AREAS) do

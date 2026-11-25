@@ -9,7 +9,8 @@ return {
     elements = { fire = "Fire", ancient = "Ancient", arcane = "Arcane" },
 
     flaws = {
-        crack = { name = "Crack", summary = "Wears x1.6 faster · Value -40%" },
+        crack = { name = "Crack", summary = "Wear x1.6 · Neighbor wear x1.35 · Value -40%" },
+        forged = { name = "Forged", summary = "Firepower x0.35 · Value -60% · No absorb" },
         curse = { name = "Curse", summary = "Own attack +50% · Adjacent attack -25% · Value -50%", label = "Curse: ATK -25%" },
     },
 

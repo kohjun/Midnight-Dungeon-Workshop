@@ -212,7 +212,9 @@ function SmokeScenario.build(ctx)
     add(S.click_rect(Modal.row_button_rect(1), "buy start capital"), S.expect_event("meta:upgraded"))
     add(S.click_rect(Modal.footer_rect(1, 1), "close meta modal"), S.wait(5))
     add(S.press("r"), S.expect_state("RunState"), S.check("retry keeps seed and difficulty", function()
-        return RNG.get_seed() == SEED and workshop().difficulty_id == "broker" and workshop().gold == 220
+        local w = workshop()
+        return RNG.get_seed() == SEED and w.difficulty_id == "broker" and w:meta_value("start_gold") > 0
+            and w.gold == w.rules.start_gold + w:meta_value("start_gold")
     end))
 
     -- I. 시스템 메뉴 · 환경 설정 · 언어 전환 · 밤 배속 (끝나면 타이틀, 한국어·기본 설정으로 복귀)
@@ -227,7 +229,8 @@ function SmokeScenario.build(ctx)
         local I18n = require("systems.I18n")
         return w.difficulty_id == "broker" and w.tutorial == nil and w:address() == I18n.t("story.address")
             and not w:address():find(w.owner_name, 1, true)
-    end), S.button("summon"), S.wait(15), S.shot("broker_hud"))
+    end), S.check("the free morning guest waits at the counter", function() return workshop().appraisal:bench_item() ~= nil end),
+        S.wait(15), S.shot("broker_hud"))
     add(S.call("force a defeat (wall destroyed)", function()
         workshop():damage_hp(9999, "smoke")
     end), S.expect_state("GameOverState", 10), S.wait(30), S.shot("gameover_named"))

@@ -130,6 +130,44 @@ function WaveSpawner:wave_marks()
     return marks
 end
 
+-- 그 밤의 예상 구성 (난수 없음 — 생성자가 만든 표 그대로: 단계마다 스폰 간격 · 구성 가중치 · 돌격 무리 · 하룻밤 상한).
+-- 낮 웨이브 제보(systems/WaveIntel)가 쓴다. { counts = { [id] = 예상 마릿수 }, total, headliner = { type, kind } | nil }
+function WaveSpawner:plan()
+    local counts, total = {}, 0
+    local function spread(entries, amount)
+        local sum = 0
+        for _, entry in ipairs(entries) do
+            sum = sum + entry.weight
+        end
+        for _, entry in ipairs(sum > 0 and entries or {}) do
+            local share = amount * entry.weight / sum
+            counts[entry.id], total = (counts[entry.id] or 0) + share, total + share
+        end
+    end
+    for index, phase in ipairs(WAVES.phases) do
+        self:_enter_phase(index)
+        local following = WAVES.phases[index + 1]
+        local seconds = ((following and following.from or 1) - phase.from) * self._window
+        if phase.pack ~= nil then
+            local pool = {}
+            for _, entry in ipairs(self._entries) do
+                for _, id in ipairs(phase.pack.types) do
+                    pool[#pool + 1] = entry.id == id and entry or nil
+                end
+            end
+            spread(#pool > 0 and pool or self._entries, math.floor(WaveCrowd.pack_size(phase.pack, self._wave_day) / self.crowd.ratio))
+        end
+        spread(self._phase_entries, seconds / self._phase_interval * self._group / self.crowd.ratio)
+    end
+    self:_enter_phase(1)
+    local scale = total > self.crowd.cap and self.crowd.cap / total or 1
+    for id, count in pairs(counts) do
+        counts[id] = count * scale
+    end
+    local head = self._headliner
+    return { counts = counts, total = total * scale, headliner = head and { type = head.type, kind = head.kind } or nil }
+end
+
 function WaveSpawner:has_boss_pending()
     return self._headliner ~= nil
 end

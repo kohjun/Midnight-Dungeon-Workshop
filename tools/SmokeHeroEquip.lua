@@ -172,7 +172,7 @@ local function check_armor_rules()
     local w = Workshop({ difficulty = "broker" })
     w.gold = 5000
     local helm = customer(w, "rune_greathelm", { grade = "rare", claimed_grade = "legendary", flaw = "curse", contamination = 30,
-        flaw_mark = { x = 0.1, y = -0.1 }, grime = {} })
+        flaw_mark = { x = 0.1, y = -0.1 }, grime = {}, uv_discount = 0.2 })      -- UV 로 찾은 저주 = 20% 할인
     local full_price = helm:asking_price()
     local forgery, stop = capture("appraisal:forgery_revealed")
     local slot = LAYOUT.day.bench_slot

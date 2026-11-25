@@ -2,7 +2,8 @@
 -- 유물 인스턴스: 감정 상태, 오염도, 강화 단계(+0 ~ +10), 내구도(0 ~ 100%)와 파생 스탯·가격 계산.
 -- 이름·설명 문구는 여기 두지 않는다 — proto_id 로 systems/I18n (I18n.item_name) 에서 조회한다.
 -- 원형 수치는 data/items.lua (방어구는 data/armors.lua), 강화 배율은 data/forge.lua, 내구도 규칙은 data/durability.lua,
--- 그 밖의 배율은 data/balance.lua.
+-- 무기 성급(1 ~ 5성 흡수 진화 — star · evo_gauge · evo_branch · evo_offer)은 data/weapon_evolution.lua, 그 밖의 배율은 data/balance.lua.
+-- 기준 가치 · 판매가는 systems/ItemValuation (entities 는 systems 를 require 할 수 없다).
 -- 3분류 category: "weapon"(진열장 + 주인공 무기 슬롯) · "armor"(주인공 전용, equip_slot = helmet | chest | boots) ·
 --   "relic"(진열장 전용 — 증폭기는 subtype = "amplifier"). role() = 세부 구분 (weapon | amplifier | relic | armor).
 
@@ -13,8 +14,11 @@ local BALANCE = require("data.balance")
 local FORGE = require("data.forge")
 local DURABILITY = require("data.durability")
 local AWAKENING = require("data.awakening")
+local EVOLUTION = require("data.weapon_evolution")
+local ItemPricing = require("entities.ItemPricing")
 
 local Item = Class:extend()
+ItemPricing.install(Item)
 
 local _next_uid = 0
 
@@ -28,7 +32,7 @@ function Item.reserve_uid(uid)
     _next_uid = math.max(_next_uid, uid)
 end
 
--- spec: { grade, claimed_grade, flaw, flaw_mark = {x, y}, contamination, grime = { {x, y, r}, ... } }
+-- spec: { grade, claimed_grade, flaw, flaw_mark = {x, y}, contamination, grime = { {x, y, r}, ... }, star, uv_discount }
 -- flaw_mark·grime 좌표는 유물 크기 1 기준 정규화 좌표 (-0.5 ~ 0.5)
 function Item:new(proto_id, spec)
     local proto = Item.prototype(proto_id)
@@ -53,10 +57,16 @@ function Item:new(proto_id, spec)
     self.grime = spec.grime or {}
     self.adventurer = spec.adventurer             -- 가져온 모험가 id (data/adventurers.lua, 없으면 nil)
     self.ask_mult = spec.ask_mult or 1            -- 모험가의 흥정 성향 (제시가 배율)
+    self.uv_discount = spec.uv_discount or 0      -- UV 로 저주 · 균열을 확인하면 제시가 할인 비율 (data/customer_history.lua)
+    self.declared = spec.declared                 -- 고유 저주 원형을 손님이 밝히고 판다 (전과 아님 · 할인 없음)
+    self.special_visit = spec.special_visit       -- 돌발 이벤트 손님 (하루 손님 상한에 들지 않는다)
+    if self.category == "weapon" then             -- 무기 성급 1 ~ 5 (흡수 진화 게이지 — systems/WeaponEvolution)
+        self.star, self.evo_gauge = spec.star or 1, 0
+    end
 
     self.level = 0
     self.owned = false
-    self.revealed = { grade = false, flaw = false, complete = false }
+    self.revealed = { grade = false, flaw = self.declared == true, complete = false }     -- 밝히고 파는 고유 저주는 처음부터 보인다
     self.scan_points = {}
 
     self.max_durability = DURABILITY.max              -- 0 ~ 100% (밤 전투 마모, 강화 성공으로만 100% 복구)
@@ -94,10 +104,25 @@ function Item:role()
     return self.subtype or self.category
 end
 
--- 방어구 스탯 배율: 등급 · 세척 · 강화 배율의 stat_share 몫 (저주 결함은 x curse.stat_mult)
+-- 방어구 스탯 배율: 등급 · 세척 · 강화 배율의 stat_share 몫 (저주 결함은 x curse.stat_mult · 위조는 x 위조 화력 배율)
 function Item:gear_mult()
     local mult = 1 + (self:power_mult() - 1) * ARMORS.stat_share
-    return self.flaw == "curse" and mult * ARMORS.curse.stat_mult or mult
+    return (self.flaw == "curse" and mult * ARMORS.curse.stat_mult or mult) * self:forged_mult()
+end
+
+-- 성급 (무기만 1 ~ 5, 유물 · 방어구는 1 — 예전 저장의 무기는 star 가 없어 1성)
+function Item:star_level()
+    return self.category == "weapon" and (self.star or 1) or 1
+end
+
+-- 위조 결함의 화력 배율 (위조가 아니면 1)
+function Item:forged_mult()
+    local flaw = self:flaw_info()
+    return flaw and flaw.attack_mult or 1
+end
+
+function Item:is_forged()
+    return self.flaw == "forged"
 end
 
 -- 방어구가 주는 스탯 { crit = …, defense = … } (배율 적용, 0% 완전 마모면 빈 표). 방어구가 아니면 nil
@@ -129,11 +154,6 @@ end
 -- 등급 × 세척 × 강화 배율
 function Item:power_mult()
     return self:quality_mult() * self:forge_power()
-end
-
--- 판매가에 반영되는 강화 배율: 강화 몫의 FORGE.sale_share 만 (되팔기용 강화로 이득을 보지 않게)
-function Item:sale_forge_mult()
-    return 1 + (self:forge_power() - 1) * FORGE.sale_share
 end
 
 -- ── 내구도 (data/durability.lua) ─────────────────────────────
@@ -173,11 +193,12 @@ function Item:restore_durability()
     self.durability = self.max_durability
 end
 
--- 저주 결함은 자신의 화력을 올린다 (인접 디버프는 ItemEffects 의 adjacent_curse)
+-- 저주 결함은 자신의 화력을 올린다 (인접 디버프는 ItemEffects 의 adjacent_curse) · 위조는 크게 낮춘다 · 성급 배율
 function Item:attack()
     local flaw = self:flaw_info()
     local cursed = flaw and flaw.self_attack_mult or 1
-    return (self.proto.attack or 0) * self:power_mult() * cursed
+    local star = EVOLUTION.attack_mult[self:star_level()] or 1
+    return (self.proto.attack or 0) * self:power_mult() * cursed * self:forged_mult() * star
 end
 
 -- 초당 발사 수
@@ -190,45 +211,13 @@ function Item:flaw_value_mult()
     return flaw and flaw.value_mult or 1
 end
 
--- 즉시 판매가 (세척·강화 반영 — 강화는 sale_forge_mult 만큼)
-function Item:sale_value()
-    return math.max(1, math.floor(self.proto.value * self:quality_mult() * self:sale_forge_mult() * self:flaw_value_mult() + 0.5))
-end
-
 -- 기본 판매가 기반 일일 수익 (세척·강화 미반영, 시너지 배율은 Grid 가 곱한다)
 function Item:base_income()
-    local base = self.proto.value * self._grade_mult * self:flaw_value_mult()
+    local base = self.proto.value * BALANCE.economy.value_scale * self._grade_mult * self:flaw_value_mult()
     return math.floor(base * BALANCE.economy.daily_income_ratio + 0.5)
 end
 
--- 손님이 처음 부른 값 (감정으로 드러난 사실을 반영하기 전): 주장 등급 기준 × 흥정 배율
-function Item:list_price()
-    local price = self.proto.value * ITEMS.grades[self.claimed_grade].mult * BALANCE.customer.ask_ratio * self.ask_mult
-    return math.max(1, math.floor(price + 0.5))
-end
-
--- 스캔으로 드러난 진짜 등급이 손님이 말한 등급보다 낮은가 (등급 위조 적발)
-function Item:is_forgery_revealed()
-    return self.revealed.grade and ITEMS.grades[self.grade].rank < ITEMS.grades[self.claimed_grade].rank
-end
-
--- 손님 제시가: 주장 등급 기준. 스캔으로 더 낮은 진짜 등급이 드러나면 그 등급으로 + 위조 적발 할인, 결함 발견 시 할인
-function Item:asking_price()
-    local grades = ITEMS.grades
-    local basis = self.claimed_grade
-    if self.revealed.grade and grades[self.grade].rank < grades[basis].rank then
-        basis = self.grade
-    end
-    local price = self.proto.value * grades[basis].mult * BALANCE.customer.ask_ratio * self.ask_mult
-    if self:is_forgery_revealed() then
-        price = price * BALANCE.customer.forgery_discount
-    end
-    if self.flaw ~= nil and self.revealed.flaw then
-        price = price * BALANCE.customer.flaw_discount
-    end
-    return math.max(1, math.floor(price + 0.5))
-end
-
+-- 손님 제시가 (list_price · asking_price · is_forgery_revealed · is_defect_revealed)는 entities/ItemPricing 믹스인
 function Item:can_forge()
     return self.level < FORGE.max_level
 end
@@ -243,12 +232,33 @@ function Item:forge_chance()
     return spec and spec.chance or 0
 end
 
--- 원형 효과 + 결함 효과 + 강화 각성 특성의 진열장 효과 (ItemEffects 가 그리드 배치 중에 구독한다)
+-- 진화 분기 · 4성 스킬 효과 (3성 = 고른 분기, 5성 = 두 분기 모두 — 스킬은 systems/WeaponSkills 가 쏜다)
+local function evolution_effects(self, list)
+    local branches = EVOLUTION.branches[self.proto.archetype]
+    local star = self:star_level()
+    if branches == nil or star < 3 then
+        return
+    end
+    for _, id in ipairs(EVOLUTION.branch_order) do
+        if star >= EVOLUTION.max_star or self.evo_branch == id then
+            for _, effect in ipairs(branches[id]) do
+                list[#list + 1] = effect
+            end
+        end
+    end
+end
+
+-- 원형 효과 + 결함 효과 + 강화 각성 특성 + 진화 분기의 진열장 효과 (ItemEffects 가 그리드 배치 중에 구독한다).
+-- 1성 무기는 원형 효과가 잠긴다 (locked_exempt — 저주 대가는 남는다)
 function Item:effects()
     local list = {}
+    local locked = self.category == "weapon" and self:star_level() < EVOLUTION.unlock_star
     for _, effect in ipairs(self.proto.effects or {}) do
-        list[#list + 1] = effect
+        if not locked or EVOLUTION.locked_exempt[effect.type] then
+            list[#list + 1] = effect
+        end
     end
+    evolution_effects(self, list)
     local flaw = self:flaw_info()
     if flaw ~= nil then
         for _, effect in ipairs(flaw.effects or {}) do

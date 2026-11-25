@@ -9,7 +9,8 @@ return {
     elements = { fire = "화염", ancient = "고대", arcane = "증폭" },
 
     flaws = {
-        crack = { name = "균열", summary = "내구도 마모 x1.6 · 가치 -40%" },
+        crack = { name = "균열", summary = "마모 x1.6 · 이웃 마모 x1.35 · 가치 -40%" },
+        forged = { name = "위조", summary = "화력 x0.35 · 가치 -60% · 흡수 불가" },
         curse = { name = "저주", summary = "자신 공격 +50% · 인접 유물 공격 -25% · 가치 -50%", label = "저주 공격 -25%" },
     },
 

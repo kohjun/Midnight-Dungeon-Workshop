@@ -15,6 +15,7 @@ local WaveSpawner = require("systems.WaveSpawner")
 local Wear = require("systems.Wear")
 local HeroCombat = require("systems.HeroCombat")
 local MidRoles = require("systems.MidRoles")
+local WeaponSkills = require("systems.WeaponSkills")
 local Projectiles = require("systems.Projectiles")
 local DamageRules = require("systems.DamageRules")
 local BossPatterns = require("systems.BossPatterns")
@@ -52,6 +53,7 @@ function Combat:new(workshop)
     self._wear = Wear(workshop)     -- 진열장 유물의 점진 마모 (과열 판정 대체)
     self.hero = HeroCombat(workshop, self)      -- 주인공: 레인 자동 요격(근접) · 방어 · 반격 · 장착 장비 마모
     self.roles = MidRoles(workshop, self)       -- 중간급 역할: 포격술사 충전 · 균열탄
+    self.skills = WeaponSkills(workshop, self)  -- 4 · 5성 무기 액티브 스킬
 end
 
 -- modifiers: 계절 · 포탈 간섭 { hp_mult, defense, interference } (없으면 nil)
@@ -70,6 +72,7 @@ function Combat:start(day, modifiers)
     self._spawner = WaveSpawner(day, RNG.stream("waves"), schedule, modifiers, wave_day)
     self.duration, self.wave_marks, self.threat = self._spawner.duration, self._spawner:wave_marks(), self._spawner.threat
     self.roles:reset()
+    self.skills:reset()
     self._wear:reset()
     self.hero:reset()
     self._bosses = BossPatterns(self, self._workshop, self._rng)
@@ -136,6 +139,7 @@ function Combat:update(dt)
     self:_update_monsters(dt)
     self.roles:update(dt)
     self:_update_weapons(dt)
+    self.skills:update(dt)
     self.hero:update(dt)
     Projectiles.update(self, dt, function(item, monster, damage)
         self:_hit(item, monster, damage)
@@ -168,7 +172,7 @@ function Combat:_update_monsters(dt)
         if not monster.dead then
             local burn = monster:update(dt)
             if burn > 0 then
-                self:damage_monster(monster, burn, nil, true, "fire")
+                self:damage_monster(monster, burn, nil, true, "fire", nil, nil, monster.burn_source)
             end
             if not monster.dead then
                 self:_wall_contact(monster, dt)     -- 방벽에 닿으면 붙어 버티며 친다 (systems/WallSiege)
@@ -241,8 +245,9 @@ function Combat:_hit(item, monster, damage)
     self:damage_monster(monster, hit.damage, item, false, nil, true, crit)
 end
 
--- silent: 화상처럼 숫자를 띄우지 않는 피해. damage_type: 생략하면 유물의 damage_type. direct: 무기의 직접 타격. crit: 치명타
-function Combat:damage_monster(monster, amount, item, silent, damage_type, direct, crit)
+-- silent: 화상처럼 숫자를 띄우지 않는 피해. damage_type: 생략하면 유물의 damage_type. direct: 무기의 직접 타격. crit: 치명타.
+-- source: 딜미터(systems/CombatMeter) 출처 — "hero" · 화상을 건 유물 (생략하면 item, 규칙에는 쓰지 않는다)
+function Combat:damage_monster(monster, amount, item, silent, damage_type, direct, crit, source)
     if monster.dead or amount <= 0 then
         return
     end
@@ -255,6 +260,7 @@ function Combat:damage_monster(monster, amount, item, silent, damage_type, direc
     end
     self._bosses:damaged(monster, final)
     local killed = monster:take_damage(final)
+    self._workshop.meter:add(source or item, final + math.min(0, monster.hp), killed)     -- 넘친 피해는 빼고
     if not silent then
         EventBus.emit("combat:damage_dealt", {
             monster = monster, amount = final, item = item, x = monster.x, y = monster.y, armored = mark == "armored",

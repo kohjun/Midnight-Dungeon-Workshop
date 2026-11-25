@@ -142,7 +142,7 @@ local function place_items(workshop, ids, original)
     local Item = require("entities.Item")
     for _, id in ipairs(ids) do
         if (PLACEMENT[id] ~= nil) == original then
-            local item = Item(id, { grade = "rare", contamination = 0 })
+            local item = Item(id, { grade = "rare", contamination = 0, star = 2 })     -- 2성: 원형 효과(속성 특성)가 열린 무기
             item.owned = true
             workshop.inventory:place(item, "grid", PLACEMENT[id] or workshop.inventory:find_empty("grid"))
         end
@@ -215,7 +215,7 @@ function SmokeSim.run(shots, log)
     place_items(workshop, ids, false)
     assert(workshop.inventory:count("grid") >= 24, "SmokeSim: all 24 artifacts should be on the grid")
     local sample = workshop.inventory:get("grid", 7)
-    assert(workshop:sale_price(sample) > sample:sale_value(), "SmokeSim: merchant scale should raise sale prices")
+    assert(workshop:sale_price(sample) > require("systems.ItemValuation").sale_value(sample), "SmokeSim: merchant scale should raise sale prices")
 
     local counters = { explosion = 0, thunder = 0, leech = 0 }
     local probe = {}

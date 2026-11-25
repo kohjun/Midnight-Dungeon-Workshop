@@ -48,9 +48,9 @@ return {
         supply_locked = "Morning refills and kill drops open with the Supply Cache · Salvage upgrades",
         summon = {
             title = "Call Guest {cost} G",
-            body = "Calls an adventurer who sets a relic on your bench. There are no free guests — every call costs gold.",
-            rule = "Each call today costs +{step} G more, capped at {max} G. Back to {base} G tomorrow morning.",
-            today = "Calls today: {count}. The button dims when you cannot afford the next call.",
+            body = "{cap} guests a day · {free} free each morning",
+            rule = "Paid {base} G → +{step} G each",
+            today = "Today {count} / {cap} · resets at dawn",
         },
         settings = {
             title = "Menu (Esc)",

@@ -32,12 +32,14 @@ local function check_unlocks()
     end
     check(not Progress.is_unlocked("abyss") and not Progress.is_unlocked("master_trace") and Progress.is_veiled("master_trace"),
         "abyss and the veiled ??? (master_trace) start locked")
-    check(#Progress.mark_cleared("apprentice") == 0 and #Progress.mark_cleared("broker") == 0 and not Progress.is_unlocked("abyss"),
-        "clearing apprentice or broker does not unlock abyss")
-    local unlocked = Progress.mark_cleared("veteran")
-    check(unlocked[1] == "abyss" and Progress.is_unlocked("abyss"), "clearing veteran unlocks abyss permanently")
-    check(Progress.is_veiled("master_trace"), "the ??? card stays veiled after a veteran clear")
-    unlocked = Progress.mark_cleared("abyss")
+    for _, base in ipairs({ "apprentice", "broker", "veteran" }) do        -- 1~3단계 중 아무거나 하나 클리어 = 악몽 영구 해금
+        Progress.use_memory_only()
+        local opened = Progress.mark_cleared(base)
+        check(#opened == 1 and opened[1] == "abyss" and Progress.is_unlocked("abyss") and Progress.is_veiled("master_trace"),
+            "clearing " .. base .. " alone unlocks abyss (the ??? card stays veiled)")
+    end
+    check(#Progress.mark_cleared("broker") == 0, "a second base clear unlocks nothing new")
+    local unlocked = Progress.mark_cleared("abyss")
     check(unlocked[1] == "master_trace" and Progress.is_unlocked("master_trace") and not Progress.is_veiled("master_trace"),
         "clearing abyss unveils The Master's Trace permanently")
     Progress.use_memory_only()
@@ -218,7 +220,7 @@ function SmokeContracts.run(log, shots)
     check_risks()
     check_energy()
     check_render(shots)
-    log("contracts ok (5 cards 3+2, abyss via veteran, ??? sealed; 10-day months, 4 seasons, boss cycle; "
+    log("contracts ok (5 cards 3+2, abyss via any tier 1-3 clear, ??? sealed; 10-day months, 4 seasons, boss cycle; "
         .. "overclock wear x1/x1.8/x2.8 summer/x3.0 abyss spring/x3.597 abyss summer just under the x3.6 clamp; "
         .. "UV 16.2%%/s, water 5.4%% per 10%%, low warning once; kill gold x0.45)")
 end

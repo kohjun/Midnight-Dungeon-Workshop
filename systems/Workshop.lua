@@ -33,6 +33,11 @@ local PortalExpedition = require("systems.PortalExpedition")
 local RunUnlock = require("systems.RunUnlock")
 local ForgeAwaken = require("systems.ForgeAwaken")
 local EndlessMode = require("systems.EndlessMode")
+local CustomerHistory = require("systems.CustomerHistory")
+local WeaponEvolution = require("systems.WeaponEvolution")
+local GuildAuction = require("systems.GuildAuction")
+local CombatMeter = require("systems.CombatMeter")
+local SpecialBuyer = require("systems.SpecialBuyer")
 local HERO = require("data.hero")
 local BALANCE = require("data.balance")
 local COMBAT = require("data.combat")
@@ -47,7 +52,7 @@ HeroEquip.install(Workshop)         -- 주인공 장비창 · 3분류 배치 규
 -- 그리드 스탯 캐시를 무효화하는 이벤트 (언어가 바뀌면 캐시된 보너스 문구도 다시 만든다)
 local INVALIDATING_EVENTS = {
     "inventory:changed", "appraisal:cleaned", "forge:resolved", "combat:item_worn_out", "upgrades:purchased",
-    "forge:awakened", "i18n:language_changed",
+    "forge:awakened", "evolution:changed", "i18n:language_changed",
 }
 
 local function merged(base, override)
@@ -104,7 +109,12 @@ function Workshop:new(options)
     self.appraisal = Appraisal(self)
     self.forge = Forge(self)
     self.awaken = ForgeAwaken(self)     -- +5 · +8 · +10 돌파 각성 3택1
+    self.evolution = WeaponEvolution(self)      -- 무기 1 ~ 5성 흡수 진화 · 진화 촉매
+    self.history = CustomerHistory(self)        -- 손님 최근 거래 이력 · 전과 → 결함 · 위조 확률
+    self.auction = GuildAuction(self)           -- 길드 경매장 (하루 한 번 수동 개시)
+    self.meter = CombatMeter(self)              -- 밤 딜미터 (Combat 이 피해마다 기록)
     self.combat = Combat(self)
+    self.buyer = SpecialBuyer(self)             -- 돌발 용사 진열장 고가 매입 (정규 손님 상한 밖)
     self.tribute = Tribute(self)
     self.shop = GuildShop(self)
     self.quests = GuildQuests(self)
@@ -138,6 +148,8 @@ function Workshop:destroy()
         self.tutorial:destroy()
     end
     self.quests:destroy()
+    self.history:destroy()
+    self.meter:destroy(); self.buyer:destroy()
     self.achievements:destroy()
     self.drops:destroy()
     if self.master_trace ~= nil then self.master_trace:destroy() end
@@ -204,6 +216,9 @@ function Workshop:move_item(from_area, from_index, to_area, to_index)
         EventBus.emit("ui:message", { text = I18n.t("msg.furnace_busy"), kind = "warn" })
         return false
     end
+    if self.evolution:wants_absorb(item, from_area, target) then     -- 작업대 · 거치대 무기 → 같은 계열 무기 위: 흡수 진화
+        return self.evolution:absorb(item, target)
+    end
     if not self:check_fit(item, target, from_area, from_index, to_area, to_index) then
         return false
     end
@@ -227,6 +242,7 @@ function Workshop:start_night()
         EventBus.emit("appraisal:customer_left", { item = item })
     end
     self.phase = "night"
+    self.auction:close("night")
     self.quests:night_started()           -- 길드 의뢰 후보는 다음 갱신까지 남는다
     if PortalExpedition.tonight(self) ~= nil then
         return PortalExpedition.begin(self)     -- '스승의 흔적' 원정 밤: 공방 수성 대신 포탈 내부 결투 (phase = "portal")
@@ -247,27 +263,6 @@ function Workshop:close_shop()
     if self.phase == "shop" and self.result == nil then
         DayCycle.start_next_day(self)
     end
-end
-
--- 새벽 방벽 무피해 보너스 금액 (그 밤 방벽 피해가 있으면 0)
-function Workshop:dawn_bonus()
-    if (self.night_damage or 0) > 0 then
-        return 0
-    end
-    return BALANCE.dawn.flawless_base + BALANCE.dawn.flawless_per_day * self.day
-end
-
--- 한 밤에 한 번만 지급 (새벽 정산창 확인 · 화면이 없으면 DayCycle.finish_night). 지급한 금액 반환
-function Workshop:claim_dawn_bonus()
-    if self._dawn_claimed or self.phase ~= "night" then
-        return 0
-    end
-    self._dawn_claimed = true
-    local amount = self:dawn_bonus()
-    if amount > 0 then
-        self:add_gold(amount, "dawn_bonus")
-    end
-    return amount
 end
 
 -- 런 종료 정산용 요약 (seed · unlocked · rp 는 RunState 가 채운다)

@@ -3,6 +3,7 @@
 -- 머리줄 + [테스트] 데모 버튼, 항목마다 슬라이더(기본값 눈금 · 바뀐 값은 호박색). 끌면 그 값이 data 표에 바로 들어간다.
 
 local I18n = require("systems.I18n")
+local Viewport = require("core.Viewport")
 local TuneOverrides = require("systems.TuneOverrides")
 local W = require("ui.TunePanelWidgets")
 local SCHEMA = require("data.tune_schema")
@@ -12,8 +13,8 @@ local Feel = {}
 local TEST_W = 78
 local GAP = 4
 
-function Feel.rows(area)
-    local rows, y = {}, area.y
+function Feel.rows(area, scroll)
+    local rows, y = {}, area.y - (scroll or 0)
     for _, group in ipairs(SCHEMA.feel) do
         rows[#rows + 1] = { kind = "group", group = group, rect = W.rect(area.x, y, area.w, W.ROW),
             test = W.rect(area.x + area.w - TEST_W, y, TEST_W, W.ROW - 3) }
@@ -27,8 +28,16 @@ function Feel.rows(area)
     return rows
 end
 
+-- 끝까지 내렸을 때의 스크롤 (항목이 패널보다 길면 휠로 내린다)
+function Feel.max_scroll(area)
+    local rows = Feel.rows(area)
+    local last = rows[#rows].rect
+    return math.max(0, last.y + last.h - (area.y + area.h))
+end
+
 function Feel.draw(panel, area)
-    for _, row in ipairs(Feel.rows(area)) do
+    Viewport.set_scissor(area.x - 4, area.y, area.w + 8, area.h)
+    for _, row in ipairs(Feel.rows(area, panel.feel_scroll)) do
         if row.kind == "group" then
             W.heading(row.rect.x, row.rect.y, row.rect.w - TEST_W - 8, I18n.t("tune.groups." .. row.group.id))
             W.button(row.test, I18n.t("tune.test"), { hot = W.inside(row.test, panel.px, panel.py) })
@@ -39,10 +48,14 @@ function Feel.draw(panel, area)
                 TuneOverrides.default(item.path), item, hot)
         end
     end
+    Viewport.set_scissor()
 end
 
 function Feel.press(panel, area, x, y)
-    for _, row in ipairs(Feel.rows(area)) do
+    if not W.inside(area, x, y) then
+        return false
+    end
+    for _, row in ipairs(Feel.rows(area, panel.feel_scroll)) do
         if row.kind == "group" and W.inside(row.test, x, y) then
             panel:demo(row.group.demo)
             return true

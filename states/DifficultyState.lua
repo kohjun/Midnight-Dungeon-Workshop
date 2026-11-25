@@ -4,7 +4,7 @@
 --   (서명 · 이름 입력은 없다 — 게임 문구는 플레이어를 "당신" · "사장님"으로 부른다).
 --   카드 클릭 또는 F1~F5 → wax_seal 전환(클릭 지점 또는 카드 중앙에 밀랍 인장)
 --   → IntroState(이야기) → lens_iris 전환 → RunState. [뒤로] / ESC → TitleState 메뉴.
--- 악몽은 베테랑 클리어 전까지 잠겨 있고(누르면 해금 조건 안내), 5단계 스승의 흔적은 악몽 클리어 전까지 '???' 봉인 카드로
+-- 악몽은 1~3단계 중 하나를 클리어하기 전까지 잠겨 있고(누르면 해금 조건 안내), 5단계 스승의 흔적은 악몽 클리어 전까지 '???' 봉인 카드로
 -- 가려져 있다 (누르면 "악몽 계약을 완수하면 봉인이 풀립니다"). 악몽을 클리어하면 진엔딩 캠페인 카드로 열린다.
 -- 처음 플레이는 여기를 거치지 않는다 (TitleState 가 견습 + 튜토리얼로 곧장 인트로). 여기서 시작하는 런은 튜토리얼이 꺼져 있고,
 -- 오른쪽 아래 [튜토리얼 다시 보기] 토글(기본 꺼짐, F6)을 켜면 고른 난이도에서 튜토리얼을 다시 켠다.
@@ -19,6 +19,7 @@ local Viewport = require("core.Viewport")
 local Audio = require("systems.Audio")
 local I18n = require("systems.I18n")
 local Progress = require("systems.Progress")
+local Edition = require("systems.Edition")
 local Button = require("ui.Button")
 local Draw = require("ui.Draw")
 local Lettering = require("ui.Lettering")
@@ -137,7 +138,8 @@ function DifficultyState:_press_card(index, point)
     local card = self._cards[index]
     self._press_point = point
     if not card.button:press() then
-        self._notice = Progress.is_veiled(card.id) and I18n.t("title.sealed_notice")     -- 봉인 카드: 악몽 완수 시 해금
+        self._notice = Edition.full_only(card.id) and I18n.t("edition.full_notice")      -- 체험판: 본편 전용 계약
+            or Progress.is_veiled(card.id) and I18n.t("title.sealed_notice")     -- 봉인 카드: 악몽 완수 시 해금
             or I18n.t("title.unlock_notice", { names = ContractCards.requirement_text(card.id) })
         self._notice_timer = NOTICE_TIME
     end
@@ -164,7 +166,9 @@ function DifficultyState:_draw_footer()
     local best, contract = Progress.best_endless_day()
     local record = best > 0 and I18n.t("endless.best_line", { day = best,
         contract = I18n.t("difficulty." .. (contract or "apprentice") .. ".name") }) or I18n.t("endless.best_none")
-    Draw.text(record, 0, L.endless_y, sw, "center", Draw.fit_size(record, sw - 240, { "label", 12 }), Parchment.INK)
+    if Edition.endless() then                      -- 체험판에는 심연 무한 모드가 없다
+        Draw.text(record, 0, L.endless_y, sw, "center", Draw.fit_size(record, sw - 240, { "label", 12 }), Parchment.INK)
+    end
     if self._notice_timer > 0 then
         Draw.text(self._notice, 0, L.notice_y, sw, "center", "button", Parchment.RED_INK, math.min(1, self._notice_timer * 2))
     end

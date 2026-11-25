@@ -92,6 +92,7 @@ return {
         decay = { after = 2.5, per_second = 45 },
         hurt = { drop = 1, heavy = 2, heavy_ratio = 0.15 },
         reward_mult = { D = 1.0, C = 1.0, B = 1.15, A = 1.35, S = 1.6 },
+        catalysts = { A = "mid", S = "high" },      -- 보상이 있는 결투(정찰 · 정예)의 A / S 등급 승리 = 진화 촉매 (data/weapon_evolution.lua)
     },
 
     bosses = {

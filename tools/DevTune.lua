@@ -60,10 +60,47 @@ function DevTune.keep_saves_in_memory()
     require("systems.Settings").use_memory_only(true)
 end
 
--- 패널 (save_path 를 주면 그곳에 저장 — 스모크 테스트가 프로젝트 파일 대신 임시 경로를 쓴다)
-function DevTune.panel(save_path)
+-- 효과음 시안 tools/sfx_drafts/<draft>/<name>.wav → 프로젝트의 assets/sfx_custom/<name>.wav (target 폴더를 주면 그곳). 성공 여부
+function DevTune.apply_sound(name, draft, target)
+    local source = love.filesystem.getSource()
+    target = target or (not love.filesystem.isFused() and source and (source .. "/assets/sfx_custom")) or nil
+    local path = "tools/sfx_drafts/" .. tostring(draft) .. "/" .. tostring(name) .. ".wav"
+    if target == nil or love.filesystem.getInfo(path) == nil then
+        return false
+    end
+    local file = io.open(target .. "/" .. name .. ".wav", "wb")
+    if file == nil then
+        print("[DEV] tune: cannot write " .. target .. "/" .. name .. ".wav")
+        return false
+    end
+    file:write(love.filesystem.read(path))
+    file:close()
+    print(string.format("[DEV] tune: sound %s <- draft %s", name, tostring(draft)))
+    return true
+end
+
+-- 그 소리의 교체 파일(.wav · .ogg)을 지운다 — 기본 소리로. 하나라도 지웠으면 true
+function DevTune.clear_sound(name, target)
+    local source = love.filesystem.getSource()
+    target = target or (not love.filesystem.isFused() and source and (source .. "/assets/sfx_custom")) or nil
+    if target == nil then
+        return false
+    end
+    local removed = false
+    for _, ext in ipairs({ "wav", "ogg" }) do
+        removed = os.remove(target .. "/" .. name .. "." .. ext) ~= nil or removed
+    end
+    return removed
+end
+
+-- 패널 (save_path · sound_target 을 주면 그곳에 — 스모크 테스트가 프로젝트 파일 대신 임시 경로를 쓴다)
+function DevTune.panel(save_path, sound_target)
     local TunePanel = require("ui.TunePanel")
-    return TunePanel({ save = function(list) return (DevTune.write(list, save_path)) end })
+    return TunePanel({
+        save = function(list) return (DevTune.write(list, save_path)) end,
+        apply_sound = function(name, draft) return DevTune.apply_sound(name, draft, sound_target) end,
+        clear_sound = function(name) return DevTune.clear_sound(name, sound_target) end,
+    })
 end
 
 function DevTune.install_if_requested(raw_args)

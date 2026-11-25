@@ -12,6 +12,7 @@ local FeedbackEconomy = require("ui.FeedbackEconomy")
 local FeedbackBoss = require("ui.FeedbackBoss")
 local FeedbackTrace = require("ui.FeedbackTrace")       -- '스승의 흔적' (은빛 인장 · 수기 · 포탈 간섭 · 봉인진)
 local FeedbackHero = require("ui.FeedbackHero")         -- 주인공 장비 · 3분류 배치 (거절 · 자동 배치 · 장비 마모 · 방어/반격)
+local FeedbackMarket = require("ui.FeedbackMarket")       -- 개편 패치 A: 정체 공개 · 흡수 진화 · 4성 스킬 · 길드 경매
 local CalendarText = require("ui.CalendarText")
 local ITEMS = require("data.items")
 local COMBAT = require("data.combat")
@@ -55,6 +56,7 @@ function Feedback:new(fx, hud, workshop)
     FeedbackBoss.subscribe(self)
     FeedbackTrace.subscribe(self)
     FeedbackHero.subscribe(self)
+    FeedbackMarket.subscribe(self)
 end
 
 function Feedback:destroy()

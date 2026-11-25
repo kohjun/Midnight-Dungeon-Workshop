@@ -124,6 +124,7 @@ local function check_panel(shots)
     local FORGE, AUDIO, SKIN = require("data.forge"), require("data.audio"), require("data.ui_skin")
     local K = require("tools.SmokeTraceBattle").kit
     local temp = love.filesystem.getSaveDirectory() .. "/" .. TEMP_OVERRIDES
+    local project_overrides = love.filesystem.read("data/tune_overrides.lua")
     local panel = require("tools.DevTune").panel(temp)
     StateManager.set_dev_layer(panel:layer())
     StateManager.dispatch("keypressed", "f9", "f9", false)
@@ -160,27 +161,30 @@ local function check_panel(shots)
     check(panel.sound == "forge_strike", "clicking a sound row selects it")
     check(love.audio == nil or #require("systems.Audio").stats().missing > 0
         or (require("systems.Audio").stats().played.forge_strike or 0) > played, "clicking a sound row plays it")
-    drag(StateManager, { x = body.x, y = body.y + body.h - 84 + 24, w = body.w, h = 23 }, 0.5, 0)
+    drag(StateManager, { x = body.x, y = body.y + body.h - 112 + 52, w = body.w, h = 23 }, 0.5, 0)
     check(AUDIO.sfx.forge_strike.volume == 0, "the volume slider writes the sound's volume")
     K.render("smoke_tune_sfx.png", shots, function() scene() panel:draw() end)
 
     click(StateManager, TunePanel.tab_rect(3).x + 10, TunePanel.tab_rect(3).y + 10)
-    click(StateManager, body.x + 40, body.y + 32 + 21 + 8)
-    check(panel.tab == "ui" and panel.slot == "parchment_card", "the UI tab selects skin slots")
-    drag(StateManager, { x = body.x, y = body.y + 32 + 210 + 8, w = body.w, h = 23 }, 0.2, 0.5)
-    check(SKIN.slots.parchment_card.left == 48, "the inset slider writes the slot inset")
+    local Skin = require("ui.TunePanelSkin")
+    click(StateManager, body.x + 40, body.y + Skin.LIST_TOP + Skin.LINE_H + 8)
+    check(panel.tab == "ui" and panel.slot == "tooltip_frame", "the UI tab selects skin slots")
+    local slots = #require("data.ui_skin").order
+    drag(StateManager, { x = body.x, y = body.y + Skin.LIST_TOP + Skin.LINE_H * slots + 8, w = body.w, h = 23 }, 0.2, 0.5)
+    check(SKIN.slots.tooltip_frame.left == 48, "the inset slider writes the slot inset")
     local half = (body.w - 8) / 2
     click(StateManager, body.x + half + 20, body.y + 8)
     check(not require("ui.UiSkin").enabled(), "the image / code toggle switches the skin off")
     click(StateManager, body.x + half + 20, body.y + 8)
+    check(require("ui.UiSkin").enabled(), "the toggle switches the skin back on")
     K.render("smoke_tune_ui.png", shots, function() scene() panel:draw() end)
 
     check(#TuneOverrides.changed() == 3, "three values moved")
     click(StateManager, TunePanel.save_rect().x + 10, TunePanel.save_rect().y + 10)
     local saved = assert(load(love.filesystem.read(TEMP_OVERRIDES)))()
     check(saved["forge.strike.shake"] == 1.5 and saved["audio.sfx.forge_strike.volume"] == 0
-        and saved["ui_skin.slots.parchment_card.left"] == 48, "[Save values] writes only the moved values")
-    check(next(require("data.tune_overrides")) == nil, "the project data/tune_overrides.lua is not touched by the test")
+        and saved["ui_skin.slots.tooltip_frame.left"] == 48, "[Save values] writes only the moved values")
+    check(love.filesystem.read("data/tune_overrides.lua") == project_overrides, "the project data/tune_overrides.lua is not touched")
     click(StateManager, TunePanel.reset_rect().x + 10, TunePanel.reset_rect().y + 10)
     check(#TuneOverrides.changed() == 0 and FORGE.strike.shake == 0.28 and AUDIO.sfx.forge_strike.volume == 0.9,
         "[Reset] restores every default")

@@ -80,6 +80,8 @@ return {
         seal_clue_found = { file = "assets/sfx/seal_clue_found.wav", category = "bell", volume = 0.7, min_interval = 0.2, voices = 1 },
         master_toll = { file = "assets/sfx/master_toll.wav", category = "bell", volume = 1.0, min_interval = 1.0, voices = 1 },
         aegis_break = { file = "assets/sfx/aegis_break.wav", category = "impact", volume = 0.95, min_interval = 0.3, voices = 1 },
+        -- 밤 연쇄 처치 폭발 (ui/ChainCounter 의 ui:chain_burst — tools/audio_feedback.py): 쿵 + 금속 아르페지오 + 동전 반짝임
+        chain_burst = { file = "assets/sfx/chain_burst.wav", category = "coin", volume = 0.8, min_interval = 0.4, voices = 1 },
     },
 
     -- 누르고 있는 동안만 이어지는 입력 루프(UV · 세척)와 장면 배경음·앰비언스(scene = true — scenes 목록)
@@ -153,5 +155,6 @@ return {
         ["master:seal_lit"] = "flaw_found",                   -- 봉인 공명 슬롯 점화: 딸깍 + 맑은 울림 (꺼짐은 화면 연출만)
         ["master:array_complete"] = "forge_overclock_ok",     -- 봉인진 4칸 완성: 웅장한 모루 타격 + 장조 종소리
         ["calendar:interference_rose"] = "intro_thunder",     -- 새 달 아침 포탈 간섭 상승: 인트로의 마나 폭풍 천둥
+        ["ui:chain_burst"] = "chain_burst",                   -- 밤 연쇄 처치 폭발 (ui/ChainCounter)
     },
 }

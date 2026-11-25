@@ -4,6 +4,7 @@
 --   오른쪽 64%: 와이드 전투 레인(ui/LaneView — 방벽·포탈·몬스터·보스)
 -- 무기 공격 연출(ui/AttackEffects)은 진열장과 레인 위에 그린다: 투사체·광선은 무기가 놓인 칸의 정중앙에서 나간다.
 -- 몬스터에 마우스를 올리면 그 위에 양피지 툴팁(ui/MonsterTooltip)을 그린다.
+-- [피해] 버튼 · G 로 연 실시간 딜미터(ui/DamageMeterView — systems/CombatMeter)는 레인 하늘에 반투명 판으로 그린다.
 
 local I18n = require("systems.I18n")
 local Frame = require("ui.Frame")
@@ -12,6 +13,7 @@ local LaneView = require("ui.LaneView")
 local OverclockLever = require("ui.OverclockLever")
 local MonsterTooltip = require("ui.MonsterTooltip")
 local SpeedToggle = require("ui.SpeedToggle")
+local DamageMeterView = require("ui.DamageMeterView")
 local Grid = require("systems.Grid")
 local ART = require("data.art")
 local LAYOUT = require("data.layout")
@@ -32,6 +34,9 @@ function NightLayoutView.draw(workshop, input, time, layers)
     GridView.draw_grid(workshop, input, time)
     OverclockLever.draw(workshop, input, time, NIGHT.lever_panel)
     layers.attacks:draw(workshop.combat)
+    if input.meter_open then                            -- [피해] · G: 실시간 딜미터 (레인 하늘, 반투명)
+        DamageMeterView.draw(workshop.meter, NIGHT.meter, { rows = NIGHT.meter.rows, time = time })
+    end
     if input.drag == nil then
         MonsterTooltip.draw_hovered(workshop.combat, input.pointer)
     end

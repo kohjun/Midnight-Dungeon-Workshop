@@ -17,6 +17,7 @@ local ART = require("data.art")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 local HeroEquipView = require("ui.HeroEquipView")
+local WaveIntelView = require("ui.WaveIntelView")
 
 local DayLayoutView = {}
 
@@ -44,6 +45,7 @@ end
 -- ambient: ui/AmbientEffects (주인장 반응 · 유물 튀어 오름 · 금빛 먼지)
 function DayLayoutView.draw(workshop, input, time, ambient)
     WorkbenchView.draw(workshop, input, time, ambient)
+    WaveIntelView.draw(workshop, time)      -- 오늘 밤 웨이브 제보 배지 ('나의 작업대' 간판 왼쪽 — systems/WaveIntel)
     if ambient ~= nil then
         ambient.flaw_hint:draw(workshop, time)  -- 공방 개조 '자동 판별 보조' 의심 표식 (ui/FlawHint)
         ambient:draw_forge(time)            -- 용광로 오버클럭 가열·대성공 배너·파괴 균열 (ui/ForgeDrama)

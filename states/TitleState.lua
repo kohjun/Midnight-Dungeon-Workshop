@@ -35,6 +35,8 @@ local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
 local SteamBridge = require("systems.SteamBridge")
+local Edition = require("systems.Edition")
+local PlaytestLog = require("systems.PlaytestLog")
 
 local TitleState = Class:extend()
 
@@ -46,7 +48,10 @@ function TitleState:enter(params)
     CursorManager.install()          -- 커스텀 커서 (운영체제 커서를 숨기고 맨 위에 그린다)
     params = params or {}
     Audio.init()
-    SteamBridge.init()               -- 스팀 도전과제 어댑터 (SDK 가 없으면 로컬 기록만 — 한 번만 초기화)
+    PlaytestLog.install()            -- 플레이테스트 기록 (data/edition.lua 의 playtest_log 가 켜져 있을 때만 · 한 번만)
+    if Edition.steam() then
+        SteamBridge.init()           -- 스팀 도전과제 어댑터 (SDK 가 없으면 로컬 기록만 — 한 번만 초기화, 체험판은 끈다)
+    end
     Audio.set_scene("title")         -- 공방 드론 + 밤비 앰비언스 (다른 화면으로 가면 크로스페이드)
     self._time = 0
     self._tweens = Tween.Group()
@@ -192,7 +197,8 @@ function TitleState:draw()
         love.graphics.pop()
         Draw.text(I18n.t("title.hint"), 0, L.hint_y, LEFT_W, "center", "label", C.text_dim, self._anim.menu)
     end
-    Draw.text("v" .. VERSION.version, 0, Viewport.height() - 24, Viewport.width() - 14, "right", "label", C.text_dim,
+    local version = "v" .. VERSION.version .. (Edition.is_demo() and ("  " .. I18n.t("edition.badge")) or "")
+    Draw.text(version, 0, Viewport.height() - 24, Viewport.width() - 14, "right", "label", C.text_dim,
         0.45 * self._anim.logo)                    -- 오른쪽 아래 구석에 은은한 버전 (data/version.lua)
     if self._modal ~= nil then
         self._modal:draw()

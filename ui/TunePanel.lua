@@ -34,7 +34,7 @@ function TunePanel:new(host)
     self._host = host or {}
     self.visible, self.tab = false, "feel"
     self.px, self.py = -1, -1
-    self.sound, self.slot, self.sfx_scroll = nil, SKIN.order[1], 0
+    self.sound, self.slot, self.sfx_scroll, self.feel_scroll = nil, SKIN.order[1], 0, 0
     self._drag, self._toast, self._timers = nil, nil, {}
 end
 
@@ -89,6 +89,26 @@ function TunePanel:save()
     local list = TuneOverrides.changed()
     local ok = self._host.save ~= nil and self._host.save(list)
     self:toast(ok and I18n.t("tune.saved", { count = #list }) or I18n.t("tune.save_failed"))
+    return ok
+end
+
+-- 효과음 시안 → assets/sfx_custom/<name>.wav (host.apply_sound) · 교체 파일 지우기 (host.clear_sound), 그 뒤 Audio.reload()
+function TunePanel:apply_sound(name, draft)
+    local ok = self._host.apply_sound ~= nil and self._host.apply_sound(name, draft)
+    if ok then
+        require("systems.Audio").reload()
+        self.sfx_draft = nil
+    end
+    self:toast(ok and I18n.t("tune.sfx.applied", { name = name, id = draft:upper() }) or I18n.t("tune.save_failed"))
+    return ok
+end
+
+function TunePanel:clear_sound(name)
+    local ok = self._host.clear_sound ~= nil and self._host.clear_sound(name)
+    if ok then
+        require("systems.Audio").reload()
+    end
+    self:toast(ok and I18n.t("tune.sfx.cleared", { name = name }) or I18n.t("tune.save_failed"))
     return ok
 end
 
@@ -186,8 +206,10 @@ function TunePanel:input(callback, a, b, c)
     elseif callback == "mousereleased" and (self._drag ~= nil or self._held) then
         self._drag, self._held = nil, false
         return true
-    elseif callback == "wheelmoved" and self.visible and self.tab == "sfx" and W.inside(PANEL, self.px, self.py) then
-        self.sfx_scroll = math.max(0, math.min(Sfx.max_scroll(TunePanel.body_rect()), self.sfx_scroll - b * 38))
+    elseif callback == "wheelmoved" and self.visible and self.tab ~= "ui" and W.inside(PANEL, self.px, self.py) then
+        local key = self.tab == "sfx" and "sfx_scroll" or "feel_scroll"
+        local limit = (self.tab == "sfx" and Sfx or Feel).max_scroll(TunePanel.body_rect())
+        self[key] = math.max(0, math.min(limit, self[key] - b * 38))
         return true
     end
     return false

@@ -1,10 +1,8 @@
 -- systems/GuildQuests.lua
 -- 던전 관리 길드 의뢰 — 3일 주기 3택1 (data/quests.lua · 규칙 systems/QuestRules · 화면 ui/GuildQuestTab · ui/AcceptedQuestBoardView).
---   offers : first_day(2일차) 아침, 그 뒤 cycle_start(4일차)부터 refresh_every 일마다(2 · 4 · 7 · 10 …일) 아침에 서로 다른 후보 offer_count 개("quests" 난수, 진행 중인 id
---            제외 · 보스 토벌은 가까운 보스 밤이 있을 때만) → "quest:offers_posted". 그 주기 안에 하나만 수락 — 나머지는 그 주기
---            마감("closed"). 후보는 다음 갱신까지 남는다 (보스 토벌 후보는 그 보스 밤이 지나면 내려간다).
---            맡은 의뢰(accepted · done)가 max_active 개면 더 고를 수 없다 (한 주기에 하나씩이라 보통 막히지 않는다).
---   board  : accepted → 달성 done("quest:ready") → [보상 수령] claim("quest:completed" — 골드 · 연마석 · 유지비 할인 · 수리) → claimed.
+--   offers : 2 · 4 · 7 · 10 …일 아침 서로 다른 후보 offer_count 개("quests" 난수, 진행 중인 id 제외 · 보스 토벌은 가까운 보스 밤이
+--            있을 때만) → "quest:offers_posted". 한 주기에 하나만 수락 — 나머지는 마감("closed"), 후보는 다음 갱신까지 남는다.
+--   board  : accepted → 달성 done("quest:ready") → [보상 수령] claim("quest:completed" — 골드 · 연마석 · 유지비 할인 · 수리 · 촉매) → claimed.
 --            기한(수락한 날 + days − 1, 보스 토벌은 그 보스 밤 — 그 일차의 밤이 끝나는 새벽)을 넘기면 failed — 위약금 즉시,
 --            모자란 몫은 다음 결계 유지비에 가산("quest:failed"). 끝난 의뢰(claimed · failed)는 칸에서 바로 빠지고 다음 아침 정리된다.
 --            납품은 deliver(임시 거치대 · 작업대의 맞는 유물), 적발 · 보스는 이벤트 구독(생성자 한 번), 과부하 시험은 새벽 판정.
@@ -268,8 +266,10 @@ function GuildQuests:claim(index)
         discount = select(2, workshop.tribute:discount_ratio_next(workshop.day, reward.discount, QUESTS.discount_cap))
     end
     local repaired = reward.repair > 0 and workshop:heal(reward.repair, "quest") or 0
+    if reward.catalyst ~= nil then workshop.evolution:add_catalyst(reward.catalyst, 1) end       -- 고위 의뢰: 진화 촉매
     EventBus.emit("quest:completed", {
         id = quest.id, source = "guild", gold = reward.gold, stones = reward.stones, discount = discount, repair = repaired, quest = quest,
+        catalyst = reward.catalyst,
     })
     return true
 end

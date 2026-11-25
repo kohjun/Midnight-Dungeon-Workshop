@@ -11,7 +11,7 @@ function FireEffects.grant_burn(item, effect, ctx)
         event = "combat:hit",
         fn = function(payload)
             if payload.item ~= item and not payload.chained and Helpers.adjacent(ctx.inventory, item, payload.item) then
-                payload.monster:apply_burn(effect.dps * item:power_mult() * (payload.burn_mult or 1), effect.duration)
+                payload.monster:apply_burn(effect.dps * item:power_mult() * (payload.burn_mult or 1), effect.duration, item)
             end
         end,
     } }

@@ -109,7 +109,8 @@ function SmokeMenuScenario.build(S, ctx)
         S.click_rect(Modal.footer_rect(1, 2), "menu: confirm restart (step 2)"), S.expect_event("run:started"),
         S.check("restarted from day 1 on the same difficulty", function()
             local w = workshop()
-            return w.day == 1 and w.difficulty_id == "broker" and w.gold == 220 and menu() == nil
+            return w.day == 1 and w.difficulty_id == "broker" and w:meta_value("start_gold") > 0 and menu() == nil
+                and w.gold == w.rules.start_gold + w:meta_value("start_gold")
                 and ctx.last["run:ended"].reason == "abandoned"
         end),
 
@@ -133,7 +134,8 @@ function SmokeMenuScenario.build(S, ctx)
         S.press("escape"), S.wait(5), S.check("ESC resumes the game", function() return menu() == nil end),
 
         -- 영어 HUD · 밤 배속 · 일시 정지
-        S.button("summon"), S.expect_event("appraisal:customer_arrived"), S.wait_seconds(0.9), S.shot("hud_en"),
+        S.check("the free morning guest waits at the counter", function() return workshop().appraisal:bench_item() ~= nil end),
+        S.wait_seconds(0.9), S.shot("hud_en"),
         S.call("stock a weapon for the night", function()
             local item = require("entities.Item")("lightning_orb", { grade = "rare" })
             item.owned = true

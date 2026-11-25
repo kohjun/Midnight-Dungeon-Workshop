@@ -8,6 +8,7 @@
 
 local RNG = require("core.RNG")
 local Progress = require("systems.Progress")
+local MasterLore = require("systems.MasterLore")
 local MetaProgression = require("systems.MetaProgression")
 local Endings = require("systems.Endings")
 local EndlessMode = require("systems.EndlessMode")
@@ -22,7 +23,9 @@ function RunResult.build(workshop, reason)
         EndlessMode.finish(workshop, result)
     elseif reason == "victory" then
         result.endless_snapshot = RunSave.snapshot(workshop)      -- 승리 순간 그대로 (결과 화면 → 심연 무한 모드)
+        local lore_before = MasterLore.snapshot()
         result.unlocked = Progress.mark_cleared(workshop.difficulty_id)
+        result.lore_new = MasterLore.newly_unlocked(lore_before)    -- 이번 클리어로 새로 열린 '스승의 기록'
         result.ending = Endings.decide(workshop)
         result.ending_new = MetaProgression.record_ending(result.ending)
         result.medal_new = Progress.record_ending(result.ending)         -- 진엔딩 훈장 (data/endings.lua 의 medal)

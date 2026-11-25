@@ -35,10 +35,11 @@ local function collect_income(workshop)
     return income
 end
 
--- 1일차 아침 (의뢰는 2일차부터 — morning 이 갱신일만 게시한다)
+-- 1일차 아침 (의뢰는 2일차부터 — morning 이 갱신일만 게시한다) + 아침 무료 손님
 function DayCycle.announce_first_day(workshop)
     workshop.quests:morning(workshop.day)
     EventBus.emit("phase:day_started", { day = workshop.day, income = 0 })
+    workshop.appraisal:morning_visit()
 end
 
 function DayCycle.finish_night(workshop)
@@ -76,9 +77,10 @@ end
 function DayCycle.start_next_day(workshop)
     workshop.day = workshop.day + 1
     workshop.phase = "day"
-    workshop.summons_today = 0                 -- 손님 호출 비용은 아침마다 1회차 기본값으로
+    workshop.summons_today = 0                 -- 하루 손님 5명 · 호출 비용은 아침마다 처음부터
     workshop.supplies:morning_refill()
     workshop.shop:new_day()
+    workshop.auction:new_day()
     workshop.quests:morning(workshop.day)      -- 3일 주기 갱신일이면 새 후보 (끝난 의뢰 정리는 매일)
     local income = workshop._pending_income or 0
     workshop._pending_income = nil
@@ -91,6 +93,7 @@ function DayCycle.start_next_day(workshop)
     if level ~= nil then
         EventBus.emit("calendar:interference_rose", { level = level, day = workshop.day, workshop = workshop })
     end
+    workshop.appraisal:morning_visit()         -- 아침 무료 손님 (작업대가 비어 있으면)
 end
 
 return DayCycle

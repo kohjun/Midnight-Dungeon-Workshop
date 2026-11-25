@@ -28,6 +28,7 @@ local TOOLS = { uv = true, brush = true }
 local KEY_BUTTONS = {
     { "tool_uv", "uv" }, { "tool_brush", "brush" }, { "buy", "buy" }, { "forge", "forge" },
     { "start_night", "start_night" }, { "overclock", "overclock" }, { "speed_toggle", "speed" }, { "summon", "summon" },
+    { "damage_meter", "meter" },
 }
 
 -- open_modal(kind): 버튼이 창("upgrades" | "guild" | "quests" | "compendium" | "menu")을 요청할 때 호출 (없으면 무시)
@@ -37,6 +38,7 @@ function WorkshopInput:new(workshop, open_modal)
     local x, y = Viewport.mouse_position()
     self.pointer = { x = x, y = y, down = false }
     self.tool = "none"
+    self.meter_open = false         -- 밤 실시간 딜미터 판 (ui/NightButtons 의 [피해] · G)
     self.drag = nil
     self.time = 0
     self._scrub_warned = false

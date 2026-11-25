@@ -187,6 +187,13 @@ function SHAPES.stone()         -- 연마석: 비스듬한 숫돌 + 반짝임
     LG.line(0.22, -0.38, 0.38, -0.38)
 end
 
+function SHAPES.chart()         -- 딜미터: 바닥선 + 높이가 다른 막대 셋
+    LG.line(-0.44, 0.4, 0.44, 0.4)
+    LG.rectangle("fill", -0.36, 0.0, 0.18, 0.36)
+    LG.rectangle("fill", -0.09, -0.36, 0.18, 0.72)
+    LG.rectangle("fill", 0.18, -0.14, 0.18, 0.5)
+end
+
 function SHAPES.lock()
     LG.arc("line", "open", 0, -0.08, 0.2, math.pi, math.pi * 2, 10)
     LG.rectangle("fill", -0.3, -0.08, 0.6, 0.44, 0.06, 0.06)

@@ -4,7 +4,8 @@
 return {
     dawn = {
         title = "{date} 밤 방어 성공",
-        kills = "{progress} · 처치 {count}마리 · 새벽이 밝았습니다",
+        kills = "{progress} · 처치 {count} · 연쇄 최고 {chain} · 피해 {damage}",
+        best_weapon = "최고 무기",
         kill_gold = "몬스터 처치 보상",
         overclock_gold = "과부하 보너스",
         flawless = "방벽 무피해 보너스",
@@ -12,8 +13,8 @@ return {
         stones = "획득 연마석",
         total = "총합 정산 수익",
         total_value = "+{gold} G · 연마석 +{stones}",
-        next_day = "다음 날 영업 시작",
-        hint = "클릭 또는 Space 로 계속",
+        next_day = "다음 날로",
+        hint = "Space · [다음 날로]",
     },
     monster_tip = {
         tier_normal = "일반",

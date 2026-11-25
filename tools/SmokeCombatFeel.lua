@@ -59,7 +59,7 @@ local function check_impacts()
     local LAYOUT = require("data.layout")
     local w = require("systems.Workshop")({ difficulty = "broker" })
     local scale = LAYOUT.night.field_scale
-    local hammer, sword = Item("starforge_hammer", { grade = "rare" }), Item("flame_sword", { grade = "rare" })
+    local hammer, sword = Item("starforge_hammer", { grade = "rare", star = 2 }), Item("flame_sword", { grade = "rare", star = 2 })   -- 2성: 특성 해금
     hammer.owned, sword.owned = true, true
     w.inventory:place(hammer, "grid", 13)
     w.inventory:place(sword, "grid", 12)
@@ -171,7 +171,7 @@ local function check_forge_and_uv(canvas)
     -- UV 적발: 위조 이벤트 · 할인 · 모험가 반응
     local reaction = require("ui.GuestReaction")()
     local item = Item("golden_chalice", { grade = "rare", claimed_grade = "legendary", flaw = "curse", adventurer = "cedric",
-        ask_mult = 1.3 })
+        ask_mult = 1.3, uv_discount = 0.25 })            -- UV 로 찾은 저주 = 25% 할인
     w.inventory:remove(relic)
     w.appraisal:present_customer(item, false)
     local forged = 0

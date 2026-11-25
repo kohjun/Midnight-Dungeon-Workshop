@@ -14,6 +14,7 @@ return {
         start_night = { "n" },
         overclock = { "o" },
         speed_toggle = { "tab" },       -- 밤: 전투 배속 1x → 2x → 3x
+        damage_meter = { "g" },         -- 밤: 실시간 딜미터 열기 · 닫기 (ui/DamageMeterView)
         summon = { "r" },               -- 낮: [손님 호출] (작업대가 비었을 때만 — 손님이 있으면 안내만, 결과 화면의 retry 와 다른 상태)
         replay_tutorial = { "f6" },     -- 난이도 계약서: [튜토리얼 다시 보기] 토글 (서명란이 글자를 받으므로 F 키)
         open_all = { "f7" },            -- 난이도 계약서: [1일차부터 모든 기능 열기] 토글 (systems/RunUnlock)
@@ -46,7 +47,7 @@ return {
     -- 버튼 모서리에 표시하는 키 힌트 (버튼 id → 표기)
     hints = {
         uv = "1", brush = "2", buy = "3", forge = "4", summon = "R",
-        start_night = "Space", overclock = "Space", settings = "Esc", speed = "Tab",
+        start_night = "Space", overclock = "Space", settings = "Esc", speed = "Tab", meter = "G",
     },
     -- 포탈 결투 스킬 바 · 툴팁에 보이는 키 (ui/PortalHudView · PortalText)
     portal_keys = { attack = "X", block = "C", roll = "Space", q = "A", e = "S", r = "D", ultimate = "F" },

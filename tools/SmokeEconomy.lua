@@ -160,7 +160,8 @@ local function check_meta()
     local bonuses = MetaProgression.bonuses()
     check(bonuses.start_gold == 40 and bonuses.grid_stage == 2 and bonuses.max_hp == 30, "meta bonuses aggregate")
     local w = Workshop({ difficulty = "broker", meta = bonuses })
-    check(w.gold == 220 and w.max_hp == 130 and w:is_cell_open(11), "meta bonuses apply to a new run (3x4 start)")
+    local start = require("data.difficulties").modes.broker.start_gold
+    check(w.gold == start + 40 and w.max_hp == 130 and w:is_cell_open(11), "meta bonuses apply to a new run (3x4 start)")
     w:destroy()
 
     -- save_meta.lua 형식 왕복 (임시 파일)

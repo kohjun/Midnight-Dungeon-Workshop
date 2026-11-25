@@ -29,7 +29,7 @@ local TARGETS = {
     high_level = 7,                 -- 승리 런의 최고 강화 단계가 이 이상인 몫
     cursed_bins = 6,                -- 최종일 보스 처치 때 진열장 저주 유물 수 히스토그램 0 .. 6+
     victory = {                     -- 계약별 승률 목표 (밖이면 LOW / HIGH)
-        apprentice = { 0.80, 0.90 }, broker = { 0.55, 0.70 }, veteran = { 0.30, 0.45 }, abyss = { 0.15, 0.22 },
+        apprentice = { 0.80, 0.90 }, broker = { 0.55, 0.70 }, veteran = { 0.30, 0.45 }, abyss = { 0.20, 0.25 },
         master_trace = { 0.30, 0.45 },
     },
 }
@@ -92,6 +92,8 @@ function BalanceReport.track(w, record)
     on("economy:tribute_missed", function(p) record.missed[p.day], record.before[p.day] = true, p.gold end)
     on("phase:night_started", function() record._wear = wear_snapshot(w) end)
     require("tools.BalanceTraceReport").track(w, record, on)       -- '스승의 흔적' 캠페인이면 수기 · 최종 보스 기록
+    require("tools.BalanceSpike").track(w, record, on)             -- 폭발(연쇄 처치) · 화력 천장 · 체험판 이정표
+    require("tools.BalancePatch").track(w, record, on)             -- 하루 손님 · [바로 매입] · 흡수 진화 · 경매
     on("phase:night_ended", function()
         settle_wear(w, record)
         local crowd = w.combat.night_spawns or 0         -- 그 밤 레인에 나온 몬스터 (웨이브 · 우두머리 · 소환)
@@ -244,6 +246,8 @@ function BalanceReport.summarize(difficulty, records)
     end
     Text.forge(emit, records, BalanceReport.forge_tempo(records), BalanceReport.wear(records))
     Text.crowd(emit, records)
+    require("tools.BalanceSpike").report(emit, records)
+    require("tools.BalancePatch").report(emit, records)
     require("tools.BalanceHero").report(emit, records)
     require("tools.BalancePortal").report(emit, records)
     Text.wall(emit, records, BalanceReport.wall_share(records))

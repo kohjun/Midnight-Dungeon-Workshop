@@ -68,7 +68,9 @@ function Tutorial:_send_first_customer()
     local item = Item(spec.proto, {
         grade = spec.grade, claimed_grade = spec.claimed_grade, flaw = spec.flaw,
         flaw_mark = spec.flaw_mark, contamination = spec.contamination, grime = spec.grime, adventurer = spec.adventurer,
+        uv_discount = spec.uv_discount,
     })
+    self._workshop.summons_today = math.max(self._workshop.summons_today, 1)     -- 그날의 무료 손님
     self._workshop.appraisal:present_customer(item)
 end
 

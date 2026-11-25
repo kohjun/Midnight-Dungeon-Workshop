@@ -160,6 +160,10 @@ function RunState:update(dt)
     self._time = self._time + dt
     self._hud:update(dt)
     self._fx:update(dt)     -- 연출(파티클·플래시)은 일시 정지 중에도 마저 사라진다
+    local menu = self._overlays.menu        -- 길드 경매: 실제 시간 (길드 창 · 다른 창이 열려 있어도 흐르고, 시스템 메뉴만 멈춘다)
+    if menu == nil or menu.kind ~= nil then
+        self._workshop.auction:update(dt)
+    end
     if self._overlays:update_menu(dt) then
         return      -- 시스템 메뉴가 열려 있다: 게임 규칙·입력은 일시 정지
     end

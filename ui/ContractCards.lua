@@ -4,7 +4,7 @@
 --   일반 카드 : 계약 증서(ui/ContractVellum) — 밝은 양피지 · 먹선 테두리 · 그을린 가장자리 · 이중 먹줄, 왼쪽 위 단계 색 밀랍 인장(숫자) ·
 --              "N단계 · 난이도"(단계 색 먹) · 이름(먹 장식 글자) · 먹줄 · 조항 3줄(먹) · 먹줄 · [모래시계] 플레이타임 · 황동 [F키] 꼬리표 ·
 --              오른쪽 위 붉은 "클리어" 도장 / 사계절 표식. 호버 = 들림 · 확대 · 금빛 번짐
---   잠긴 카드 : 잿빛 종이 + 가로지르는 쇠사슬 · 자물쇠 + 해금 조건 (악몽 — 베테랑 클리어 전)
+--   잠긴 카드 : 잿빛 종이 + 가로지르는 쇠사슬 · 자물쇠 + 해금 조건 (악몽 — 1~3단계 중 하나를 클리어하기 전)
 --   봉인 카드 : 5단계 스승의 흔적이 잠겨 있는 동안(악몽 클리어 전, Progress.is_veiled) — 그을린 증서 위 '???' 검은 잉크로 지워진 조항 +
 --              붉은 밀랍 인장 (호버 = 핏빛 번짐)
 --              + "봉인된 계약 · 악몽 완수 시 해금" (문구 difficulty.<id>.veiled.*, 누르면 해금 안내만)
@@ -15,6 +15,7 @@
 
 local I18n = require("systems.I18n")
 local Progress = require("systems.Progress")
+local Edition = require("systems.Edition")
 local Calendar = require("systems.Calendar")
 local Draw = require("ui.Draw")
 local Icons = require("ui.Icons")
@@ -87,10 +88,13 @@ function ContractCards.rect(index)
     error("ContractCards: no card slot for index " .. tostring(index))
 end
 
--- 해금 조건 문구: "'그레이븐의 베테랑'" (여러 개면 "또는"으로 잇는다)
+-- 해금 조건 문구: "'그레이븐의 베테랑'" (둘이면 "또는"으로 잇고, 셋 이상 — 1~3단계 계약 중 하나 — 이면 "1~3단계 중 하나")
 function ContractCards.requirement_text(id)
-    local names = {}
-    for _, required in ipairs(Progress.unlock_requirements(id)) do
+    local names, requirements = {}, Progress.unlock_requirements(id)
+    if #requirements > 2 then
+        return I18n.t("title.any_base")
+    end
+    for _, required in ipairs(requirements) do
         names[#names + 1] = I18n.t("title.quoted", { name = I18n.t("difficulty." .. required .. ".name") })
     end
     return table.concat(names, I18n.t("title.requirement_join"))
@@ -138,7 +142,8 @@ local function draw_contract(index, card, x, y, w, h, unlocked, hover)
     else
         Vellum.chains(x, y + 70, w, h - 112, 0.9)
         Icons.draw("lock", 0, y + 100, 30, { 0.20, 0.18, 0.18 }, 1)
-        local text = I18n.t("title.unlock_requirement", { names = ContractCards.requirement_text(card.id) })
+        local text = Edition.full_only(card.id) and I18n.t("edition.full_only")         -- 체험판: 본편 전용 계약
+            or I18n.t("title.unlock_requirement", { names = ContractCards.requirement_text(card.id) })
         local tw = Draw.font(SIZE.small):getWidth(text) + 16
         Draw.set_color({ 0.93, 0.88, 0.76 }, 0.92)               -- 사슬 위 조건 꼬리표
         LG.rectangle("fill", -tw / 2, y + 116, tw, 22, 4, 4)

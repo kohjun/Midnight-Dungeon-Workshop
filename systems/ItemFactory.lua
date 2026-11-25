@@ -10,6 +10,8 @@ local ITEMS = require("data.items")
 local ARMORS = require("data.armors")
 local BALANCE = require("data.balance")
 local ADVENTURERS = require("data.adventurers")
+local HISTORY = require("data.customer_history")
+local EVOLUTION = require("data.weapon_evolution")
 
 local ItemFactory = {}
 
@@ -186,34 +188,32 @@ local function shift_grade(grade, delta)
     return order[rank]
 end
 
--- 손님이 말하는 등급: 정직하거나, 부풀리거나(악덕 손님·위조), 모르고 낮춰 말한다
-local function claim_grade(rng, grade, rules, adventurer)
-    if rng:chance(math.min(0.98, setting(rules, "honest_chance") * trait(adventurer, "honest_mult"))) then
-        return grade
-    end
-    local overclaim = adventurer and adventurer.overclaim or setting(rules, "overclaim_chance")
-    local delta = rng:chance(overclaim) and 1 or -1
-    return shift_grade(grade, delta)
-end
-
-local function roll_flaw(rng, proto, rules, adventurer)
-    if proto.innate_flaw ~= nil then
-        return proto.innate_flaw
-    end
-    if not rng:chance(math.min(0.95, setting(rules, "flaw_chance") * trait(adventurer, "flaw_mult"))) then
-        return nil
-    end
+-- 사기일 때 결함 종류: 균열 · 저주 · 위조 (data/customer_history.lua 의 defects × 모험가 성향 · 난이도 flaw_weights)
+local function roll_defect(rng, rules, adventurer)
     local weights = setting(rules, "flaw_weights") or {}
+    local bias = { crack = trait(adventurer, "flaw_mult"), curse = trait(adventurer, "curse_mult"),
+        forged = 1 / math.max(0.2, trait(adventurer, "honest_mult")) }
     local entries = {}
     for _, id in ipairs(FLAW_IDS) do
-        local weight = weights[id] or 1
-        if id == "curse" then
-            weight = weight * trait(adventurer, "curse_mult")
-        end
-        entries[#entries + 1] = { id = id, weight = weight }
+        entries[#entries + 1] = { id = id, weight = (HISTORY.defects[id] or 1) * (weights[id] or 1) * bias[id] }
     end
     return rng:weighted_pick(entries).id
 end
+
+-- 후반 · 무한 모드 손님 무기의 성급 (data/weapon_evolution.lua 의 late_stars — 일차가 모자라면 1성)
+local function roll_star(rng, proto, day, endless)
+    local late = EVOLUTION.late_stars
+    if proto.category ~= "weapon" or (day < late.from_day and not endless) then
+        return 1
+    end
+    for _, entry in ipairs(late.chances) do
+        if rng:chance(entry.chance * (endless and late.endless_bonus or 1)) then
+            return entry.star
+        end
+    end
+    return 1
+end
+ItemFactory.roll_star = roll_star
 
 local function make_grime(rng)
     local range = BALANCE.customer.grime_spots
@@ -225,22 +225,33 @@ local function make_grime(rng)
 end
 
 -- rng: RNG 스트림, day: 현재 일차 (전설 확률 상승), rules: 난이도 customer 규칙 (없으면 기본값),
--- unlocked: 해금된 특수 유물 id 집합 (Workshop.unlocked_relics), adventurer_id: 방문한 모험가 (없으면 성향 없음)
-function ItemFactory.customer_item(rng, day, rules, unlocked, adventurer_id)
+-- unlocked: 해금된 특수 유물 id 집합 (Workshop.unlocked_relics), adventurer_id: 방문한 모험가 (없으면 성향 없음),
+-- fraud: 이번 유물이 숨은 결함(균열 · 저주) · 위조일 확률 (그 모험가의 전과 — systems/CustomerHistory, 0 이면 언제나 정직),
+-- endless: 심연 무한 모드 (후반 성급 무기가 더 자주)
+-- 손님은 주장 등급을 그대로 말한다 — 위조품만 진짜 등급이 한 단계 낮다. 고유 저주 원형(저주받은 단검 등)은 밝히고 판다(declared)
+function ItemFactory.customer_item(rng, day, rules, unlocked, adventurer_id, fraud, endless)
     local adventurer = adventurer_id and ADVENTURERS.list[adventurer_id] or nil
     local proto_id = pick_prototype(rng, rules, unlocked, adventurer)
     local proto = Item.prototype(proto_id)
-    local grade = pick_grade(rng, day, rules, adventurer)
-    local claimed = claim_grade(rng, grade, rules, adventurer)
-    local flaw = roll_flaw(rng, proto, rules, adventurer)
+    local claimed = pick_grade(rng, day, rules, adventurer)
+    local defect = rng:chance(fraud or 0) and roll_defect(rng, rules, adventurer) or nil
+    local discount = HISTORY.uv_discount
+    local uv_discount = rng:float(discount.min, discount.max)
+    local star = roll_star(rng, proto, day, endless)
     local flaw_mark = { x = rng:float(-0.3, 0.3), y = rng:float(-0.3, 0.3) }
     local contamination = adventurer and adventurer.contamination or BALANCE.customer.contamination
+    if proto.innate_flaw ~= nil then
+        defect = nil
+    end
     return Item(proto_id, {
         adventurer = adventurer_id,
         ask_mult = (adventurer and adventurer.haggle or 1) * (rules and rules.upgrade_ask_mult or 1),
-        grade = grade,
+        grade = defect == "forged" and shift_grade(claimed, -1) or claimed,
         claimed_grade = claimed,
-        flaw = flaw,
+        flaw = defect or proto.innate_flaw,
+        declared = proto.innate_flaw ~= nil or nil,
+        uv_discount = uv_discount,
+        star = star,
         flaw_mark = flaw_mark,
         contamination = rng:int(contamination.min, contamination.max),
         grime = make_grime(rng),
