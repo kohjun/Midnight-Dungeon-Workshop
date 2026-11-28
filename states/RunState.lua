@@ -97,7 +97,7 @@ function RunState:enter(params)
     self._attacks = AttackEffects(self._fx)
     self._motion = EntityMotion(self._fx, workshop)        -- 몬스터 보행·방벽 공격·피격 모션
     self._ambient = AmbientEffects(self._fx)               -- 주인장 반응·유물 튀어 오름·진열장 부유·포탈·금빛 먼지
-    self._layers = { attacks = self._attacks, motion = self._motion }
+    self._layers = { attacks = self._attacks, motion = self._motion, ambient = self._ambient }
     self._hitstop = HitStop(self._fx)                      -- 번개·치명타 명중 시 전투만 잠깐 멈춘다
     self._tutorial_view = TutorialView(workshop)
     self._hover = HoverTooltip(workshop)                    -- 상단 HUD · 공방 도구 호버 설명
@@ -169,7 +169,7 @@ function RunState:update(dt)
     end
     local workshop = self._workshop
     local night = workshop.phase == "night"
-    local speed = night and Settings.get("night_speed") or 1     -- 밤 전투 배속 (1x · 2x · 3x)
+    local speed = night and Settings.get("night_speed") or 1     -- 밤 전투 배속 (1x · 2x)
     local frozen = self._hitstop:consume(dt)
     -- 배속이 높아도 한 번에 1/60초 이하씩 나눠 진행한다 (투사체 관통·보스 패턴 타이밍 오류 방지). 화면 전환·모달은 실제 시간
     local tutorial = workshop.tutorial              -- 새벽 정산창 · 밤 튜토리얼 안내를 읽는 동안 전투는 멈춘다
@@ -257,8 +257,9 @@ function RunState:draw()
         self._hover:draw()
     end
     self._overlays:draw()
-    local tutorial_card = not overlay_open and self._tutorial_view:is_visible() and self._tutorial_view:banner_rect() or nil
-    self._hud:draw_overlay(tutorial_card)        -- 가운데 알림 카드 (모달 위, 튜토리얼 안내 카드는 피한다)
+    local tutorial_card = self._overlays.menu and self._overlays.menu.avoid_rect     -- 퇴거 경고 창처럼 숫자를 가리면 안 되는 창
+        or (not overlay_open and self._tutorial_view:is_visible() and self._tutorial_view:banner_rect() or nil)
+    self._hud:draw_overlay(tutorial_card)        -- 가운데 알림 카드 (모달 위, 튜토리얼 안내 카드 · avoid_rect 창은 피한다)
     if not overlay_open then
         self._tutorial_view:draw(input, time)     -- 스포트라이트 암막 + 안내 띠 (토스트보다 위, 모달이 열리면 숨김)
     end

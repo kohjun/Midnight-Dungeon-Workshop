@@ -78,13 +78,16 @@ function AttackEffects:update(dt, combat)
     self._time = self._time + dt
     self._marks:update(dt)
     self.chain:update(dt)
-    for _, shot in ipairs(combat.projectiles) do          -- 화염탄 불티 · 심연 구체 잉크 궤적
+    for _, shot in ipairs(combat.projectiles) do          -- 화염탄 불티 · 서리 결정 · 심연 구체 잉크 궤적
         local style = AttackEffects.style(shot.item)
         local spec = STYLES[style]
-        if spec.trail_per_second ~= nil and self._rng:chance(math.min(1, spec.trail_per_second * dt)) then
+        local rate = spec.trail_per_second or (style == "frost" and 28 or nil)
+        if rate ~= nil and self._rng:chance(math.min(1, rate * dt)) then
+            local shape = style == "curse" and "ink" or (style == "frost" and "shard" or "spark")
+            local colors = spec.trail_colors or spec.colors or { spec.color, spec.core }
             self._fx:burst(shot.x, shot.y, {
-                count = 1, colors = spec.trail_colors or spec.colors, speed_max = 30, life_max = 0.45, size_max = 4,
-                gravity = style == "fire" and -60 or 20,
+                count = 1, colors = colors, speed_max = style == "fire" and 42 or 28, life_max = 0.42, size_max = 4.2,
+                gravity = style == "fire" and -70 or (style == "curse" and 26 or 0), shape = shape,
             })
         end
     end

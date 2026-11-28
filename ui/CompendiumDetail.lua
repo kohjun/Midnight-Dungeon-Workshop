@@ -46,7 +46,7 @@ local function synergy_text(proto)
             labels[#labels + 1] = I18n.t(effect.label_key)
         end
     end
-    return #labels > 0 and table.concat(labels, " · ") or nil
+    return #labels > 0 and table.concat(labels, "\n") or nil
 end
 
 local function draw_stats(cursor, proto)

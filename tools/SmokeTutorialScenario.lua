@@ -162,7 +162,7 @@ function SmokeTutorialScenario.build(S, ctx, env)
         return StateManager.current():get_input():button("speed"):is_visible()
     end), S.press("tab"), S.wait(2), S.check("Tab switches the battle to 2x", function()
         return require("systems.Settings").get("night_speed") == 2
-    end), S.press("tab"), S.press("tab"), S.wait(2), S.check("Tab cycles back to 1x", function()
+    end), S.press("tab"), S.wait(2), S.check("Tab cycles back to 1x", function()
         return require("systems.Settings").get("night_speed") == 1
     end))
     add(hover_monster_step(ctx, "tutorial_tooltip"))

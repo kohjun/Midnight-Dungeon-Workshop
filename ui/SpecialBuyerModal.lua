@@ -142,16 +142,18 @@ function SpecialBuyerModal:draw()
         chips[#chips + 1] = EvolutionText.star_label(item)
     end
     chips[#chips + 1] = I18n.t("buyer.awaken", { count = #(item.awakenings or {}) })
-    Draw.text(table.concat(chips, " · "), tx, box.y + 40, tw, "left", "button", C.text, a)
-    Draw.text(I18n.t("buyer.value", { value = math.floor(offer.value + 0.5) }) .. " · " .. I18n.t("buyer.sale",
-        { sale = ItemValuation.sale_value(item) }), tx, box.y + 66, tw, "left", SIZE.small, C.text_dim, a)
+    Draw.text(table.concat(chips, " | "), tx, box.y + 36, tw, "left", "button", C.text, a)       -- 성급 | 각성 (한 줄 칩)
+    Draw.text(I18n.t("buyer.value", { value = math.floor(offer.value + 0.5) }), tx, box.y + 60, tw, "left", SIZE.small,
+        C.text_dim, a)                                                                           -- 기준 가치 · 처분가는 한 행씩
+    Draw.text(I18n.t("buyer.sale", { sale = ItemValuation.sale_value(item) }), tx, box.y + 80, tw, "left", SIZE.small,
+        C.text_dim, a)
     local price = I18n.t("buyer.offer", { price = offer.price })
-    Lettering.draw(price, tx, box.y + 96, tw, "left", "value", "gold", a)
+    Lettering.draw(price, tx, box.y + 106, tw, "left", "value", "gold", a)
     local pw = Draw.font("value"):getWidth(price)
     local ratio = I18n.t("buyer.ratio", { ratio = string.format("%.2f", offer.ratio) })
     local pulse = 0.7 + 0.3 * math.sin(self._time * 4)
-    Frame.inset(tx + pw + 12, box.y + 100, 70, 30, 8, { 0.08, 0.22, 0.12 })
-    Draw.label_text(ratio, tx + pw + 12, box.y + 105, 70, "center", "button", C.good, pulse * a)
+    Frame.inset(tx + pw + 12, box.y + 110, 70, 30, 8, { 0.08, 0.22, 0.12 })
+    Draw.label_text(ratio, tx + pw + 12, box.y + 115, 70, "center", "button", C.good, pulse * a)
     for _, button in ipairs(self._buttons) do
         button:draw()
     end

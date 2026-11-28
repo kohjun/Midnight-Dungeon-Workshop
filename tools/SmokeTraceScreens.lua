@@ -69,7 +69,7 @@ local function check_contract(shots)
     check(card.id == "master_trace" and ContractCards.face(card.id) == "veiled", "first run: the 5th contract is the veiled ??? card")
     local positions = {}
     for k = 1, 3 do
-        positions[k] = { x = 40 + (k - 1) * 410, y = 250, w = CARDS.w, h = CARDS.rows[2].h }
+        positions[k] = { x = 140 + (k - 1) * 360, y = 160, w = CARDS.w, h = CARDS.rows[1].h }
     end
     local veiled = contract_card(index, positions[1])
     Progress.mark_cleared("veteran")

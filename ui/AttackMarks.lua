@@ -40,25 +40,42 @@ function AttackMarks:muzzle(style, x, y, dx, dy)
     })
 end
 
+local function play_vfx(fx, id, x, y, opts)
+    return fx ~= nil and fx.vfx ~= nil and fx:vfx(id, x, y, opts)
+end
+
 function AttackMarks:impact(style, x, y, radius)
     local spec = STYLES[style]
     local impact = spec.impact
+    local r_scale = radius and math.max(0.75, math.min(1.6, radius / 48)) or 1
     if style == "fire" then
-        self._fx:burst(x, y, { count = impact.count, colors = spec.colors, speed_max = 260, life_max = 0.45, size_max = 5, gravity = -40 })
-        self:_add({ kind = "ring", color = spec.colors[1], x = x, y = y, size = impact.ring, life = impact.life, width = 5 })
+        if not play_vfx(self._fx, "impact_fire", x, y, { scale = r_scale }) then
+            self._fx:burst(x, y, { count = impact.count, colors = spec.colors, speed_max = 260, life_max = 0.45, size_max = 5, gravity = -40 })
+            self:_add({ kind = "ring", color = spec.colors[1], x = x, y = y, size = impact.ring, life = impact.life, width = 5 })
+        end
     elseif style == "lightning" then
-        self:_add({ kind = "spark_ring", x = x, y = y, size = impact.ring, life = impact.life, spin = self._rng:float(0, 6) })
+        if not play_vfx(self._fx, "impact_lightning", x, y, { scale = r_scale, angle = self._rng:float(0, 6.28) }) then
+            self:_add({ kind = "spark_ring", x = x, y = y, size = impact.ring, life = impact.life, spin = self._rng:float(0, 6) })
+        end
     elseif style == "frost" then
-        self:_add({ kind = "hex", x = x, y = y, size = impact.radius, life = impact.life, spin = self._rng:float(0, 1) })
-        self._fx:burst(x, y, { count = impact.shards, colors = { spec.color, spec.core }, speed_max = 200, life_max = 0.35,
-            size_max = 3, shape = "square" })
+        if not play_vfx(self._fx, "impact_ice", x, y, { scale = r_scale, angle = self._rng:float(0, 1) }) then
+            self:_add({ kind = "hex", x = x, y = y, size = impact.radius, life = impact.life, spin = self._rng:float(0, 1) })
+            self._fx:burst(x, y, { count = impact.shards, colors = { spec.color, spec.core }, speed_max = 200, life_max = 0.35,
+                size_max = 3, shape = "square" })
+        end
     elseif style == "physical" then
-        self:_add({ kind = "slash", x = x, y = y, size = impact.length, width = impact.width, life = impact.life,
-            angle = self._rng:float(-1.0, -0.4) })
+        local angle = self._rng:float(-1.0, -0.4)
+        if play_vfx(self._fx, "slash", x, y, { scale = 0.65 * r_scale, angle = angle }) then
+            play_vfx(self._fx, "hit_spark", x, y, { scale = 0.75 * r_scale })
+        else
+            self:_add({ kind = "slash", x = x, y = y, size = impact.length, width = impact.width, life = impact.life, angle = angle })
+        end
     else
-        self._fx:burst(x, y, { count = impact.count, colors = spec.trail_colors, speed_max = 180, life_max = 0.5, size_max = 5,
-            gravity = 120 })
-        self:_add({ kind = "ring", color = spec.core, x = x, y = y, size = impact.ring, life = impact.life, width = 4 })
+        if not play_vfx(self._fx, "impact_void", x, y, { scale = r_scale }) then
+            self._fx:burst(x, y, { count = impact.count, colors = spec.trail_colors, speed_max = 180, life_max = 0.5, size_max = 5,
+                gravity = 120 })
+            self:_add({ kind = "ring", color = spec.core, x = x, y = y, size = impact.ring, life = impact.life, width = 4 })
+        end
     end
 end
 

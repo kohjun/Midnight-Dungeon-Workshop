@@ -7,7 +7,11 @@ local Class = require("lib.classic")
 local RNG = require("core.RNG")
 local Viewport = require("core.Viewport")
 local Settings = require("systems.Settings")
+local VfxPlayer = require("systems.VfxPlayer")
 local Draw = require("ui.Draw")
+local VfxSprites = require("ui.VfxSprites")
+local ParticleBrushes = require("ui.ParticleBrushes")
+local ShockwaveShader = require("ui.ShockwaveShader")
 local UI = require("data.ui")
 
 local Effects = Class:extend()
@@ -22,6 +26,7 @@ function Effects:new()
     self._rings = {}
     self._texts = {}
     self._rect_flashes = {}
+    self._vfx = VfxPlayer()
     self._flash = { color = { 1, 1, 1 }, alpha = 0, decay = 1 }
     self._trauma = 0
     self.offset_x, self.offset_y = 0, 0
@@ -32,12 +37,14 @@ function Effects:shake(amount)
     self._trauma = math.min(1, self._trauma + amount)
 end
 
--- opts: count, color | colors, speed_min/max, life_min/max, size_min/max, gravity, drag, angle, spread, shape
+-- opts: count, color | colors, speed_min/max, life_min/max, size_min/max, gravity, drag, angle, spread, shape, blend, spin
 function Effects:burst(x, y, opts)
     local rng = self._rng
     local limit = UI.fx.max_particles
     local spread = opts.spread or math.pi
-    for _ = 1, opts.count or 12 do
+    local density = UI.fx.particle_density or 1
+    local count = math.max(1, math.floor((opts.count or 12) * density + 0.5))
+    for _ = 1, count do
         if #self._particles >= limit then
             break
         end
@@ -45,24 +52,29 @@ function Effects:burst(x, y, opts)
         local speed = rng:float(opts.speed_min or 60, opts.speed_max or 220)
         local life = rng:float(opts.life_min or 0.35, opts.life_max or 0.8)
         local color = opts.colors and rng:pick(opts.colors) or opts.color or { 1, 1, 1 }
+        local shape = opts.shape or "circle"
+        local spin = opts.spin or ((shape == "smoke" or shape == "shard" or shape == "square" or shape == "ink") and 5 or 0)
         self._particles[#self._particles + 1] = {
             x = x, y = y,
             vx = math.cos(angle) * speed, vy = math.sin(angle) * speed,
             life = life, max_life = life,
             size = rng:float(opts.size_min or 2, opts.size_max or 5),
             color = color, gravity = opts.gravity or 0, drag = opts.drag or 2.5,
-            shape = opts.shape or "circle",
+            shape = shape, blend = opts.blend,
+            rot = rng:float(0, math.pi * 2),
+            vrot = spin > 0 and rng:float(-spin, spin) or 0,
         }
     end
 end
 
--- 확산 링: opts: from, to, life, width
+-- 확산 링: opts: from, to, life, width, ink
 function Effects:ring(x, y, color, opts)
     opts = opts or {}
     local life = opts.life or 0.45
     self._rings[#self._rings + 1] = {
         x = x, y = y, color = color, from = opts.from or 8, to = opts.to or 60,
         life = life, max_life = life, width = opts.width or 3,
+        seed = self._rng:float(0, 62.8), ink = opts.ink,
     }
 end
 
@@ -90,6 +102,11 @@ function Effects:flash_rect(x, y, w, h, color, duration)
     self._rect_flashes[#self._rect_flashes + 1] = { x = x, y = y, w = w, h = h, color = color, life = duration, max_life = duration }
 end
 
+-- 2D VFX 스프라이트 시트 재생 (에셋이 없거나 꺼져 있으면 false → 호출 측이 기존 코드 연출로 폴백)
+function Effects:vfx(id, x, y, opts)
+    return VfxSprites.play(self._vfx, id, x, y, opts)
+end
+
 local function age(list, dt)
     for i = #list, 1, -1 do
         local entry = list[i]
@@ -108,11 +125,13 @@ function Effects:update(dt)
         p.vy = p.vy * damping + p.gravity * dt
         p.x = p.x + p.vx * dt
         p.y = p.y + p.vy * dt
+        p.rot = (p.rot or 0) + (p.vrot or 0) * dt
     end
     age(self._particles, dt)
     age(self._rings, dt)
     age(self._texts, dt)
     age(self._rect_flashes, dt)
+    self._vfx:update(dt)
 
     self._flash.alpha = math.max(0, self._flash.alpha - self._flash.decay * dt)
     self._trauma = math.max(0, self._trauma - UI.fx.shake_decay * dt)
@@ -156,31 +175,97 @@ local function draw_text(text)
     love.graphics.pop()
 end
 
+local function is_bright(color)
+    return ((color[1] or 1) * 0.299 + (color[2] or 1) * 0.587 + (color[3] or 1) * 0.114) > 0.36
+end
+
+local function draw_particle(p)
+    local t = p.life / p.max_life
+    local size = p.size * (0.4 + 0.6 * t)
+    local half = ParticleBrushes.size() / 2
+    local shape = p.shape
+    if shape == "spark" then
+        local brush = ParticleBrushes.get("spark")
+        if brush ~= nil then
+            local speed = math.sqrt(p.vx * p.vx + p.vy * p.vy)
+            local angle = speed > 1 and math.atan2(p.vy, p.vx) or (p.rot or 0)
+            local len = math.max(size * 2.4, math.min(26, speed * 0.055 + size * 1.8))
+            love.graphics.setBlendMode("add")
+            Draw.set_color(p.color, math.min(1, t * 1.15))
+            love.graphics.draw(brush, p.x, p.y, angle, len / half, (size * 1.1) / half, half, half)
+            love.graphics.setBlendMode("alpha")
+            return
+        end
+        Draw.set_color(p.color, t)
+        love.graphics.setLineWidth(math.max(1, size * 0.5))
+        love.graphics.line(p.x, p.y, p.x - p.vx * 0.04, p.y - p.vy * 0.04)
+    elseif shape == "smoke" or shape == "ink" or shape == "shard" then
+        local brush = ParticleBrushes.get(shape)
+        if brush ~= nil then
+            local grow = shape == "smoke" and (1.1 + (1 - t) * 1.45) or (0.55 + 0.65 * t)
+            local alpha = shape == "smoke" and (t * math.min(1, (1 - t) * 5) * 0.72) or t
+            local add = p.blend == "add" or (shape == "shard" and p.blend ~= "alpha" and is_bright(p.color))
+            love.graphics.setBlendMode(add and "add" or "alpha")
+            Draw.set_color(p.color, alpha)
+            local scale = (p.size * grow * (shape == "smoke" and 1.65 or 1.45)) / half
+            love.graphics.draw(brush, p.x, p.y, p.rot or 0, scale, scale, half, half)
+            love.graphics.setBlendMode("alpha")
+            return
+        end
+        Draw.set_color(p.color, t)
+        love.graphics.circle("fill", p.x, p.y, size, 10)
+    elseif shape == "square" then
+        local brush = ParticleBrushes.get("shard")
+        if brush ~= nil and is_bright(p.color) and p.blend ~= "alpha" then
+            love.graphics.setBlendMode("add")
+            Draw.set_color(p.color, t)
+            local s = (size * 1.55) / half
+            love.graphics.draw(brush, p.x, p.y, p.rot or 0, s, s, half, half)
+            love.graphics.setBlendMode("alpha")
+            return
+        end
+        Draw.set_color(p.color, t)
+        love.graphics.push()
+        love.graphics.translate(p.x, p.y)
+        love.graphics.rotate(p.rot or 0)
+        love.graphics.rectangle("fill", -size / 2, -size / 2, size, size, 1, 1)
+        love.graphics.pop()
+    else
+        local brush = ParticleBrushes.get(is_bright(p.color) and "glow" or "smoke")
+        if brush ~= nil then
+            local add = p.blend == "add" or (p.blend == nil and is_bright(p.color))
+            love.graphics.setBlendMode(add and "add" or "alpha")
+            Draw.set_color(p.color, add and math.min(1, t * 1.05) or (t * 0.85))
+            local s = (size * (add and 1.9 or 1.5)) / half
+            love.graphics.draw(brush, p.x, p.y, p.rot or 0, s, s, half, half)
+            love.graphics.setBlendMode("alpha")
+            return
+        end
+        Draw.set_color(p.color, t)
+        love.graphics.circle("fill", p.x, p.y, size, 10)
+    end
+end
+
 function Effects:draw()
     for _, f in ipairs(self._rect_flashes) do
         Draw.set_color(f.color, f.life / f.max_life * 0.7)
         love.graphics.rectangle("fill", f.x, f.y, f.w, f.h)
     end
     for _, p in ipairs(self._particles) do
-        local t = p.life / p.max_life
-        Draw.set_color(p.color, t)
-        local size = p.size * (0.4 + 0.6 * t)
-        if p.shape == "square" then
-            love.graphics.rectangle("fill", p.x - size / 2, p.y - size / 2, size, size)
-        elseif p.shape == "spark" then
-            love.graphics.setLineWidth(math.max(1, size * 0.5))
-            love.graphics.line(p.x, p.y, p.x - p.vx * 0.04, p.y - p.vy * 0.04)
-        else
-            love.graphics.circle("fill", p.x, p.y, size, 10)
-        end
+        draw_particle(p)
     end
     for _, r in ipairs(self._rings) do
         local t = 1 - r.life / r.max_life
         local eased = 1 - (1 - t) * (1 - t)
-        Draw.set_color(r.color, 1 - t)
-        love.graphics.setLineWidth(r.width * (1 - t) + 0.5)
-        love.graphics.circle("line", r.x, r.y, r.from + (r.to - r.from) * eased, 40)
+        local radius = r.from + (r.to - r.from) * eased
+        local width = r.width * (1 - t) + 0.5
+        if not ShockwaveShader.draw(r.x, r.y, radius, r.color, 1 - t, t, width, { seed = r.seed, ink = r.ink }) then
+            Draw.set_color(r.color, 1 - t)
+            love.graphics.setLineWidth(width)
+            love.graphics.circle("line", r.x, r.y, radius, 40)
+        end
     end
+    VfxSprites.draw(self._vfx)
     for _, text in ipairs(self._texts) do
         draw_text(text)
     end
@@ -196,6 +281,10 @@ end
 
 function Effects:particle_count()
     return #self._particles
+end
+
+function Effects:vfx_count()
+    return self._vfx:count()
 end
 
 return Effects

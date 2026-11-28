@@ -51,7 +51,8 @@ local function check_tribute()
     check(tribute:collect(10) == true and broker.gold == 150 and broker.stats.tributes_paid == 1, "tribute payment")
     tribute:discount_next(11, 250)
     check(tribute:amount_for(20) == due(2) - 250, "a gold discount should lower the next tribute")
-    check(tribute:warning(9) ~= nil and tribute:warning(8) == nil, "warning banner only from D-1")
+    check(tribute:is_paid(10) and tribute:due_today(10) == nil and tribute:next_due(10) == 20, "a paid day points at the next due day")
+    check(tribute:warning(19) ~= nil and tribute:warning(18) == nil, "warning banner only from D-1")
     broker:destroy()
 
     local apprentice = Workshop({ difficulty = "apprentice" })
@@ -62,8 +63,8 @@ local function check_tribute()
 
     local bankrupt = Workshop({ difficulty = "broker" })
     bankrupt.day, bankrupt.gold = 10, 10
-    run_night(bankrupt)
-    check(bankrupt.result == "bankrupt", "missing the month-end upkeep must bankrupt the run")
+    check(not bankrupt:start_night() and bankrupt.phase == "day" and bankrupt.result == nil, "D-0 short: the night is blocked")
+    check(require("systems.DayCycle").evict(bankrupt) and bankrupt.result == "bankrupt", "confirming the eviction bankrupts the run")
     bankrupt:destroy()
 end
 
@@ -128,14 +129,14 @@ local function check_upgrades()
     local Item = require("entities.Item")
     local w = Workshop({ difficulty = "broker" })
     w.gold = 5000
-    check(not w:is_cell_open(1) and w:is_cell_open(13) and not w:is_cell_open(11), "start with the 3x3 center open")
+    check(not w:is_cell_open(1) and w:is_cell_open(13) and w:is_cell_open(7) and not w:is_cell_open(9), "start with the 2x2 center open")
     local item = Item("flame_sword", {})
     item.owned = true
     w.inventory:place(item, "storage", 1)
-    check(not w:move_item("storage", 1, "grid", 11), "sealed cells reject items")
+    check(not w:move_item("storage", 1, "grid", 9), "sealed cells reject items")
     check(not w.upgrades:can_buy("grid") and w.upgrades:buy("foundation"), "the groundwork node opens the upgrade tree")
-    check(w.upgrades:buy("grid") and w:is_cell_open(11), "grid expansion (conduit node) opens 3x4")
-    check(w:move_item("storage", 1, "grid", 11), "newly opened cell accepts items")
+    check(w.upgrades:buy("grid") and w:is_cell_open(9) and not w:is_cell_open(11), "grid expansion (conduit node) opens 3x3")
+    check(w:move_item("storage", 1, "grid", 9), "newly opened cell accepts items")
     local hp = w.max_hp
     check(w.upgrades:buy("wall") and w.max_hp == hp + 12 and w.hp == w.max_hp, "wall upgrade raises max HP")
     check(w.upgrades:buy("lens_tune") and w.upgrades:buy("precision") and w.upgrades:buy("precision"),
@@ -161,7 +162,8 @@ local function check_meta()
     check(bonuses.start_gold == 40 and bonuses.grid_stage == 2 and bonuses.max_hp == 30, "meta bonuses aggregate")
     local w = Workshop({ difficulty = "broker", meta = bonuses })
     local start = require("data.difficulties").modes.broker.start_gold
-    check(w.gold == start + 40 and w.max_hp == 130 and w:is_cell_open(11), "meta bonuses apply to a new run (3x4 start)")
+    check(w.gold == start + 40 and w.max_hp == 130 and w:is_cell_open(9) and not w:is_cell_open(11),
+        "meta bonuses apply to a new run (3x3 start)")
     w:destroy()
 
     -- save_meta.lua 형식 왕복 (임시 파일)

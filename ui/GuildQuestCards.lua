@@ -9,6 +9,8 @@ local Draw = require("ui.Draw")
 local Frame = require("ui.Frame")
 local QuestText = require("ui.QuestText")
 local TooltipBox = require("ui.TooltipBox")
+local UiSheen = require("ui.UiSheen")
+local ShockwaveShader = require("ui.ShockwaveShader")
 local QUESTS = require("data.quests")
 local UI = require("data.ui")
 
@@ -37,22 +39,35 @@ local function rule(x, y, w)
     LG.line(x, y + 0.5, x + w, y + 0.5)
 end
 
-function GuildQuestCards.card(workshop, quest, r, state)
+function GuildQuestCards.card(workshop, quest, r, state, anim)
+    anim = anim or {}
+    local hover = state == "offer" and (anim.hover or 0) or 0
+    local stamp_age = anim.stamp_age
     local text = QuestText.describe(workshop, { source = "guild", id = quest.id, state = quest.state, quest = quest })
     local band = QUESTS.category_colors[quest.category] or BRASS
-    Draw.set_color({ 0, 0, 0 }, 0.45)
-    LG.rectangle("fill", r.x + 3, r.y + 5, r.w, r.h, 10, 10)
+    LG.push()
+    if hover > 0.01 then                                    -- 호버 시 부드럽게 떠오름
+        local cx, cy = r.x + r.w / 2, r.y + r.h / 2
+        LG.translate(cx, cy - 5 * hover)
+        LG.scale(1 + 0.018 * hover)
+        LG.translate(-cx, -cy)
+    end
+    Draw.set_color({ 0, 0, 0 }, 0.45 + 0.12 * hover)
+    LG.rectangle("fill", r.x + 3, r.y + 5 + 3 * hover, r.w, r.h, 10, 10)
     Draw.set_color(state == "closed" and PAPER_DIM or PAPER)
     LG.rectangle("fill", r.x, r.y, r.w, r.h, 10, 10)
     Draw.set_color(band)
     LG.rectangle("fill", r.x, r.y, r.w, 7, 6, 6)
-    Draw.set_color(state == "taken" and C.gold or BRASS, state == "taken" and 1 or 0.85)
-    LG.setLineWidth(state == "taken" and 3 or 2)
+    if hover > 0.01 then
+        UiSheen.draw(r.x, r.y, r.w, r.h, { corner = 10, band = 0.20 * hover, rim = 0.28 * hover, tint = C.gold, time = anim.time })
+    end
+    Draw.set_color(state == "taken" and C.gold or (hover > 0.2 and C.gold or BRASS), state == "taken" and 1 or 0.85)
+    LG.setLineWidth(state == "taken" and 3 or (2 + hover))
     LG.rectangle("line", r.x + 1, r.y + 1, r.w - 2, r.h - 2, 10, 10)
     local x, w, y = r.x + PAD, r.w - PAD * 2, r.y + 16
     Draw.text(text.name, x, y, w, "left", Draw.fit_size(text.name, w, { "item_name", SIZE.body, SIZE.small }), INK)
     y = y + 28
-    local badge = I18n.t("quest_ui.category." .. quest.category) .. "  ·  " .. text.risk
+    local badge = I18n.t("quest_ui.category." .. quest.category) .. "  |  " .. text.risk
     Draw.text(badge, x, y, w, "left", "label", RISK_COLORS[quest.risk] or INK)
     y = y + 24
     rule(x, y, w)
@@ -70,9 +85,20 @@ function GuildQuestCards.card(workshop, quest, r, state)
         Draw.set_color({ 0.05, 0.04, 0.04 }, 0.5)
         LG.rectangle("fill", r.x, r.y, r.w, r.h, 10, 10)
     end
-    if state == "taken" then
-        Frame.plate(I18n.t("guild_ui.taken"), r.x + r.w / 2, r.y + r.h - 44, { style = "wood", min_w = r.w - 40 })
+    if state == "taken" then                                   -- 수락 직후 도장 내려찍기 탄성 + 황금 충격파
+        local px, py = r.x + r.w / 2, r.y + r.h - 31
+        local pop = (stamp_age ~= nil and stamp_age < 0.38) and (1 + 0.42 * math.exp(-stamp_age * 11) * math.cos(stamp_age * 20)) or 1
+        if stamp_age ~= nil and stamp_age < 0.55 then
+            local p = stamp_age / 0.55
+            ShockwaveShader.draw(px, py, 24 + 86 * (1 - (1 - p) ^ 2), C.gold, 1 - p, p, 5, { seed = px * 0.05 })
+        end
+        LG.push()
+        LG.translate(px, py)
+        LG.scale(pop)
+        Frame.plate(I18n.t("guild_ui.taken"), 0, -13, { style = "wood", min_w = r.w - 40 })
+        LG.pop()
     end
+    LG.pop()
 end
 
 -- 카드 가운데 사유 띠 (마감 · 막힘)

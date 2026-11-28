@@ -157,12 +157,17 @@ local function check_panel(shots)
         end
     end
     local played = require("systems.Audio").stats().played.forge_strike or 0
-    click(StateManager, body.x + 40, body.y + 30 + (index - 1) * 19 + 8)
+    panel.sfx_scroll = math.max(0, (index - 1) * 19 - 100)                  -- 목록을 내려 그 줄을 보이게 (소리가 늘어도)
+    click(StateManager, body.x + 40, body.y + 30 + (index - 1) * 19 - panel.sfx_scroll + 8)
     check(panel.sound == "forge_strike", "clicking a sound row selects it")
     check(love.audio == nil or #require("systems.Audio").stats().missing > 0
         or (require("systems.Audio").stats().played.forge_strike or 0) > played, "clicking a sound row plays it")
     drag(StateManager, { x = body.x, y = body.y + body.h - 112 + 52, w = body.w, h = 23 }, 0.5, 0)
     check(AUDIO.sfx.forge_strike.volume == 0, "the volume slider writes the sound's volume")
+    click(StateManager, body.x + 166 + 20, body.y + 8)
+    check(not require("systems.AudioBank").custom_enabled(), "the custom SFX toggle switches custom sounds off")
+    click(StateManager, body.x + 166 + 20, body.y + 8)
+    check(require("systems.AudioBank").custom_enabled(), "the custom SFX toggle switches custom sounds back on")
     K.render("smoke_tune_sfx.png", shots, function() scene() panel:draw() end)
 
     click(StateManager, TunePanel.tab_rect(3).x + 10, TunePanel.tab_rect(3).y + 10)
@@ -177,6 +182,11 @@ local function check_panel(shots)
     check(not require("ui.UiSkin").enabled(), "the image / code toggle switches the skin off")
     click(StateManager, body.x + half + 20, body.y + 8)
     check(require("ui.UiSkin").enabled(), "the toggle switches the skin back on")
+    local vfx_y = body.y + Skin.LIST_TOP + Skin.LINE_H * slots + 8 + 23 * 5 + 14
+    click(StateManager, body.x + 20, vfx_y)
+    check(not require("ui.VfxSprites").enabled(), "the VFX toggle switches 2D VFX off")
+    click(StateManager, body.x + 20, vfx_y)
+    check(require("ui.VfxSprites").enabled(), "the VFX toggle switches 2D VFX back on")
     K.render("smoke_tune_ui.png", shots, function() scene() panel:draw() end)
 
     check(#TuneOverrides.changed() == 3, "three values moved")
@@ -201,6 +211,8 @@ function SmokePolishPanel.run(log, shots)
     require("core.StateManager").set_dev_layer(nil)
     require("systems.TuneOverrides").reset()
     require("ui.UiSkin").set_enabled(true)
+    require("ui.VfxSprites").set_enabled(true)
+    require("systems.AudioBank").set_custom_enabled(true)
     love.filesystem.remove(TEMP_OVERRIDES)
     if not ok then
         error(err, 0)

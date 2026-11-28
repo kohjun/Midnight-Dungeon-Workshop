@@ -16,6 +16,8 @@ local Draw = require("ui.Draw")
 local Frame = require("ui.Frame")
 local Icons = require("ui.Icons")
 local TooltipBox = require("ui.TooltipBox")
+local ShockwaveShader = require("ui.ShockwaveShader")
+local ParticleBrushes = require("ui.ParticleBrushes")
 local UPGRADES = require("data.upgrades")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
@@ -51,7 +53,7 @@ end
 
 function UpgradeTreeView:new(workshop)
     self._workshop = workshop
-    self._time, self._glow = 0, {}
+    self._time, self._glow, self._hover_t = 0, {}, {}
     local upgrades = workshop.upgrades
     self.selected = "foundation"
     for _, id in ipairs(UPGRADES.order) do                    -- 처음 고를 노드: 지금 개조할 수 있는 첫 노드
@@ -99,6 +101,11 @@ function UpgradeTreeView:update(dt, px, py)
     self._time = self._time + dt
     self._button:update(dt, px, py)
     self._hover = UpgradeTreeView.node_at(px, py)
+    local speed = math.min(1, dt * 14)
+    for _, id in ipairs(UPGRADES.order) do
+        local target = (self._hover == id or self.selected == id) and 1 or 0
+        self._hover_t[id] = (self._hover_t[id] or 0) + (target - (self._hover_t[id] or 0)) * speed
+    end
 end
 
 function UpgradeTreeView:mousepressed(x, y)
@@ -124,6 +131,8 @@ end
 
 function UpgradeTreeView:_edges()
     local upgrades = self._workshop.upgrades
+    local spark = ParticleBrushes.get("spark")
+    local half = ParticleBrushes.size() / 2
     for _, id in ipairs(UPGRADES.order) do
         local cx, cy = UpgradeTreeView.node_center(id)
         for _, parent in ipairs(UPGRADES.nodes[id].parents) do
@@ -134,10 +143,22 @@ function UpgradeTreeView:_edges()
                 dotted(px, py, cx, cy)
             else
                 local lit = upgrades:is_owned(id)
-                local glow = self._glow[id] and math.max(0, 1 - (self._time - self._glow[id]) / GLOW_TIME) or 0
+                local age = self._glow[id] and (self._time - self._glow[id]) or nil
+                local glow = age and math.max(0, 1 - age / GLOW_TIME) or 0
                 Draw.set_color(lit and GOLD or BRASS, lit and 1 or 0.6 + 0.4 * glow)
                 LG.setLineWidth(lit and 4 or 2.5 + 2 * glow)
                 LG.line(px, py, cx, cy)
+                if age ~= nil and age < 0.48 then            -- 해금 에너지 파동이 부모 → 자식으로 흘러간다
+                    local p = age / 0.48
+                    local ex, ey = px + (cx - px) * p, py + (cy - py) * p
+                    Draw.glow(ex, ey, 22, GOLD, 0.9 * (1 - p * 0.4))
+                    if spark ~= nil then
+                        LG.setBlendMode("add")
+                        Draw.set_color({ 1, 0.96, 0.8 }, 0.95 * (1 - p * 0.3))
+                        LG.draw(spark, ex, ey, math.atan2(cy - py, cx - px), 22 / half, 8 / half, half, half)
+                        LG.setBlendMode("alpha")
+                    end
+                end
             end
         end
     end
@@ -147,9 +168,14 @@ function UpgradeTreeView:_node(id)
     local upgrades = self._workshop.upgrades
     local spec, cx, cy = UPGRADES.nodes[id], UpgradeTreeView.node_center(id)
     local r, color = T.radius, UPGRADES.branch_colors[spec.branch]
-    local glow = self._glow[id] and math.max(0, 1 - (self._time - self._glow[id]) / GLOW_TIME) or 0
+    local age = self._glow[id] and (self._time - self._glow[id]) or nil
+    local glow = age and math.max(0, 1 - age / GLOW_TIME) or 0
     if glow > 0 then
-        Draw.glow(cx, cy, r * 2.4, GOLD, 0.5 * glow)
+        Draw.glow(cx, cy, r * 2.5, GOLD, 0.55 * glow)
+        if age < 0.65 then                                   -- 개조/해금 순간 황금 충격파 링
+            local p = age / 0.65
+            ShockwaveShader.draw(cx, cy, r * (1.0 + 1.8 * (1 - (1 - p) ^ 2)), GOLD, 1 - p, p, 4.5, { seed = cx * 0.1 })
+        end
     end
     if not upgrades:is_revealed(id) then                     -- 미공개: 잠금 원 "???" (이름 · 아이콘 · 가격 없음)
         Draw.set_color(DARK)
@@ -161,12 +187,29 @@ function UpgradeTreeView:_node(id)
         return
     end
     local owned, hover = upgrades:is_owned(id), self._hover == id or self.selected == id
+    local ht = self._hover_t[id] or 0
+    local pop = (age ~= nil and age < 0.45) and (1 + 0.22 * math.exp(-age * 8) * math.cos(age * 18)) or 1
+    local scale = (1 + 0.08 * ht) * pop
+    LG.push()
+    LG.translate(cx, cy)
+    LG.scale(scale)
+    if self.selected == id then                              -- 선택 노드 회전 황동 결계 호
+        LG.setBlendMode("add")
+        Draw.set_color(GOLD, 0.45)
+        LG.setLineWidth(2)
+        for i = 0, 2 do
+            local a = self._time * 1.4 + i * (math.pi * 2 / 3)
+            LG.arc("line", "open", 0, 0, r + 6, a, a + 1.2, 12)
+        end
+        LG.setBlendMode("alpha")
+    end
     Draw.set_color(owned and color or PARCH, owned and 0.95 or 1)
-    LG.circle("fill", cx, cy, r, 32)
-    Icons.draw(spec.icon, cx, cy, r * 1.15, owned and DARK or { 0.25, 0.18, 0.10 })
+    LG.circle("fill", 0, 0, r, 32)
+    Icons.draw(spec.icon, 0, 0, r * 1.15, owned and DARK or { 0.25, 0.18, 0.10 })
     Draw.set_color(owned and GOLD or BRASS, 1)
     LG.setLineWidth(owned and 4 or (hover and 3 or 2))
-    LG.circle("line", cx, cy, r + (hover and 2 + math.sin(self._time * 6) or 0), 32)
+    LG.circle("line", 0, 0, r + (hover and 2 + math.sin(self._time * 6) or 0), 32)
+    LG.pop()
     local max = #spec.levels
     if max > 1 then                                          -- 단계 눈금
         local rank = upgrades:rank(id)

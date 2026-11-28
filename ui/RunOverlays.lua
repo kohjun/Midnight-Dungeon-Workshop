@@ -24,6 +24,7 @@ local ForgeAwakenModal = require("ui.ForgeAwakenModal")
 local CustomerHistoryModal = require("ui.CustomerHistoryModal")
 local EvolutionBranchModal = require("ui.EvolutionBranchModal")
 local SpecialBuyerModal = require("ui.SpecialBuyerModal")
+local EvictionModal = require("ui.EvictionModal")
 
 local RunOverlays = Class:extend()
 
@@ -43,6 +44,7 @@ local MENU_VIEWS = {
     history = function(workshop) return CustomerHistoryModal.open(workshop) end,  -- 손님 [이력] 최근 10회 거래
     evolution = function(workshop) return EvolutionBranchModal.open(workshop) end, -- 무기 3성 진화 분기 2택1 (반드시 고른다)
     buyer = function(workshop) return SpecialBuyerModal.open(workshop) end,       -- 돌발 용사 진열장 고가 매입 제안
+    eviction = function(workshop) return EvictionModal.open(workshop) end,        -- D-0 결계 유지비 부족 — 퇴거 경고 (밤을 막는다)
 }
 
 function RunOverlays:new(workshop, input, actions)
@@ -157,7 +159,9 @@ function RunOverlays:keypressed(key)
         return true
     end
     if Input.is_action(key, "back") then
-        if self.modal ~= nil and self.modal:can_cancel() then
+        if self._input.context ~= nil and self._input.context:close() then
+            return true
+        elseif self.modal ~= nil and self.modal:can_cancel() then
             self.modal:keypressed(key)      -- 다른 모달이 열려 있으면 그 모달을 먼저 닫는다
         else
             self:open_menu()

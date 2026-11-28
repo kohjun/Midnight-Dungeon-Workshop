@@ -10,6 +10,20 @@
 local AUDIO = require("data.audio")
 
 local AudioBank = {}
+local _custom_dir = nil
+local _custom_enabled = true
+
+function AudioBank.set_custom_dir(dir)
+    _custom_dir = dir
+end
+
+function AudioBank.set_custom_enabled(on)
+    _custom_enabled = on and true or false
+end
+
+function AudioBank.custom_enabled()
+    return _custom_enabled
+end
 
 local function sorted_keys(map)
     local keys = {}
@@ -22,10 +36,13 @@ end
 AudioBank.sorted_keys = sorted_keys
 
 function AudioBank.path(name, spec)
-    for _, ext in ipairs(AUDIO.custom.extensions) do
-        local path = AUDIO.custom.dir .. "/" .. name .. "." .. ext
-        if love.filesystem.getInfo(path) ~= nil then
-            return path, true
+    if _custom_enabled then
+        local dir = _custom_dir or AUDIO.custom.dir
+        for _, ext in ipairs(AUDIO.custom.extensions) do
+            local path = dir .. "/" .. name .. "." .. ext
+            if love.filesystem.getInfo(path) ~= nil then
+                return path, true
+            end
         end
     end
     return spec.file, false

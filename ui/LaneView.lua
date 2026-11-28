@@ -11,8 +11,10 @@ local Viewport = require("core.Viewport")
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
 local ThreatLook = require("ui.ThreatLook")
+local LaneRangeMarker = require("ui.LaneRangeMarker")
 local SpriteBank = require("ui.SpriteBank")
 local SpriteCatalog = require("ui.SpriteCatalog")
+local SheetBodies = require("ui.SheetBodies")
 local Frame = require("ui.Frame")
 local MonsterShapes = require("ui.MonsterShapes")
 local AmbientEffects = require("ui.AmbientEffects")
@@ -21,6 +23,7 @@ local MidBossView = require("ui.MidBossView")
 local OutlineShader = require("ui.OutlineShader")
 local MidRoleView = require("ui.MidRoleView")
 local DawnBar = require("ui.DawnBar")
+local StatusVfx = require("ui.StatusVfx")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -149,20 +152,6 @@ local function sprite_tint(monster)
     return color
 end
 
--- 감전: 몸 둘레로 튀는 푸른 스파크
-local function draw_shock(monster, time)
-    local r = monster.radius * NIGHT.sprite_scale
-    LG.setBlendMode("add")
-    Draw.set_color(SHOCK_COLOR, 0.8)
-    LG.setLineWidth(1.5)
-    for i = 0, 2 do
-        local a = time * 9 + i * 2.1 + monster.anim
-        local x1, y1 = monster.x + math.cos(a) * r, monster.y + math.sin(a) * r
-        LG.line(x1, y1, x1 + math.cos(a + 1.3) * r * 0.5, y1 + math.sin(a + 1.3) * r * 0.5)
-    end
-    LG.setBlendMode("alpha")
-end
-
 -- 보스 상태: 붉은 보호막 · 면역 오라와 표식 · 강탈한 골드 · 이름과 체력 막대
 local function draw_boss_status(monster, time)
     local r, x, y = monster.radius * NIGHT.sprite_scale, monster.x, monster.y
@@ -191,8 +180,11 @@ end
 -- 그림 크기 = 충돌 반경 × sprite_scale (밸런스와 무관하게 크게 보이도록). pose: ui/EntityMotion 포즈 또는 nil.
 -- 중간급 · 보스급은 등급 윤곽선(ui/OutlineShader)을 그림 아래에 깐다
 local function draw_body(monster, x, y, r, pose, time)
-    local image, art = SpriteCatalog.monster_image(monster)
     local outline = OutlineShader.style(monster:rank(), time)
+    if SheetBodies.draw_monster(x, y + r * 0.95, r * SPRITE_SCALE, pose, sprite_tint(monster), outline) then
+        return                                  -- 격자 스프라이트 시트 (assets/anim — 있을 때만, 발 = 그림자 자리)
+    end
+    local image, art = SpriteCatalog.monster_image(monster)
     if image ~= nil then
         local flash = pose and pose.flash or monster.flash > 0
         SpriteBank.draw_monster(image, monster, x, y - r * 0.25, r * SPRITE_SCALE, sprite_tint(monster), flash, art, pose, outline)
@@ -229,9 +221,7 @@ local function draw_monster(monster, time, motion)
         Draw.glow(px, y, r * 1.8, pose.glow_color, 0.7 * pose.glow_alpha)
     end
     draw_body(monster, x, y, r, pose, time)
-    if monster:is_shocked() then
-        draw_shock(monster, time)
-    end
+    StatusVfx.draw(monster, time)
     if boss then
         draw_boss_status(monster, time)
     elseif monster.hp < monster.max_hp then
@@ -250,7 +240,7 @@ local function draw_ghosts(motion, time)
 end
 
 -- motion: ui/EntityMotion (없으면 포즈 없이 정지 그림)
-function LaneView.draw(workshop, time, motion)
+function LaneView.draw(workshop, time, motion, ambient)
     local lane = NIGHT.lane
     local combat = workshop.combat
     Viewport.set_scissor(lane.x, lane.y, lane.w, lane.h)
@@ -261,8 +251,12 @@ function LaneView.draw(workshop, time, motion)
     if not LaneScenery.draw_portal(time) then
         draw_portal(time)
     end
+    if ambient ~= nil and ambient.draw_portal_embers ~= nil then
+        ambient:draw_portal_embers()
+    end
     local hit = motion and motion.wall_hit or 0
     local building = LaneScenery.draw_workshop(time, hit)
+    LaneRangeMarker.draw(workshop, time)                -- 바닥의 사거리 한계선 (몬스터 발밑)
     local hero = motion and motion.hero
     for _, monster in ipairs(combat.monsters) do
         draw_monster(monster, time, motion)

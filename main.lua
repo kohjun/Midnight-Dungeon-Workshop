@@ -20,6 +20,7 @@ local FORWARDED_CALLBACKS = {
 }
 
 function love.load()
+    require("ui.PostFx").install()     -- 화면 후처리(lib/moonshine)를 StateManager 의 그리기 · resize 에 건다 (실패하면 원본 그대로)
     StateManager.init(INITIAL_STATE)
 end
 

@@ -16,6 +16,6 @@ return {
         mute = { kind = "toggle", default = false },
         fullscreen = { kind = "toggle", default = false },     -- false = 창모드 1280x720
         shake = { kind = "choice", default = 1, choices = { 1, 0.5, 0 } },      -- 화면 흔들림 강도 배율
-        night_speed = { kind = "choice", default = 1, choices = { 1, 2, 3 } },   -- 밤 전투 배속 (밤 화면 [>] 버튼 · Tab 과 같은 값)
+        night_speed = { kind = "choice", default = 1, choices = { 1, 2 } },      -- 밤 전투 배속 (밤 화면 [x1 | x2] · Tab 과 같은 값)
     },
 }

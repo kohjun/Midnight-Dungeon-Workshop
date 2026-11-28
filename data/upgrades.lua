@@ -4,20 +4,21 @@
 --   그 단계의 효과(노드 안에서 누적값). 노드는 parents 가 모두 1단계 이상이어야 공개된다 — 그 전에는 이름 · 효과 · 가격이 비공개(???).
 --   효과 키는 effects 의 방식으로 모든 노드를 합친다: sum(더함) · min(가장 낮은 배율) · max(가장 높은 값) · any(하나라도 참).
 --   가지: root 공방 기초 정비 / trade 감정 · 상거래(위) / circuit 진열장 · 공명 회로(가운데) / forge 방벽 · 제련 · 공방주(아래) —
---   28노드 · 82단계. 가지마다 선행 노드 둘을 모두 개조해야 열리는 끝 노드(희귀 유물 · 공명 코어 · 전위 결전 · 전설의 장인)가 있다.
+--   29노드 · 84단계. 가지마다 선행 노드 둘을 모두 개조해야 열리는 끝 노드(희귀 유물 · 공명 코어 · 전위 결전 · 전설의 장인)가 있다.
 --   감정 가지 맨 위(열 3 ~ 4): 위조 · 저주 판별 → 감정 가속(UV 렌즈 반경 · 브러시 세척 속도) → 자동 판별 보조(손님이 올린 뒤
 --   hint.delays 초가 지나면 결함 · 위조 의심 자리에 희미한 표식 — ui/FlawHint) — 후반 반복 감정 피로를 덜어 준다.
 --   아래 가지는 열 5~6 까지 뻗는다: 제련(명장의 모루 → 숙련 제련 비용 절감 → 보호 부적 파괴 방지) · 공방주(야간 경계 → 갑주 방어 →
 --   가벼운 걸음 이동속도 / 전위 결전 → 망치 단련 공격력) ⇒ 전설의 장인(보호 부적 + 망치 단련).
 --   pos = { 열 0~6, 행 0~8 } (ui/UpgradeTreeView 가 LAYOUT.upgrade_tree.tree 의 col · row 간격으로 놓는다).
 --   예전 13노드 트리에 있던 노드는 단계를 나눠도 총비용이 예전과 같다 (방벽 3단계 720 G → 5단계 합계 720 G 처럼).
---   conduit 의 단계 = 진열장 개방 단계 (1 = 3x4 … 4 = 5x5, grid_stages). 영구 스탯 시작 단계만큼 처음부터 올라가 있다.
+--   conduit 의 단계 = 진열장 개방 단계 (0 = 2x2 · 1 = 3x3 · 2 = 4x4 · 3 = 5x5, grid_stages — 첫 확장은 싸다). 영구 스탯 시작
+--   단계만큼 처음부터 올라가 있다. 버전 12 이하 저장(3x3 · 3x4 · 4x4 · 4x5 · 5x5 다섯 단계)은 연 칸을 잃지 않는 단계로 옮긴다.
 --   legacy: 예전 목록형 개조 id → 노드 id (예전 저장 이어하기 · 예전 id 로 부르는 코드). 이름 · 설명 문구는 로케일 upgrades.<id>.
 
 return {
     order = { "foundation",
         "lens_tune", "precision", "swift_appraisal", "keen_insight", "supply_cache", "salvage", "haggle", "guild_ledger", "rare_finds",
-        "conduit", "synergy", "display_income", "cooling", "durability", "resonance_core",
+        "conduit", "range", "synergy", "display_income", "cooling", "durability", "resonance_core",
         "wall", "furnace", "master_forge", "forge_thrift", "forge_ward", "hero_drill", "night_watch", "vanguard", "hero_armor",
         "hero_stride", "hero_might", "legend_smith" },
     branches = { "root", "trade", "circuit", "forge" },
@@ -27,12 +28,13 @@ return {
 
     -- 개방 영역 (행·열 범위, 5x5 기준). 나머지 칸은 봉인
     grid_stages = {
+        { label = "2x2", rows = { 2, 3 }, cols = { 2, 3 } },        -- 중앙 코어 (3,3) 을 품은 4칸 (7 · 8 · 12 · 13번)
         { label = "3x3", rows = { 2, 4 }, cols = { 2, 4 } },
-        { label = "3x4", rows = { 2, 4 }, cols = { 1, 4 } },
         { label = "4x4", rows = { 1, 4 }, cols = { 1, 4 } },
-        { label = "4x5", rows = { 1, 4 }, cols = { 1, 5 } },
         { label = "5x5", rows = { 1, 5 }, cols = { 1, 5 } },
     },
+    -- 버전 12 이하 저장의 conduit 단계(0 = 3x3 · 1 = 3x4 · 2 = 4x4 · 3 = 4x5 · 4 = 5x5) → 지금 단계 (연 칸을 모두 품는 가장 작은 단계)
+    legacy_conduit = { [0] = 1, 2, 2, 3, 3 },
 
     -- 효과 합산 방식. refill_bonus = 아침 UV · 정화수 보충 +%p (systems/Supplies — 기본 0) · supply_drop = 몬스터 처치 시 UV 또는
     -- 정화수 드랍 확률 · boss_supply = 보스 처치 시 둘 다 +% (systems/Drops — 기본 0) · quest_reward_mult = 새로 게시되는 의뢰 보상 골드
@@ -46,8 +48,9 @@ return {
         strike_mult = "min", hero_attack_mult = "max", wall_guard = "max",
         refill_bonus = "sum", supply_drop = "max", boss_supply = "max", quest_reward_mult = "max", income_mult = "max", detect_bonus = "sum",
         forge_cost_mult = "min", destroy_cut = "min", hero_defense = "sum", hero_speed = "sum",
-        scan_mult = "max", scrub_mult = "max", flaw_hint = "max",
+        scan_mult = "max", scrub_mult = "max", flaw_hint = "max", range_bonus = "sum",
     },
+    -- range_bonus = 밤 사거리 몫 + (systems/CombatRange — 기본 0.5 = 레인 가운데, data/combat.lua 의 range.max 에서 멈춘다)
     -- 자동 판별 보조(flaw_hint 단계)가 표식을 띄우기까지의 시간(초) — 1단계 결함 의심 · 2단계 + 위조 의심
     hint = { delays = { 1.6, 0.6 } },
 
@@ -86,7 +89,10 @@ return {
             levels = { { cost = 400, rare_mult = 1.05 }, { cost = 600, rare_mult = 1.1 } } },
         -- 진열장 · 공명 회로 (가운데)
         conduit = { branch = "circuit", parents = { "foundation" }, pos = { 1, 4 }, icon = "grid",
-            levels = { { cost = 150 }, { cost = 350 }, { cost = 700 }, { cost = 1400 } } },
+            levels = { { cost = 80 }, { cost = 500 }, { cost = 2100 } } },
+        -- 조준 증폭: 진열장 무기 · 주인공의 사거리 한계선을 포탈 쪽으로 (기본 레인 가운데 0.5 → 3단계 0.98 = 포탈 바로 앞)
+        range = { branch = "circuit", parents = { "conduit" }, pos = { 2, 4 }, icon = "banner",
+            levels = { { cost = 80, range_bonus = 0.16 }, { cost = 260, range_bonus = 0.32 }, { cost = 450, range_bonus = 0.48 } } },
         synergy = { branch = "circuit", parents = { "conduit" }, pos = { 2, 3 }, icon = "gear",
             levels = { { cost = 120, synergy_mult = 1.04 }, { cost = 160, synergy_mult = 1.07 }, { cost = 200, synergy_mult = 1.1 } } },
         display_income = { branch = "circuit", parents = { "synergy" }, pos = { 3, 3 }, icon = "bell",

@@ -37,13 +37,13 @@ local function check_flow(check, campaign)
     local Endings, TRACE, MasterTrace = require("systems.Endings"), require("data.master_trace"), require("systems.MasterTrace")
     local w = campaign(30)
     local journals, stones, gold = w.master_trace.journals, w.tempering_stones, w.gold
-    check(w:start_night() and w.phase == "portal", "day 30 enters the portal")
+    check(w:start_night() and w.phase == "portal" and w.tribute:is_paid(30), "day 30 pays the D-0 upkeep and enters the portal")
     local rewards = finish_duel(w, true)
     check(rewards.journal == journals + 1 and w.master_trace.journals == journals + 1, "the scout win grants the next journal")
     check(w.tempering_stones == stones + rewards.stones and rewards.stones > 0, "and tempering stones")
     check(w.master_trace.expeditions[30] == "won" and w.portal == nil and w.result == nil, "the expedition is recorded")
-    check(w.phase == "shop" or (w.phase == "day" and w.day == 31), "dawn settles the month-end fee and moves on")
-    check(gold + rewards.gold - w.gold >= 0, "the bonus gold arrived before the fee")
+    check(w.phase == "shop" or (w.phase == "day" and w.day == 31), "the dawn after the paid upkeep day moves on")
+    check(gold + rewards.gold - w.gold >= 0, "the bonus gold arrived on top of the paid fee")
     if w.phase == "shop" then
         w:close_shop()
     end

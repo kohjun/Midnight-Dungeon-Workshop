@@ -92,6 +92,7 @@ end
 local function check_elite(e)
     local PortalExpedition, ENDLESS = require("systems.PortalExpedition"), require("data.endless")
     e.day, e.phase = 40, "day"
+    e.gold = math.max(e.gold, 200000)                     -- 40일 = D-0 결계 유지비 (영업 마감 때 자동 납부)
     local offer = e.endless:elite_offer()
     check(offer ~= nil and offer.elite == 1 and offer.boss == "warden" and e.endless:elite_offer(60).boss == "master"
         and e.endless:elite_offer(39) == nil, "elite portal duels every 20 days, warden then master")

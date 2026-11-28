@@ -81,10 +81,11 @@ function QuestRules.candidate(workshop, quest)
 end
 
 -- 기한 초과 위약금: 즉시 낼 수 있는 만큼 내고 모자란 몫은 다음 결계 유지비에 가산 (남은 징수가 없으면 가산하지 않는다).
--- 오늘 새벽이 결계 유지비 징수일이면 그 금액만큼은 남겨 둔다 (위약금 때문에 퇴거되지 않게). 반환 paid, surcharge
+-- 오늘 낮이나 다음 날 낮(새벽에 정산하므로)에 낼 결계 유지비는 남겨 둔다 (위약금 때문에 퇴거되지 않게). 반환 paid, surcharge
 function QuestRules.charge_penalty(workshop, quest)
     local fine = quest.penalty or 0
-    local reserve = workshop.tribute:amount_for(workshop.day) or 0
+    local tribute = workshop.tribute
+    local reserve = tribute:due_today(workshop.day) or tribute:due_today(workshop.day + 1) or 0
     local paid = math.max(0, math.min(workshop.gold - reserve, fine))
     if paid > 0 then
         workshop:spend_gold(paid, "quest_penalty")

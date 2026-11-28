@@ -3,8 +3,22 @@
 -- 저주 대가(밤마다 방벽을 깎는 유물) 예산 — 방벽이 넉넉할 때만, 진열장 합계 TOLL_BUDGET 안에서만 진열한다.
 
 local ItemValuation = require("systems.ItemValuation")
+local WaveIntel = require("systems.WaveIntel")
 
 local BalanceGrid = {}
+
+local RESIST_CUT = 0.5          -- 저항 개체가 깎는 평균 비율 (data/enemies.lua 의 resist 0.4~0.6)
+local _resist = {}              -- 오늘 밤 제보의 속성별 저항 개체 비중 (set_intel)
+
+-- 낮 웨이브 제보의 속성 저항을 읽어 둔다: 그 속성 무기는 (1 - 비중 × RESIST_CUT) 만큼 덜 쳐서 본다 → 저항이 몰린 속성을 피해
+-- 진열 무기 속성을 섞는다 (매일 아침 tools/BalanceAI 가 부른다)
+function BalanceGrid.set_intel(w)
+    local report = WaveIntel.today(w)
+    _resist = {}
+    for _, entry in ipairs(report and report.resists or {}) do
+        _resist[entry.kind] = entry.share
+    end
+end
 
 local WEAPON_SHARE = 0.6        -- 열린 진열 칸 중 무기 비율 목표
 local MIN_WEAPONS = 3
@@ -34,6 +48,9 @@ function BalanceGrid.power(item)
         return 0
     end
     local value = item:is_weapon() and item:attack() * item:fire_rate() * 4 or ItemValuation.sale_value(item)
+    if item:is_weapon() then
+        value = value * (1 - (_resist[item.proto.damage_type or "physical"] or 0) * RESIST_CUT)
+    end
     return BalanceGrid.toll(item) > 0 and value * TOLL_POWER or value
 end
 

@@ -9,6 +9,7 @@
 --   되받아칠 수 있는 탄(reflectable — 파수꾼 부채꼴 균열탄 · 스승 보랏빛 균열 구체 volley): 저스트 가드로 막으면 보스에게 되돌아간다
 --   (PortalCombat:parry → 되돌아가는 탄이 보스에 닿으면 parry_hit)
 
+local EventBus = require("core.EventBus")
 local Physics = require("systems.PortalPhysics")
 local PORTAL = require("data.portal_combat")
 
@@ -205,6 +206,7 @@ function PortalPatterns.update_hazards(combat, dt)
             end
             if h.t >= h.warn then
                 h.done, h.burst = true, 0.35
+                EventBus.emit("portal:hazard_burst", { x = h.x, y = h.y, r = h.r, kind = h.hit_kind })
                 if Physics.in_ellipse(hero.x, hero.y, h.x, h.y, h.r) then
                     combat:hit_hero({ damage = h.damage, x = h.x, blockable = false, erosion = h.erosion, kind = h.hit_kind })
                 end

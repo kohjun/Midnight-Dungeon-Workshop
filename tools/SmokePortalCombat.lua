@@ -50,7 +50,7 @@ local function check_schedule()
         for _, day in ipairs({ 30, 60 }) do
             local w = Workshop({ difficulty = id, starter = true })
             if day <= w.max_days then
-                w.day = day
+                w.day, w.gold = day, 1000000                 -- 30 · 60일 = D-0 결계 유지비 (자동 납부)
                 check(w:start_night() and w.phase == "night" and w.portal == nil and w.combat.active, id .. " day " .. day .. " keeps the lane night")
                 for _ = 1, 120 do
                     w:update(DT)
@@ -176,7 +176,7 @@ local function check_skills()
     w:destroy()
 
     local bare = require("systems.Workshop")({ difficulty = "master_trace", starter = true })
-    bare.day = 30
+    bare.day, bare.gold = 30, 60000                      -- 30일 = D-0 결계 유지비 (돌입 때 자동 납부)
     bare:start_night()
     local fight = bare.portal
     fight.intro, fight.boss.timer = 0, 99

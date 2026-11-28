@@ -10,8 +10,8 @@
 local I18n = require("systems.I18n")
 local PortalExpedition = require("systems.PortalExpedition")
 local WeaponEvolution = require("systems.WeaponEvolution")
-local TransitionManager = require("ui.TransitionManager")
 local TraceButtons = require("ui.TraceButtons")
+local TributeButtons = require("ui.TributeButtons")
 local NightButtons = require("ui.NightButtons")
 local Draw = require("ui.Draw")
 local BALANCE = require("data.balance")
@@ -228,9 +228,7 @@ function WorkshopButtons.build(input, w)
         end, {
             style = "accent", key_hint = HINTS.start_night, icon = "moon", emphasis = true,
             enabled = function() return w:can_start_night() end,
-            on_click = function()           -- 방범 셔터가 쾅 내려온 뒤 밤이 시작된다
-                TransitionManager.start("shutter_slam", function() w:start_night() end)
-            end,
+            on_click = function() TributeButtons.start_night(input, w) end,    -- D-0 유지비 자동 납부(모자라면 퇴거 경고) → 셔터 → 밤
             disabled_message = function() return I18n.t("disabled.cannot_start_night") end,
         } },
         { "guild", label("buttons.guild"), gated(function()
@@ -264,6 +262,9 @@ function WorkshopButtons.build(input, w)
         specs[#specs + 1] = spec
     end
     for _, spec in ipairs(TraceButtons.build(input, w)) do     -- '스승의 흔적' [수기 · 봉인진] (그 계약에서만 보인다)
+        specs[#specs + 1] = spec
+    end
+    for _, spec in ipairs(TributeButtons.build(input, w)) do   -- D-0 낮 [유지비 납부]
         specs[#specs + 1] = spec
     end
     for _, spec in ipairs(specs) do             -- 낮 화면 버튼은 밤에 숨긴다

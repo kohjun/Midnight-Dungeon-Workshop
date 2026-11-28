@@ -131,9 +131,9 @@ function QuestPinCards.card(workshop, quest, r, index, tilt, time, button_space)
     LG.rectangle("fill", r.x + 16, r.y + 34, r.w - 32, 5, 2, 2)
     local x, w, y = r.x + 26, r.w - 52, r.y + 48
     Draw.text(text.name, x, y, w, "left", Draw.fit_size(text.name, w, { "item_name", SIZE.body, SIZE.small }), INK)
-    y = y + 30
-    Draw.text(I18n.t("quest_ui.category." .. quest.category) .. "  ·  " .. text.risk, x, y, w, "left", "label", INK_SOFT)
     y = y + 26
+    Draw.text(I18n.t("quest_ui.category." .. quest.category) .. "  |  " .. text.risk, x, y, w, "left", "label", INK_SOFT)
+    y = y + 22
     rule(x, y, w)
     Draw.text(I18n.t("guild_ui.goal"), x, y + 10, w, "left", "label", RED)
     y = wrapped(QuestText.goal(quest), x, y + 30, w, SIZE.small, INK) + 10
@@ -150,7 +150,7 @@ function QuestPinCards.card(workshop, quest, r, index, tilt, time, button_space)
         Draw.set_color(done and { 0.36, 0.66, 0.28 } or { 0.86, 0.56, 0.18 })
         LG.rectangle("fill", x + 2, y + 24, math.max(8, (w - 4) * ratio), 8, 3, 3)
     end
-    y = y + 44
+    y = y + 40
     if text.progress ~= nil then
         y = wrapped(text.progress, x, y, w, SIZE.tiny, INK_SOFT) + 6
     end

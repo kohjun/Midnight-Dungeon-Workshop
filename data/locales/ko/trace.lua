@@ -4,14 +4,14 @@
 
 return {
     trace = {
-        button = "수기 {journals}/{total} · 봉인진 {lit}/{slots}",
+        button = "수기 {journals}/{total} | 봉인진 {lit}/{slots}",
         interference = {
             name = "포탈 간섭",
             badge = "간섭 {level}",
             level = "포탈 간섭 {level}단계",
-            rose = "포탈 균열 간섭 {level}단계 — 몬스터가 단단해지고 과부하 마모·위조 손님이 늘어난다",
-            hover_body = "10일마다 한 단계씩 오른다 (최대 {max}단계). 지금: 몬스터 체력 +{hp}% · 받는 피해 -{def}% · "
-                .. "과부하 과열 위험 +{heat}%p · 정직한 손님 -{honest}%",
+            rose = "포탈 균열 간섭 {level}단계 — 몬스터가 단단해지고 과부하 마모와 위조 손님이 늘어난다",
+            hover_body = "10일마다 한 단계씩 오른다 (최대 {max}단계).\n지금: 몬스터 체력 +{hp}%\n받는 피해 -{def}%\n"
+                .. "과부하 과열 위험 +{heat}%p\n정직한 손님 -{honest}%",
         },
         seal = {
             name = "스승의 은빛 인장",
@@ -24,7 +24,7 @@ return {
         journal = {
             title = "스승의 수기",
             subtitle = "손님 유물의 은빛 인장을 UV 로 찾아 매입하면 한 편씩 열린다 ({count}/{total})",
-            entry = "{index}편 · {title}",
+            entry = "{index}편: {title}",
             locked = "봉인된 수기",
             locked_hint = "아직 찾지 못했다 — 손님 유물의 은빛 인장을 찾아라",
             unlocked = "스승의 수기 {index}편 「{title}」 — [수기]에서 읽을 수 있다",
@@ -102,8 +102,8 @@ return {
         resonance = {
             name = "봉인 공명 슬롯",
             slot = "{archetype} 봉인 슬롯",
-            slot_state = "{slot} · {state}",
-            tip = "{archetype} 계열 +{level} 이상 배치 시 봉인 점화 · 마모 {mult}배",
+            slot_state = "{slot} | {state}",
+            tip = "{archetype} 계열 +{level} 이상 배치 시 봉인 점화\n마모 {mult}배",
             immortal = "+10 불멸 각인은 공명 마모를 받지 않는다",
             lit_state = "점화",
             dark_state = "소등",
@@ -113,7 +113,7 @@ return {
             archetypes = { fire = "화염", lightning = "번개", curse = "저주", gold = "황금" },
         },
         hover = {
-            journal_title = "스승의 수기 · 봉인진",
+            journal_title = "스승의 수기와 봉인진",
             journal_body = "모은 수기를 다시 읽는다. 봉인 공명 슬롯 4칸을 모두 점화한 채 60일차 포탈 최종 결전에 돌입해 스승을 쓰러뜨리면 진엔딩.",
         },
     },

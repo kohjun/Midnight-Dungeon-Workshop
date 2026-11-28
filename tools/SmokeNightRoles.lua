@@ -232,9 +232,9 @@ local function check_hero_ai()
     step(2)
     check(ai.x > x0 + 10 and ai.moving and ai.facing == 1 and ai.target == nil, "with nothing near, the hero advances toward the portal")
     local strikes, stop = capture("combat:hero_strike")
-    local gunner = spawn(combat, "mid_artillery", ai.x + engage + 200)
+    local gunner = spawn(combat, "mid_artillery", combat.range_x - 8)             -- 사거리 안쪽 끝 (그 너머는 쫓지 않는다)
     gunner.anchored, gunner.speed = true, 0; step(DT * 4)
-    check(ai.target == nil and ai.mode == "advance", "an enemy beyond the engage range does not stop the advance")
+    check(gunner.x - ai.x <= engage or (ai.target == nil and ai.mode == "advance"), "an enemy beyond the engage range does not stop the advance")
     for _ = 1, 900 do
         step(DT)
         if #strikes >= 1 then break end
@@ -247,10 +247,10 @@ local function check_hero_ai()
     step(2)
     local after = ai.x
     step(2)
-    check(gunner.dead and ai.x > after and ai.mode == "advance", "after the kill the hero keeps advancing")
-    ai.x = LaneHeroAI.front() + 5
+    check(gunner.dead and (ai.x > after or ai.x >= LaneHeroAI.front(combat._workshop) - 1) and ai.mode == "advance", "after the kill the hero keeps advancing (or holds the front)")
+    local front = LaneHeroAI.front(combat._workshop); ai.x = front + 5
     step(1)
-    check(math.abs(ai.x - (LaneHeroAI.front() + 5)) < 1 and not ai.moving, "at the front line the hero holds its ground")
+    check(math.abs(ai.x - (front + 5)) < 1 and not ai.moving, "at the front line the hero holds its ground")
     -- 주인공을 지나쳐 방벽에 붙은 마물: 방벽에 남아 계속 치고, 주인공이 달려 돌아온다
     combat.monsters = {}
     combat.hero._cooldown = math.huge

@@ -36,14 +36,19 @@ end
 BalanceGuild.due_soon = due_soon
 
 -- 다음 결계 유지비를 위해 지금 남겨 둘 몫: 징수일 SAVE_DAYS 일 전부터 남은 날에 비례해 쌓는다 (징수일 = 전액)
--- (일반 처분이 기준 가치의 50% 라 징수일에 진열품을 팔아 메우면 진열장이 비어 버린다)
+-- (일반 처분이 기준 가치의 50% 라 징수일에 진열품을 팔아 메우면 진열장이 비어 버린다. 하루 앞당겨 전액을 쌓으면 그 전 며칠
+-- 유료 손님을 덜 불러 첫 달 자금이 오히려 마른다 — 패치 C 시뮬로 확인)
+-- 첫 징수일(10일차)만은 1일차부터 조금씩 쌓는다(FIRST_SAVE_DAYS): 금액이 작아 손님 호출을 거의 막지 않고, 초반 손님이 남기지 못한
+-- 약한 판이 몇 G 차이로 첫 결계 유지비를 못 내는 일을 막는다 (패치 D-2 — 사거리가 레인 가운데로 줄어 초반 밤 수입이 약해졌다)
 local SAVE_DAYS = 6
+local FIRST_SAVE_DAYS = 10
 function BalanceGuild.savings(w)
     local due, amount = w.tribute:next_due(w.day)
     if due == nil then
         return 0
     end
-    return amount * math.max(0, math.min(1, 1 - (due - w.day) / SAVE_DAYS))
+    local window = due <= FIRST_SAVE_DAYS and FIRST_SAVE_DAYS or SAVE_DAYS
+    return amount * math.max(0, math.min(1, 1 - (due - w.day) / window))
 end
 
 local function wants(w, quest)
@@ -143,7 +148,7 @@ end
 function BalanceGuild.buy_stones(w)
     local target = STONE_TARGET + (w.master_trace and CAMPAIGN_STONES or 0)      -- '스승의 흔적': 봉인 후보 +5 몫까지 모은다
     while w.tempering_stones < target and w.shop:availability("tempering_stone")
-        and w.gold - w.shop:price("tempering_stone") >= STONE_RESERVE + due_soon(w, 3) do
+        and w.gold - w.shop:price("tempering_stone") >= STONE_RESERVE + math.max(due_soon(w, 3), BalanceGuild.savings(w)) do
         w.shop:buy("tempering_stone")
     end
 end
@@ -172,9 +177,11 @@ end
 -- (EXTRA_RESERVE 를 더 남긴다 — 보통 실력의 플레이어가 중반 이후 하나씩 여는 정도)
 -- 보급(아침 보충 · 처치 드랍)은 공짜가 없어 핵심에 넣는다. 핵심은 { 노드, 목표 단계 } 사다리 — 진열장 확장과 보급을 번갈아 올리고,
 -- 앞 단계를 살 돈이 없으면 거기서 멈춰 모은다(뒤 단계를 먼저 사지 않는다). 가지 개조는 사다리를 다 오른 뒤에만.
-local CORE_UPGRADES = { { "foundation", 1 }, { "conduit", 1 }, { "lens_tune", 1 }, { "supply_cache", 1 }, { "conduit", 2 },
-    { "supply_cache", 2 }, { "salvage", 1 }, { "wall", 2 }, { "conduit", 3 }, { "supply_cache", 3 }, { "salvage", 2 },
-    { "lens_tune", 3 }, { "conduit", 4 }, { "salvage", 3 }, { "wall", 5 } }
+-- 조준 증폭(range — 밤 사거리 한계선, 기본은 레인 가운데)은 교전 시간을 늘리니 4x4 진열장 뒤에 두 단계를 끼운다
+-- (1일차에 사면 그 80 G 로 브로커 첫 결계 유지비를 몇 G 차이로 못 내는 판이 생긴다)
+local CORE_UPGRADES = { { "foundation", 1 }, { "conduit", 1 }, { "lens_tune", 1 }, { "supply_cache", 1 },
+    { "conduit", 2 }, { "range", 1 }, { "range", 2 }, { "supply_cache", 2 }, { "salvage", 1 }, { "wall", 2 }, { "supply_cache", 3 }, { "salvage", 2 },
+    { "range", 3 }, { "lens_tune", 3 }, { "conduit", 3 }, { "salvage", 3 }, { "wall", 5 } }
 local EXTRA_UPGRADES = { "cooling", "synergy", "furnace", "hero_drill", "durability", "haggle", "precision", "swift_appraisal",
     "keen_insight",
     "night_watch", "display_income", "guild_ledger", "master_forge", "resonance_core",
@@ -199,20 +206,35 @@ function BalanceGuild.hinted_scan(w, dt)
     return true
 end
 
+-- 2x2 시작 진열장: 기초 정비 + 첫 확장(3x3)은 싸고 진열 칸이 가장 모자란 때라 아침에 바로 산다 (손님 몫 EARLY_RESERVE 는 남긴다)
+local EARLY_RESERVE = 150
+function BalanceGuild.open_showcase(w)
+    local up = w.upgrades
+    for _, id in ipairs({ "foundation", "conduit" }) do
+        if up:rank(id) == 0 then
+            local level = up:next_level(id)
+            if level == nil or not up:can_buy(id) or w.gold - level.cost < EARLY_RESERVE + due_soon(w, 3) then
+                return
+            end
+            up:buy(id)
+        end
+    end
+end
+
 function BalanceGuild.buy_upgrades(w, base_reserve)
     local up = w.upgrades
-    local reserve = base_reserve + due_soon(w, 3)
+    local near = base_reserve + due_soon(w, 3)   -- (적립분 savings 까지 남기면 사다리가 멈춰 4x4 진열장도 못 산다 — 시뮬로 확인)
     for _, step in ipairs(CORE_UPGRADES) do
         local id, target = step[1], step[2]
         while up:rank(id) < target do
             local level = up:next_level(id)
-            if level == nil or not up:can_buy(id) or w.gold - level.cost < reserve then
+            if level == nil or not up:can_buy(id) or w.gold - level.cost < near then
                 return                                          -- 이 단계를 살 때까지 모은다
             end
             up:buy(id)
         end
     end
-    reserve = base_reserve + due_soon(w, 10) + EXTRA_RESERVE   -- 가지 개조는 다음 결계 유지비(10일 안)까지 남겨 두고 산다
+    local reserve = base_reserve + due_soon(w, 10) + EXTRA_RESERVE   -- 가지 개조는 다음 결계 유지비(10일 안)까지 남겨 두고 산다
     for _, id in ipairs(EXTRA_UPGRADES) do
         local level = up:next_level(id)
         while level ~= nil and up:can_buy(id) and w.gold - level.cost >= reserve do

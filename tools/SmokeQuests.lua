@@ -178,10 +178,10 @@ local function check_penalty()
         "short of gold: the rest of the fine goes onto the next upkeep")
     local third = take(w, "expose_fraud", 9)
     local due = w.tribute:amount_for(10)
-    w.day, w.gold = 10, due + 5                               -- 징수일 새벽: 유지비 몫은 남기고 위약금을 받는다
-    third.deadline = 10
+    w.day, w.gold = 9, due + 5                                -- 징수일(D-0) 전날 밤의 새벽: 다음 날 낮 유지비 몫은 남기고 위약금을 받는다
+    third.deadline = 9
     w.quests:settle_night()
-    check(third.state == "failed" and w.gold == due and failed.paid == 5, "on an upkeep dawn the fine never eats the upkeep money")
+    check(third.state == "failed" and w.gold == due and failed.paid == 5, "the dawn before an upkeep day never eats the upkeep money")
     EventBus.unsubscribe(token)
     w.day = 11
     w.quests:morning(11)

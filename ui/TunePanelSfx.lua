@@ -67,10 +67,13 @@ end
 Sfx.entries = entries
 
 local function areas(area)
-    local reload = W.rect(area.x, area.y, area.w, 24)
+    local w1, w2 = 166, 134
+    local reload = W.rect(area.x, area.y, w1, 24)
+    local mode = W.rect(area.x + w1 + 6, area.y, w2, 24)
+    local folder = W.rect(area.x + w1 + w2 + 12, area.y, area.w - w1 - w2 - 12, 24)
     local list = W.rect(area.x, area.y + 30, area.w, area.h - 30 - DETAIL_H - 6)
     local detail = W.rect(area.x, area.y + area.h - DETAIL_H, area.w, DETAIL_H)
-    return reload, list, detail
+    return reload, mode, folder, list, detail
 end
 
 local function jitter_text(category)
@@ -78,7 +81,7 @@ local function jitter_text(category)
     if spec == nil or spec.jitter == false then
         return I18n.t("tune.sfx.no_jitter")
     end
-    return string.format("%.2f~%.2f · %.2f~%.2f", spec.pitch[1], spec.pitch[2], spec.volume[1], spec.volume[2])
+    return string.format("%.2f~%.2f | %.2f~%.2f", spec.pitch[1], spec.pitch[2], spec.volume[1], spec.volume[2])
 end
 
 local function as_set(list)
@@ -90,7 +93,7 @@ local function as_set(list)
 end
 
 function Sfx.max_scroll(area)
-    local _, list = areas(area)
+    local _, _, _, list = areas(area)
     return math.max(0, #entries() * LINE_H - list.h)
 end
 
@@ -108,17 +111,22 @@ local function draw_list(panel, list)
                 Draw.text(jitter_text(entry.id), list.x + 150, y + 2, list.w - 156, "right", W.SMALL, C.text_dim)
             else
                 local row = W.rect(list.x, y, list.w, LINE_H)
+                local hot = W.inside(row, panel.px, panel.py) and W.inside(list, panel.px, panel.py)
                 if panel.sound == entry.id then
-                    Draw.set_color(C.gold, 0.18)
+                    Draw.set_color(C.gold, 0.22)
                     LG.rectangle("fill", row.x, row.y, row.w, row.h)
-                elseif W.inside(row, panel.px, panel.py) and W.inside(list, panel.px, panel.py) then
-                    Draw.set_color(C.text, 0.06)
+                elseif hot then
+                    Draw.set_color(C.text, 0.08)
                     LG.rectangle("fill", row.x, row.y, row.w, row.h)
                 end
-                local tag = custom[entry.id] and I18n.t("tune.sfx.custom") or (missing[entry.id] and I18n.t("tune.sfx.missing") or "")
-                Draw.text(entry.id, list.x + 18, y + 2, list.w - 150, "left", W.SMALL, missing[entry.id] and C.text_disabled or C.text)
-                Draw.text(tag, list.x + list.w - 150, y + 2, 80, "right", W.SMALL, custom[entry.id] and C.good or C.text_disabled)
-                Draw.text(W.format(entry.spec.volume, 0.01), list.x + list.w - 64, y + 2, 58, "right", W.SMALL, C.text_dim)
+                local tag = custom[entry.id] and I18n.t("tune.sfx.custom")
+                    or (missing[entry.id] and I18n.t("tune.sfx.missing") or I18n.t("tune.sfx.builtin"))
+                local prefix = (panel.sound == entry.id or hot) and "▶ " or "  "
+                Draw.text(prefix .. entry.id, list.x + 8, y + 2, list.w - 140, "left", W.SMALL,
+                    missing[entry.id] and C.text_disabled or C.text)
+                Draw.text(tag, list.x + list.w - 146, y + 2, 82, "right", W.SMALL,
+                    custom[entry.id] and C.good or C.text_disabled)
+                Draw.text(W.format(entry.spec.volume, 0.01), list.x + list.w - 60, y + 2, 54, "right", W.SMALL, C.text_dim)
             end
         end
     end
@@ -162,20 +170,34 @@ local function detail_rows(detail, entry)
 end
 
 function Sfx.draw(panel, area)
-    local reload, list, detail = areas(area)
+    local reload, mode, folder, list, detail = areas(area)
+    local custom_on = AudioBank.custom_enabled()
     W.button(reload, I18n.t("tune.sfx.reload"), { hot = W.inside(reload, panel.px, panel.py) })
+    W.button(mode, I18n.t(custom_on and "tune.sfx.mode_custom" or "tune.sfx.mode_default"),
+        { ok = custom_on, hot = W.inside(mode, panel.px, panel.py) })
+    W.button(folder, I18n.t("tune.open_folder"), { hot = W.inside(folder, panel.px, panel.py) })
     draw_list(panel, list)
     local entry = selected(panel)
     if entry == nil then
+        Draw.set_color(W.BG, 0.6)
+        LG.rectangle("fill", detail.x, detail.y, detail.w, detail.h, 4, 4)
+        Draw.text(I18n.t("tune.sfx.pick_hint"), detail.x + 10, detail.y + 38, detail.w - 20, "center", W.LABEL, C.gold)
+        Draw.text(I18n.t("tune.sfx.folder_hint"), detail.x + 10, detail.y + 64, detail.w - 20, "center", W.SMALL, C.text_dim)
         return
     end
     local path, custom = AudioBank.path(entry.id, entry.spec)
-    Draw.text(entry.id .. "  ·  " .. path, detail.x, detail.y + 2, detail.w, "left", W.SMALL, C.text_dim)
+    local short = path:match("[^/]+$") or path
+    local status_line = panel.sfx_draft ~= nil
+        and I18n.t("tune.sfx.draft_ready", { id = panel.sfx_draft:upper() })
+        or I18n.t(custom and "tune.sfx.active_custom" or "tune.sfx.active_default", { name = entry.id, file = short })
+    Draw.text(status_line, detail.x, detail.y + 2, detail.w, "left", W.SMALL,
+        panel.sfx_draft ~= nil and W.CHANGED or (custom and C.good or C.text_dim))
     local buttons, apply, clear = draft_buttons(detail, entry)
     for _, button in ipairs(buttons) do
         W.button(button.rect, button.label, { active = button.id == panel.sfx_draft, hot = W.inside(button.rect, panel.px, panel.py) })
     end
-    W.button(apply, I18n.t("tune.sfx.apply"), { dim = panel.sfx_draft == nil, hot = W.inside(apply, panel.px, panel.py) })
+    W.button(apply, I18n.t("tune.sfx.apply"), { active = panel.sfx_draft ~= nil, dim = panel.sfx_draft == nil,
+        hot = panel.sfx_draft ~= nil and W.inside(apply, panel.px, panel.py) })
     W.button(clear, I18n.t("tune.sfx.clear"), { dim = not custom, hot = custom and W.inside(clear, panel.px, panel.py) })
     for _, row in ipairs(detail_rows(detail, entry)) do
         local value = TuneOverrides.get(row.path)
@@ -186,10 +208,19 @@ function Sfx.draw(panel, area)
 end
 
 function Sfx.press(panel, area, x, y)
-    local reload, list, detail = areas(area)
+    local reload, mode, folder, list, detail = areas(area)
     if W.inside(reload, x, y) then
         local stats = Audio.reload()
         panel:toast(I18n.t("tune.sfx.reloaded", { custom = #stats.custom }))
+        return true
+    elseif W.inside(mode, x, y) then
+        local next_on = not AudioBank.custom_enabled()
+        AudioBank.set_custom_enabled(next_on)
+        local stats = Audio.reload()
+        panel:toast(I18n.t(next_on and "tune.sfx.toggled_on" or "tune.sfx.toggled_off", { custom = #stats.custom }))
+        return true
+    elseif W.inside(folder, x, y) then
+        panel:open_folder(AUDIO.custom.dir)
         return true
     end
     if W.inside(list, x, y) then
@@ -224,7 +255,9 @@ function Sfx.press(panel, area, x, y)
         end
         for _, row in ipairs(detail_rows(detail, entry)) do
             if W.inside(row.rect, x, y) then
-                panel:start_drag(row.path, row.rect, row.spec, x)
+                panel:start_drag(row.path, row.rect, row.spec, x, function()
+                    Audio.preview(entry.id)
+                end)
                 return true
             end
         end

@@ -21,6 +21,7 @@ local CursorManager = require("ui.CursorManager")
 local Icons = require("ui.Icons")
 local ButtonDecor = require("ui.ButtonDecor")
 local UiSkin = require("ui.UiSkin")
+local UiSheen = require("ui.UiSheen")
 local UI = require("data.ui")
 
 local Button = Class:extend()
@@ -44,7 +45,8 @@ function Button:new(rect, label, opts)
     self.rect = rect
     self.label = label
     self._opts = opts or {}
-    self._anim = { scale = 1, hover = 0, shake = 0, press = 0 }
+    self._anim = { scale = 1, hover = 0, shake = 0, press = 0, sweep = 1 }
+    self._was_hot = false
     self._tweens = Tween.Group()
     self.hovered = false
 end
@@ -91,9 +93,17 @@ end
 
 function Button:update(dt, pointer_x, pointer_y)
     self.hovered = self:contains(pointer_x, pointer_y)
-    local target = (self.hovered and self:is_enabled()) and 1 or 0
-    if target == 1 then
+    local hot = self.hovered and self:is_enabled()
+    local target = hot and 1 or 0
+    if hot then
         CursorManager.request("hover", HOVER_PRIORITY)
+        if not self._was_hot then
+            self._anim.sweep = 0
+        end
+    end
+    self._was_hot = hot
+    if self._anim.sweep < 1 then
+        self._anim.sweep = math.min(1, self._anim.sweep + dt * 2.3)
     end
     local speed = math.min(1, dt * UI.anim.button_hover_speed)
     self._anim.hover = self._anim.hover + (target - self._anim.hover) * speed
@@ -117,7 +127,7 @@ function Button:press()
         end
         return false
     end
-    self._anim.scale, self._anim.press = 0.9, 1
+    self._anim.scale, self._anim.press, self._anim.sweep = 0.9, 1, 0
     self._tweens:to(self._anim, UI.anim.button_press, { scale = 1, press = 0 }):ease("out_back")
     if self._opts.on_click ~= nil then
         self._opts.on_click()
@@ -232,6 +242,15 @@ function Button:draw()
     local skinned = UiSkin.button(state, -r.w / 2, -r.h / 2, r.w, r.h, 1, fill)  -- assets/ui 의 btn_* 4상태 × 스타일 색 (없으면 코드 몸체)
     if not skinned then
         draw_body(r, fill, active and colors.accent or colors.panel_border, active and 0.6 or self._anim.press, enabled or active)
+    end
+    if (enabled or active) and (self._anim.hover > 0.01 or self._anim.press > 0.01) then
+        local sweep = -0.3 + self._anim.sweep * 1.7
+        local band = (self._anim.sweep < 0.99 and 0.34 or 0) + self._anim.press * 0.28
+        local rim = self._anim.hover * 0.22 + self._anim.press * 0.32
+        UiSheen.draw(-r.w / 2, -r.h / 2, r.w, r.h, {
+            corner = CORNER, sweep = sweep, band = band, rim = rim,
+            tint = self._opts.style == "danger" and colors.danger or colors.gold,
+        })
     end
     local text_color = (enabled or active) and colors.text or colors.text_disabled
     local alpha = (enabled or active) and 1 or 0.55

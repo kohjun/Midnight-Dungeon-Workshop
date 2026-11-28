@@ -13,7 +13,7 @@ local MasterJournalModal = require("ui.MasterJournalModal")
 
 local TraceButtons = {}
 
--- 버튼 글자: "수기 2/6 · 봉인진 1/4" (master_trace 런이 아니면 빈 글자 — 보이지 않는다)
+-- 버튼 글자: "수기 2/6 | 봉인진 1/4" — "|" 는 Draw 가 얇은 세로 구분선으로 그린다 (master_trace 런이 아니면 빈 글자 — 보이지 않는다)
 function TraceButtons.label(workshop)
     local trace = workshop.master_trace
     if trace == nil then

@@ -11,7 +11,7 @@ local BalanceSim = {}
 
 local FLAG = "--balance-sim"
 local DEFAULT_RUNS = 100
-local SEED_BASE = 9000
+local SEED_BASE = tonumber(os.getenv("BALANCE_SEED_BASE") or "") or 9000   -- 한 판만 다시 볼 때: 시드 - 1 을 주고 1회
 local NIGHT_DT = 1 / 20
 local MAX_NIGHT_STEPS = 2000
 local SOFTLOCK_GOLD = 30
@@ -81,7 +81,10 @@ function BalanceSim.run_one(difficulty, seed)
                 trace_day(w, seed)
             end
             BalancePortal.prepare(w)                -- '스승의 흔적' 원정 밤: 진열 무기를 주인공이 들고 간다
-            assert(w:start_night(), "BalanceSim: AI could not start the night on day " .. w.day)
+            if not w:start_night() then                -- D-0 결계 유지비를 끝내 마련하지 못했다 → 퇴거 확정
+                assert(w.tribute:due_today(w.day) ~= nil, "BalanceSim: AI could not start the night on day " .. w.day)
+                require("systems.DayCycle").evict(w)
+            end
         elseif w.phase == "portal" then
             BalancePortal.fight(w, record)          -- 포탈 내부 1:1 결투 (실제 PortalCombat 규칙 · AI 조종)
         elseif w.phase == "night" then
@@ -114,6 +117,9 @@ function BalanceSim.run(runs, only)
             for i = 1, runs do
                 records[i] = BalanceSim.run_one(difficulty, SEED_BASE + i)
                 all[#all + 1] = records[i]
+                if records[i].result == "bankrupt" then          -- 퇴거한 판: 다시 볼 수 있게 시드 · 일차 · 그날 아침 골드
+                    log("bankrupt run: seed %d day %d gold %d", SEED_BASE + i, records[i].day or 0, records[i].gold[records[i].day or 0] or -1)
+                end
             end
             BalanceReport.summarize(difficulty, records)
             covered = covered + 1

@@ -4,14 +4,14 @@
 
 return {
     trace = {
-        button = "Journals {journals}/{total} · Seals {lit}/{slots}",
+        button = "Journals {journals}/{total} | Seals {lit}/{slots}",
         interference = {
             name = "Rift interference",
             badge = "Rift {level}",
             level = "Rift interference Lv.{level}",
             rose = "Rift interference rises to Lv.{level} — tougher monsters, faster overclock wear, more forgers",
-            hover_body = "Rises one level every 10 days (max {max}). Now: monster HP +{hp}% · damage taken -{def}% · "
-                .. "overclock heat risk +{heat}%p · honest customers -{honest}%",
+            hover_body = "Rises one level every 10 days (max {max}).\nNow: monster HP +{hp}%\nDamage taken -{def}%\n"
+                .. "Overclock heat risk +{heat}%p\nHonest customers -{honest}%",
         },
         seal = {
             name = "Master's silver seal",
@@ -24,7 +24,7 @@ return {
         journal = {
             title = "The Master's Journals",
             subtitle = "Find a silver seal on a customer's relic with UV and buy it to open the next part ({count}/{total})",
-            entry = "Part {index} · {title}",
+            entry = "Part {index}: {title}",
             locked = "Sealed journal",
             locked_hint = "Not found yet — look for a silver seal on customers' relics",
             unlocked = "Master's journal {index}: \"{title}\" — read it in [Journals]",
@@ -102,8 +102,8 @@ return {
         resonance = {
             name = "Seal socket",
             slot = "{archetype} seal socket",
-            slot_state = "{slot} · {state}",
-            tip = "{archetype} relic +{level} or higher lights the seal · wear x{mult}",
+            slot_state = "{slot} | {state}",
+            tip = "{archetype} relic +{level} or higher lights the seal\nWear x{mult}",
             immortal = "A +10 Immortal relic ignores resonance wear",
             lit_state = "Lit",
             dark_state = "Dark",
@@ -113,7 +113,7 @@ return {
             archetypes = { fire = "Flame", lightning = "Lightning", curse = "Curse", gold = "Gold" },
         },
         hover = {
-            journal_title = "Master's journals · seal array",
+            journal_title = "Master's journals and seal array",
             journal_body = "Reread the journals you found. Enter the day-60 portal duel with all four seal sockets lit and defeat your master for the true ending.",
         },
     },

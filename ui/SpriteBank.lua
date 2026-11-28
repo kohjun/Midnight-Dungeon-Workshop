@@ -156,6 +156,17 @@ function SpriteBank.draw_silhouette(image, mask)
     LG.setShader()
 end
 
+-- paint() 가 그리는 그림을 지금 색의 단색 실루엣으로 (ui/SheetBodies 의 피격 흰 점멸). 셰이더가 없으면 그냥 그린다
+function SpriteBank.paint_silhouette(paint)
+    local effect = shader()
+    if effect ~= nil then
+        effect:send("threshold", SILHOUETTE_THRESHOLD)
+        LG.setShader(effect)
+    end
+    paint()
+    LG.setShader()
+end
+
 -- 유물 스프라이트 (크기 1, 원점 중심 — 호출 측이 translate/scale 을 건 상태). glow: 등급 색 {r,g,b} 또는 nil
 function SpriteBank.draw_item(image, glow, glow_alpha)
     LG.setColor(0, 0, 0, 0.4)

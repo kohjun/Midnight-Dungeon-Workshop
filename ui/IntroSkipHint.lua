@@ -1,8 +1,9 @@
 -- ui/IntroSkipHint.lua
--- 인트로 오른쪽 아래 건너뛰기 안내 (states/IntroState 가 그리고 클릭을 판정한다 — 규칙 없음, 위치 data/layout.lua 의 intro_skip).
---   배경 상자 · 테두리 없이 흰 글씨 한 줄("SPACE / 클릭으로 건너뛰기")만 사인파 알파(alpha_min ~ alpha_max)로 은은하게 깜빡이고,
+-- 인트로 오른쪽 위 건너뛰기 안내 (states/IntroState 가 그리고 클릭을 판정한다 — 규칙 없음, 위치 data/layout.lua 의 intro_skip —
+-- 위 검은 띠 가운데 높이). 건너뛰기 입력은 Esc (IntroState) — 클릭 · Space 는 다음 비트로 계속.
+--   배경 상자 · 테두리 없이 흰 글씨 한 줄("ESC로 건너뛰기")만 사인파 알파(alpha_min ~ alpha_max)로 은은하게 깜빡이고,
 --   아주 얇은 1px 어두운 그림자로 배경 그림의 밝기와 무관하게 또렷이 읽힌다. 글자에 포인터를 올리면 가장 밝게 멈추고 hover 커서,
---   글자 영역(여백 pad 포함)을 클릭하면 인트로를 건너뛴다 (Esc 는 IntroState 가 그대로 받는다).
+--   글자 영역(여백 pad 포함)을 클릭해도 건너뛴다.
 
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")

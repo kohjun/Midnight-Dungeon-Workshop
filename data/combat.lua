@@ -33,8 +33,13 @@ return {
     -- 전부, 그 뒤는 damage_share 만큼 — 처치되거나 release px 넘게 밀려날 때까지 (주인공이 되돌아와 친다). 우두머리는 부딪히며 사라진다
     siege = { interval = 2.0, damage_share = 0.5, release = 6 },
 
+    -- 밤 사거리 (systems/CombatRange): 방벽 충돌선(LAYOUT.night.wall 오른쪽 x 570)에서 포탈 아치 중심(LAYOUT.night.portal.x 1170)까지의
+    -- 거리 중 base 몫 안으로 들어온 몬스터만 진열장 무기 · 주인공이 노린다 (0.5 = 레인 가운데 — 포탈에서 나오자마자 쏘지 않고, 레인을
+    -- 절반 건너온 뒤에 교전이 시작된다). [공방 개조] '조준 증폭' 노드의 range_bonus 를 더하고 max(포탈 바로 앞)에서 멈춘다.
+    -- 넉백도 이 선 너머로는 밀지 않는다 (사거리 밖으로 밀어내 교착되지 않게)
+    range = { base = 0.5, max = 0.98 },
+
     projectiles = {
-        target_margin = 85,         -- 레인 오른쪽 끝에서 이만큼 들어온 몬스터부터 조준(px) — 포탈에서 나와 진격하는 모습이 보이도록
         bullet_speed = 900,         -- px/s (유도탄 — 화염·물리·저주 딜러 무기)
         beam_life = 0.14,           -- 레이저 잔상(초)
         beam_width = 4,

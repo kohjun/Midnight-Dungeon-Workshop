@@ -13,6 +13,7 @@ local EventBus = require("core.EventBus")
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
 local Lettering = require("ui.Lettering")
+local ForgeShader = require("ui.ForgeShader")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -58,8 +59,8 @@ function ForgeDrama:new(fx)
             self.state = { phase = "dud", t = 0, duration = BANNER_TIME, x = p.x, y = p.y, from = p.from, level = p.level,
                 outcome = p.outcome }
             fx:shake(0.25)
-            fx:burst(p.x, p.y - 10, { count = 34, colors = SMOKE, speed_max = 120, angle = -math.pi / 2, spread = 1.2, gravity = -60,
-                life_max = 1.5, size_min = 4, size_max = 11, drag = 1.4 })
+            fx:burst(p.x, p.y - 10, { count = 26, colors = SMOKE, speed_max = 120, angle = -math.pi / 2, spread = 1.2, gravity = -60,
+                life_max = 1.5, size_min = 5, size_max = 12, drag = 1.4, shape = "smoke" })
             fx:burst(p.x, p.y + 10, { count = 12, colors = SMOKE, speed_max = 170, gravity = 420, shape = "square", size_max = 4,
                 life_max = 0.8 })
             return
@@ -67,10 +68,10 @@ function ForgeDrama:new(fx)
         self.state = { phase = "shatter", t = 0, duration = CRACK_TIME, x = p.x, y = p.y }
         fx:shake(1.0)
         fx:flash({ 0.55, 0.05, 0.05 }, 0.55, 0.5)
-        fx:burst(p.x, p.y, { count = 70, colors = SHARDS, speed_min = 140, speed_max = 560, gravity = 520, shape = "square",
+        fx:burst(p.x, p.y, { count = 56, colors = SHARDS, speed_min = 140, speed_max = 560, gravity = 520, shape = "ink",
             life_min = 0.6, life_max = 1.3, size_min = 3, size_max = 9 })
-        fx:burst(p.x, p.y - 20, { count = 40, color = { 0.25, 0.23, 0.23 }, speed_max = 120, gravity = -40, life_max = 1.6,
-            size_max = 6, drag = 1.2 })
+        fx:burst(p.x, p.y - 20, { count = 30, color = { 0.25, 0.23, 0.23 }, speed_max = 120, gravity = -40, life_max = 1.6,
+            size_max = 8, drag = 1.2, shape = "smoke" })
     end)
 end
 
@@ -89,7 +90,7 @@ function ForgeDrama:update(dt)
         if self._ember_timer <= 0 then
             self._ember_timer = 0.09 - 0.05 * math.min(1, state.t / state.duration)
             self._fx:burst(state.x, state.y + 20, { count = 3, colors = { HEAT_FROM, HEAT_TO }, speed_max = 160, angle = -math.pi / 2,
-                spread = 0.5, gravity = -120, life_max = 0.5, size_max = 3 })
+                spread = 0.5, gravity = -120, life_max = 0.5, size_max = 3, shape = "spark" })
         end
     end
     if state.t >= state.duration + (state.phase == "heat" and 0.6 or 0) then
@@ -99,8 +100,11 @@ end
 
 local function draw_heat(state, time)
     local p = math.min(1, state.t / state.duration)
-    local pulse = 0.5 + 0.5 * math.sin(time * (14 + 40 * p))
     local slot = DAY.furnace_slot
+    if ForgeShader.draw_heat(slot.x - 10, slot.y - 10, slot.w + 20, slot.h + 20, p, time) then
+        return
+    end
+    local pulse = 0.5 + 0.5 * math.sin(time * (14 + 40 * p))
     local color = Draw.lerp_color(HEAT_FROM, HEAT_TO, p)
     LG.setBlendMode("add")
     Draw.set_color(color, (0.25 + 0.45 * p) * (0.6 + 0.4 * pulse))
@@ -109,7 +113,10 @@ local function draw_heat(state, time)
     LG.setBlendMode("alpha")
 end
 
-local function draw_cracks(state)
+local function draw_cracks(state, time)
+    if ForgeShader.draw_shatter(state.x, state.y, 82, state.t / 0.75, time) then
+        return
+    end
     local fade = math.max(0, 1 - state.t / 0.75)        -- 균열은 0.75초 안에 사라지고 배너만 남는다
     local flicker = (math.floor(state.t * 30) % 2 == 0) and 1 or 0.55
     LG.setLineWidth(3)
@@ -156,7 +163,7 @@ function ForgeDrama:draw(time)
     if state.phase == "heat" then
         draw_heat(state, time)
     elseif state.phase == "shatter" then
-        draw_cracks(state)
+        draw_cracks(state, time)
         draw_banner(state, "forge_fx.overclock_shatter", "blood", C.danger)
     elseif state.phase == "dud" then
         draw_banner(state, "forge_fx." .. state.outcome, "silver", DUD_BORDER, { from = state.from, level = state.level })

@@ -29,6 +29,7 @@ GuildQuestTab.REFRESH = L.refresh
 function GuildQuestTab:new(workshop, clerk)
     self._workshop, self._clerk = workshop, clerk
     self._time, self.locked = 0, false
+    self._hover, self._stamp = { 0, 0, 0 }, {}
     local top = L.refresh.y + L.refresh.h + 12
     local cw = (BODY.w - L.card_gap * 2) / 3
     self.cards = {}
@@ -67,6 +68,7 @@ function GuildQuestTab:_offer_button(i)
         end,
         on_click = function()
             if quests:accept(i) then
+                self._stamp[i] = self._time
                 clerk:say("thanks_accept")
             end
         end,
@@ -79,6 +81,12 @@ end
 
 function GuildQuestTab:update(dt, px, py)
     self._time = self._time + dt
+    local speed = math.min(1, dt * 12)
+    for i, r in ipairs(self.cards) do
+        local offer = self._workshop.quests.offers[i]
+        local hot = offer ~= nil and offer.state == "offer" and inside(r, px, py)
+        self._hover[i] = (self._hover[i] or 0) + ((hot and 1 or 0) - (self._hover[i] or 0)) * speed
+    end
     for _, button in ipairs(self._buttons) do
         button:update(dt, px, py)
     end
@@ -113,7 +121,8 @@ function GuildQuestTab:draw()
     for i, offer in ipairs(offers) do
         local r = self.cards[i]
         local state = offer.state == "offer" and (block ~= nil and block ~= "closed" and "blocked" or "offer") or offer.state
-        GuildQuestCards.card(w, offer, r, state)
+        local stamp_age = self._stamp[i] and (self._time - self._stamp[i]) or nil
+        GuildQuestCards.card(w, offer, r, state, { hover = self._hover[i] or 0, stamp_age = stamp_age, time = self._time })
         if state == "closed" then
             GuildQuestCards.banner(I18n.t("guild_ui.closed", { date = next_day(w) }), r)
         elseif state == "blocked" then

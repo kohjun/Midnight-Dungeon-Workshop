@@ -12,6 +12,7 @@ local I18n = require("systems.I18n")
 local Grid = require("systems.Grid")
 local Draw = require("ui.Draw")
 local Slots = require("ui.Slots")
+local ParticleBrushes = require("ui.ParticleBrushes")
 local CIRCUIT = require("data.circuit")
 local UI = require("data.ui")
 
@@ -111,10 +112,19 @@ local function glow(x1, y1, x2, y2, state, lit, overclock, time, phase)
     Draw.set_color(Draw.lerp_color(color, { 1, 1, 1 }, 0.45), alpha)
     LG.setLineWidth(state == "link" and 3 or 2)
     LG.line(x1, y1, x2, y2)
-    if state ~= "idle" then                         -- 마력이 흐른다
+    if state ~= "idle" then                         -- 마력이 흐른다 (스파크 브러시 펄스)
         local t = (time * (state == "link" and 1.6 or 0.9) + phase) % 1
-        Draw.set_color({ 1, 1, 1 }, alpha)
-        LG.circle("fill", x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, state == "link" and 3 or 2.2, 8)
+        local px, py = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
+        local spark = ParticleBrushes.get("spark")
+        if spark ~= nil then
+            local half = ParticleBrushes.size() / 2
+            local len = state == "link" and 14 or 10
+            Draw.set_color({ 1, 0.97, 0.86 }, alpha)
+            LG.draw(spark, px, py, math.atan2(y2 - y1, x2 - x1), len / half, (state == "link" and 5 or 3.6) / half, half, half)
+        else
+            Draw.set_color({ 1, 1, 1 }, alpha)
+            LG.circle("fill", px, py, state == "link" and 3 or 2.2, 8)
+        end
     end
 end
 

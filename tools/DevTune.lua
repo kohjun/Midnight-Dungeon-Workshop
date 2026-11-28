@@ -68,6 +68,8 @@ function DevTune.apply_sound(name, draft, target)
     if target == nil or love.filesystem.getInfo(path) == nil then
         return false
     end
+    -- 기존 .ogg 교체 파일이 남아 있으면 AudioBank 가 .ogg 를 먼저 읽으므로 먼저 지운다
+    os.remove(target .. "/" .. name .. ".ogg")
     local file = io.open(target .. "/" .. name .. ".wav", "wb")
     if file == nil then
         print("[DEV] tune: cannot write " .. target .. "/" .. name .. ".wav")
@@ -79,6 +81,19 @@ function DevTune.apply_sound(name, draft, target)
     return true
 end
 
+-- 프로젝트 하위 에셋 폴더를 탐색기에서 연다 (assets/ui · assets/sfx_custom 등)
+function DevTune.open_folder(subpath)
+    if love.filesystem.isFused() then
+        return false
+    end
+    local source = love.filesystem.getSource()
+    if source == nil then
+        return false
+    end
+    local full = (source .. "/" .. subpath):gsub("\\", "/")
+    return love.system.openURL("file:///" .. full)
+end
+
 -- 그 소리의 교체 파일(.wav · .ogg)을 지운다 — 기본 소리로. 하나라도 지웠으면 true
 function DevTune.clear_sound(name, target)
     local source = love.filesystem.getSource()
@@ -86,9 +101,14 @@ function DevTune.clear_sound(name, target)
     if target == nil then
         return false
     end
+    local AUDIO = require("data.audio")
+    local spec = AUDIO.sfx[name] or AUDIO.loops[name] or {}
     local removed = false
     for _, ext in ipairs({ "wav", "ogg" }) do
-        removed = os.remove(target .. "/" .. name .. "." .. ext) ~= nil or removed
+        -- 팩 원본만 있는 소리(기본 파일 자체가 assets/sfx_custom 에 있다 — 무기 발사음 등)는 지우지 않는다
+        if spec.file ~= AUDIO.custom.dir .. "/" .. name .. "." .. ext then
+            removed = os.remove(target .. "/" .. name .. "." .. ext) ~= nil or removed
+        end
     end
     return removed
 end
@@ -100,6 +120,7 @@ function DevTune.panel(save_path, sound_target)
         save = function(list) return (DevTune.write(list, save_path)) end,
         apply_sound = function(name, draft) return DevTune.apply_sound(name, draft, sound_target) end,
         clear_sound = function(name) return DevTune.clear_sound(name, sound_target) end,
+        open_folder = function(subpath) return DevTune.open_folder(subpath) end,
     })
 end
 
@@ -113,6 +134,7 @@ function DevTune.install_if_requested(raw_args)
     love.run = function()
         local frame = default_run()                 -- 내부에서 love.load → TitleState
         DevTune.active = DevTune.panel()
+        DevTune.active.visible = true               -- --tune 으로 켰으면 패널을 바로 열어 준다 (F9 / X 로 접기)
         StateManager.set_dev_layer(DevTune.active:layer())
         print("[DEV] tune: F9 or [TUNE] top-right - saves stay in memory, [Save values] writes " .. OVERRIDES_FILE)
         return frame

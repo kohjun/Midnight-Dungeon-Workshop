@@ -9,6 +9,9 @@
 --   ('스승의 흔적'의 최종 보스는 레인이 아니라 포탈 결투장에서 싸운다 — data/portal_combat.lua 의 bosses)
 --   tier = "mid" — 중간급 3역할 (진홍-주황 윤곽선 · 툴팁 "중간급"), role = rusher(고속 돌격) · tank(고체력 · 경직 저항) ·
 --   artillery(레인 중단에 멈춰 충전 → 방벽 원거리 포격 — systems/MidRoles, 수치 roles). stagger_resist = 주인공 타격 경직 저항
+--   resist = { kind, cut } — 속성 저항 개체가 그 피해 종류(fire · lightning · frost · physical)를 cut 만큼 덜 받는다 (0.4~0.6, 면역 없음).
+--     그 종류 중 몇 마리가 저항 개체인지는 그 밤 비중(data/waves.lua 의 resist — 1~10일 낮고 중반부터 오른다)이 정한다
+--     (systems/MonsterResist). 우두머리(대보스 · 중간 보스)는 저항이 없다 — 자기 기믹으로 싸운다.
 
 return {
     monster_order = { "slime", "goblin", "ogre", "shield_bearer", "shadow_assassin", "mid_rusher", "mid_tank", "mid_artillery" },
@@ -16,47 +19,51 @@ return {
         slime = {
             shape = "slime", hp = 20, speed = 38, damage = 5, gold = 3, radius = 15,
             weight = 60, weight_growth = 0, min_day = 1, color = { 0.45, 0.32, 0.62 },
+            resist = { kind = "fire", cut = 0.45 },          -- 끈적한 몸이 열을 삼킨다
         },
         goblin = {
             shape = "goblin", hp = 14, speed = 72, damage = 4, gold = 4, radius = 13,
             weight = 15, weight_growth = 4, min_day = 2, color = { 0.62, 0.66, 0.34 },
+            resist = { kind = "lightning", cut = 0.4 },
         },
         ogre = {
             shape = "ogre", hp = 90, speed = 24, damage = 15, gold = 14, radius = 22,
             weight = 4, weight_growth = 3, min_day = 4, color = { 0.62, 0.42, 0.62 }, elite = true,
+            resist = { kind = "physical", cut = 0.5 },      -- 두꺼운 가죽
         },
         -- 중장갑 방패병: 연사 무기(실제 연사 rapid_rate 회/초 이상)의 직접 타격 피해 -70%. 폭발·화상·낙뢰는 그대로
         shield_bearer = {
             shape = "shield", hp = 70, speed = 25, damage = 12, gold = 10, radius = 18,
             weight = 0, weight_growth = 3, min_day = 6, color = { 0.55, 0.58, 0.66 }, elite = true,
-            rapid_resist = 0.7, rapid_rate = 1.0,
+            rapid_resist = 0.7, rapid_rate = 1.0, resist = { kind = "frost", cut = 0.5 },
         },
         -- 그림자 암살자: 빠르지만 감전에 취약 (감전 추가 피해 x shock_vulnerability)
         shadow_assassin = {
             shape = "assassin", hp = 20, speed = 118, damage = 9, gold = 8, radius = 12,
             weight = 0, weight_growth = 3, min_day = 8, color = { 0.30, 0.24, 0.44 }, elite = true,
-            shock_vulnerability = 3,
+            shock_vulnerability = 3, resist = { kind = "physical", cut = 0.5 },       -- 그림자 몸이 칼날을 흘린다
         },
         -- 중간급 3역할 (mid_monsters.png — 웨이브 구성에 섞여 나온다, 비중은 난이도 mid_mix · 웨이브 단계 mix 가 키운다)
         mid_rusher = {          -- 균열 사냥개: 체력은 중간 이하, 진열장 투사체를 뚫고 방벽으로 빠르게 파고든다
             shape = "assassin", hp = 30, speed = 150, damage = 8, gold = 9, radius = 15,
             weight = 0, weight_growth = 1.6, min_day = 7, color = { 0.62, 0.30, 0.26 }, tier = "mid", role = "rusher",
-            stagger_resist = 0.2,
+            stagger_resist = 0.2, resist = { kind = "fire", cut = 0.5 },
         },
         mid_tank = {            -- 흑요석 공성병: 느리지만 체력이 매우 높고 넉백 · 경직에 강하다
             shape = "ogre", hp = 210, speed = 17, damage = 24, gold = 20, radius = 24,
             weight = 0, weight_growth = 1.1, min_day = 10, color = { 0.36, 0.28, 0.30 }, tier = "mid", role = "tank",
-            knockback_resist = 0.8, stagger_resist = 0.75,
+            knockback_resist = 0.8, stagger_resist = 0.75, resist = { kind = "fire", cut = 0.6 },     -- 흑요석
         },
         mid_artillery = {       -- 균열 포격술사: 레인 중단~후방에 멈춰 보라 충전 뒤 방벽으로 균열탄 (damage = 균열탄 한 발)
             shape = "necro", hp = 64, speed = 30, damage = 2, gold = 14, radius = 17,
             weight = 0, weight_growth = 1.0, min_day = 8, color = { 0.50, 0.28, 0.62 }, tier = "mid", role = "artillery",
-            stagger_resist = 0.1,
+            stagger_resist = 0.1, resist = { kind = "lightning", cut = 0.5 },
         },
         -- 사령술사가 불러내는 해골 (일반 웨이브에는 없다)
         skeleton = {
             shape = "skeleton", hp = 22, speed = 50, damage = 6, gold = 2, radius = 13,
             weight = 0, weight_growth = 0, min_day = 1, color = { 0.85, 0.82, 0.72 },
+            resist = { kind = "frost", cut = 0.5 },
         },
 
         -- 중간 보스 (월 중순 5·15·25…일, data/waves.lua 의 midboss_cycle). 처치하면 연마석·보너스 골드 확정
@@ -126,8 +133,10 @@ return {
     -- 중간급 역할 (systems/MidRoles)
     --   artillery : 레인(밤 night.lane) 가로 stop_min~stop_max 비율 지점에 멈춘다 → first 초 뒤부터 charge 초 보라 충전 →
     --               방벽으로 균열탄(bolt_speed px/s, 반경 bolt_radius, 피해 = 몬스터 damage) → cooldown 초 쉬고 다시 충전.
-    --               주인공이 치면 충전이 끊기고(처음부터) 경직된다. 균열탄은 방벽에 닿으면 사라지며 피해
+    --               주인공이 치면 충전이 끊기고(처음부터) 경직된다. 균열탄은 방벽에 닿으면 사라지며 피해.
+    --               멈추는 자리는 기본 사거리(레인 가운데 — data/combat.lua 의 range, 레인 가로 0.50) 안쪽이다 — 사거리 밖에 서서
+    --               아무도 못 치는 채로 밤새 포격하지 않게
     roles = {
-        artillery = { stop_min = 0.45, stop_max = 0.75, first = 0.8, charge = 2.2, cooldown = 3.4, bolt_speed = 280, bolt_radius = 9 },
+        artillery = { stop_min = 0.34, stop_max = 0.48, first = 0.8, charge = 2.2, cooldown = 3.4, bolt_speed = 280, bolt_radius = 9 },
     },
 }

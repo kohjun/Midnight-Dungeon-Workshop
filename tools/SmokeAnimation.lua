@@ -73,16 +73,19 @@ local function check_motion(image, canvas)
     local goblin, ogre = Monster("goblin", 900, 450, 1, 0.3, 1, 1.27), Monster("ogre", 1000, 470, 1, 0.3, 1, 1.27)
     local combat = { monsters = { goblin, ogre } }
     goblin.anim, ogre.anim = 0.2, 0.2
-    local light, heavy = motion:pose(goblin, 1), nil
-    local light_rot, light_dy = light.rot, light.dy
-    heavy = motion:pose(ogre, 1)
+    local still = motion:pose(goblin, 1)
+    check(still.dy == 0, "a monster that has not moved does not step in place")
+    local particles = fx:particle_count()
+    local light_rot, light_dy = 0, 0
+    for i = 1, 60 do                                        -- 실제로 방벽 쪽으로 걷는다 (걸음은 움직인 거리로)
+        goblin.x, ogre.x = goblin.x - goblin.speed / 60, ogre.x - ogre.speed / 60
+        motion:update(1 / 60, combat)
+        local light = motion:pose(goblin, 1)
+        light_rot, light_dy = math.min(light_rot, light.rot), math.min(light_dy, light.dy)
+    end
+    local heavy = motion:pose(ogre, 1)
     check(light_rot < 0 and heavy.rot ~= light_rot, "light gait tilts forward, heavy gait differs")
     check(light_dy < 0, "light gait hops")
-    local particles = fx:particle_count()
-    for _ = 1, 60 do
-        ogre.anim = ogre.anim + 1 / 60
-        motion:update(1 / 60, combat)
-    end
     check(fx:particle_count() > particles, "heavy steps kick up dust")
     -- 방벽 직전: windup → lunge
     goblin.x = wall_x + goblin.radius + goblin.speed * (ANIM.wall.windup + ANIM.wall.lunge) * 0.9

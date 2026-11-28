@@ -7,7 +7,7 @@
 --                            → "phase:portal_started" { workshop, day, boss, final, lit }
 --   finish(workshop)       : 결투가 끝난 뒤 (화면 = states/PortalBattleState, 시뮬 = tools/BalancePortal)
 --     승리 · 정찰: 아직 안 열린 수기 1편(남았으면) + 연마석 + 골드 — 골드 · 연마석은 결투의 최종 스타일 등급 배율(D/C x1 · B x1.15 ·
---                  A x1.35 · S x1.6, data/portal_combat.lua 의 style.reward_mult)을 곱한다 → DayCycle.finish_night (새벽 정산 · 결계 유지비 · 다음 날)
+--                  A x1.35 · S x1.6, data/portal_combat.lua 의 style.reward_mult)을 곱한다 → DayCycle.finish_night (새벽 정산 · 길드 상점 · 다음 날 — 결계 유지비는 돌입 전 낮에 냈다)
 --     승리 · 최종: 스냅숏 점화 수로 결말 확정(master_trace.final — 4/4 면 진엔딩, 아니면 숨은 결말) → DayCycle.finish_night → 승리
 --     패배(주인공 HP 0): 그 자리에서 런 종료 (workshop.result = "defeat")
 --   → "phase:portal_ended" { day, outcome, boss, final, grade, rewards = { journal, stones, gold, grade, mult } }

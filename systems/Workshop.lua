@@ -3,7 +3,7 @@
 -- 하위 시스템을 소유하는 파사드. 골드·연마석·내구도·판매가는 systems/WorkshopEconomy 믹스인,
 -- 달력·계절 기준 규칙(과열 확률·손님 규칙·웨이브 실효 일차·밤 수정자)은 systems/WorkshopCalendar 믹스인,
 -- 낮/밤/상점 전환 흐름은 systems/DayCycle.lua. 그리기 금지.
--- phase: "day" | "night" | "shop"(상납 성공 직후 길드 보급 상점)
+-- phase: "day" | "night" | "shop"(결계 유지비를 낸 날 밤이 끝난 새벽의 길드 보급 상점)
 
 local Class = require("lib.classic")
 local Text = require("lib.text")
@@ -230,7 +230,7 @@ function Workshop:can_start_night()
 end
 
 function Workshop:start_night()
-    if not self:can_start_night() then
+    if not self:can_start_night() or not self:settle_tribute() then    -- D-0 결계 유지비: 자동 납부, 모자라면 밤을 막는다
         return false
     end
     EventBus.emit("phase:night_starting", { workshop = self })   -- 저장용 스냅숏 (밤 도중 나가면 이 순간부터 다시)

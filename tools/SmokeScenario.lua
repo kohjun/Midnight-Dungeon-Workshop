@@ -12,8 +12,9 @@
 --      → [길드] 창 정화수 구매 → 진열장 배치 → 시너지 미리보기·툴팁 → 용광로(4, +1 골드 제련) → 밤 화면 → 과부하 → 다음 날
 --   E. [공방 개조] 모달 → 진열장 확장 구매 → 닫기
 --   F. 새 의뢰 후보 → [의뢰] 배지 → 핀 게시판 → 길드 창 의뢰 탭 [수락] → 닫기 → [길드] 창 연마석 구매
---   G. 5일차 상납 성공 → 길드 보급 상점 → 주문서 구매 → [다음 날 시작]
---   H. 10일차 상납 미달 → 파산 → 결과 화면 RP 정산 → [영구 능력치 강화] 구매 → 같은 시드 재도전
+--   G. 10일차(D-0) 낮 [유지비 납부] → 영업 마감 → 밤 → 새벽 길드 보급 상점 → 주문서 구매 → [다음 날 시작]
+--   H. 20일차(D-0) 유지비 미달 → [영업 마감] = 퇴거 경고 창 → [자금 마련] → Space → [퇴거 확정] → 파산 → 결과 화면 RP 정산
+--      → [영구 능력치 강화] 구매 → 같은 시드 재도전
 --   I. 시스템 메뉴·환경 설정·언어 전환·밤 배속 (tools/SmokeMenuScenario.lua)
 --   D. 계약서 → 브로커 카드 → 밀랍 인장 → 본게임(이름 없이 "사장님" · "당신") → 결과 → 타이틀
 --   J. 유물 도감(타이틀·상단 바) · 골드 업적 · 승리 → 엔딩 연출(상권 독점) → 결과 (tools/SmokeEndScenario.lua)
@@ -33,7 +34,9 @@ local FIRST_SHOT_TIMEOUT_SECONDS = 15
 local EXPECTED_SOUNDS = {
     { "ui_click" }, { "uv_hum" }, { "scrub" }, { "flaw_found" }, { "uv_defect_reveal" }, { "coin_buy" }, { "forge_charge" },
     { "intro_thunder" },
-    { "forge_success", "forge_fail" }, { "shoot_bullet", "shoot_laser" }, { "monster_hit" }, { "overclock_on" },
+    { "forge_success", "forge_fail" },
+    { "shoot_bullet", "shoot_laser", "shoot_blade", "shoot_thrust", "shoot_bow", "shoot_gun", "shoot_spell", "shoot_blunt" },
+    { "monster_hit" }, { "overclock_on" },
     { "seal_stamp" }, { "iris_brass" }, { "shutter_slam" }, { "bolt_unlock" },
 }
 
@@ -110,8 +113,10 @@ function SmokeScenario.build(ctx)
     for _, id in ipairs({ "storm", "defense", "vanish", "contract", "circuit", "vow" }) do
         add(advance_intro(id), S.wait_seconds(1.6), S.shot("intro_" .. id))
     end
-    add(S.click_rect(require("ui.IntroSkipHint").hit_rect(), "intro: blinking skip text (bottom right)"), S.wait_seconds(0.45),
-        S.shot("transition_lens_iris"))
+    add(S.check("the ESC skip text sits top-right", function()
+        local r = require("ui.IntroSkipHint").hit_rect()
+        return r.x > 640 and r.y + r.h <= require("data.intro").letterbox + 4
+    end), S.press("escape"), S.wait_seconds(0.45), S.shot("transition_lens_iris"))
     add(S.expect_state("RunState"))
 
     -- B. 튜토리얼 9단계 전체 (tools/SmokeTutorialScenario.lua) → tutorial_done 저장
@@ -185,25 +190,42 @@ function SmokeScenario.build(ctx)
         StateManager.current():get_morning().checked_day = w.day
     end
 
-    -- G. 1개월차 말일(10일) 결계 유지비 납부 → 길드 보급 상점
+    -- G. 1개월차 말일(10일 = D-0) 낮: [유지비 납부] → [영업 마감] → 밤 → 새벽 길드 보급 상점
     add(S.call("jump to the month-end (day 10) with gold", function()
         local w = workshop()                    -- 결계 유지비 흐름만 본다 (방벽은 넉넉히 — 중후반 몬스터 위협과 무관하게)
         w.day, w.gold, w.max_hp, w.hp = 10, 3000, 100000, 100000
         quiet_morning(w)
-    end), S.wait(5), S.shot("tribute_warning"))
+    end), S.wait(5), S.shot("tribute_warning"), S.shot("tribute_pay_button"))
+    add(S.check("D-0: today's upkeep is due", function() return workshop().tribute:due_today(10) ~= nil end))
+    add(S.button("pay_tribute"), S.check("[Pay Upkeep] pays the D-0 upkeep", function()
+        local w = workshop()
+        return w.tribute:is_paid(10) and w.tribute:due_today(10) == nil and w.phase == "day"
+    end), S.wait(5), S.shot("tribute_paid"))
     add(S.button("start_night"), S.expect_event("phase:night_started"))
     add(S.speed(8), S.expect_event("phase:shop_opened", NIGHT_TIMEOUT_SECONDS), S.speed(1), S.wait(20), S.shot("guild_shop"))
     add(S.click_rect(Modal.row_button_rect(5), "buy appraisal scroll"), S.expect_event("shop:purchased"))
     add(S.click_rect(Modal.footer_rect(1, 1), "start next day"), S.expect_event("phase:day_started"))
     add(S.check("day 11 after the shop", function() return workshop().day == 11 and workshop().scrolls == 1 end), S.dismiss_guild())
 
-    -- H. 2개월차 말일(20일) 결계 유지비 미달 → 파산 → RP 정산 → 영구 강화
+    -- H. 2개월차 말일(20일 = D-0) 결계 유지비 미달 → [영업 마감] = 퇴거 경고 창(밤을 막는다) → [자금 마련] → 다시 →
+    --    [퇴거 확정] → 파산 → RP 정산 → 영구 강화
+    local EvictionModal = require("ui.EvictionModal")
+    local function eviction_open()
+        local menu = StateManager.current():get_menu()
+        return menu ~= nil and menu.kind == "eviction"
+    end
     add(S.call("jump to day 20 broke", function()
-        local w = workshop()                    -- 밤은 버티고 새벽 결계 유지비에서 파산해야 한다 (방벽 패배 X)
+        local w = workshop()
         w.day, w.gold, w.max_hp, w.hp = 20, 0, 100000, 100000
         quiet_morning(w)
-    end), S.button("start_night"), S.expect_event("phase:night_started"))
-    add(S.speed(8), S.expect_state("GameOverState", NIGHT_TIMEOUT_SECONDS), S.speed(1))
+    end), S.button("start_night"), S.await("short upkeep opens the eviction warning", eviction_open), S.wait(8),
+        S.shot("eviction_modal"))
+    add(S.check("the night is blocked", function() return workshop().phase == "day" and workshop().result == nil end))
+    add(S.click_rect(EvictionModal.button_rect(1), "raise funds"), S.await("back to the day", function()
+        return not eviction_open() and workshop().phase == "day"
+    end))
+    add(S.press("space"), S.await("eviction warning again", eviction_open), S.click_rect(EvictionModal.button_rect(2), "accept eviction"))
+    add(S.expect_state("GameOverState", NIGHT_TIMEOUT_SECONDS))
     add(S.check("bankrupt with RP", function()
         local result = ctx.last["run:ended"]
         return result.reason == "bankrupt" and result.rp.total > 0

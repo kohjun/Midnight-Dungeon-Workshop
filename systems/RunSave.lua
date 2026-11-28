@@ -17,14 +17,11 @@ local DURABILITY = require("data.durability")
 local RunSave = {}
 
 local FILE = "save_run.lua"
-local VERSION = 12         -- 12: 돌발 용사 고가 매입(buyer — 그날 계획 · 거래 수 · 제안, 예전 저장은 없음) / 11: 무기 성급 · 진화 게이지 ·
-                          --     3성 분기(예전 무기 = 1성 · 게이지 0) · 진화 촉매(evolution) · 손님 거래 이력(history) · 길드 경매(auction) /
-                          -- 10: 심연 무한 모드(하위 시스템 endless — 있으면 무한 모드 공방으로 되살린다, 그 전 저장은 계약 런) /
-                          -- 9: 1 · 2 · 3일차 점진적 해금(unlock 하위 시스템 — 그 전 저장은 모두 열림) · 각성 특성(유물의 awakenings ·
-                          --    awaken_marks · awaken_offer — 평범한 값이라 고칠 것 없음) · 의뢰 갱신일 2 · 4 · 7 · 10 …일(GuildQuests 의 after_restore) /
-                          -- 8: 의뢰 갱신일 2 · 5 · 8 …일 · 기한 초과 위약금 · 암시장 제거 / 7: 길드 의뢰 3일 주기(picked_cycle · posted_day) · 위약금 없는 만료 · 유료 손님 호출 / 6: 길드 통합 — 의뢰 3택1(후보 offers · 보상 대기 done) · 공방 개조 분기 트리(_ranks) /
-                          -- 5: 3분류 · 주인공 장비창("hero" 4칸) · 임시 거치대(보관함 4칸 → 3칸) / 4: 스승의 흔적 캠페인 /
-                          -- 3: +10 강화 · 0~100% 내구도 / 2: 5단계 난이도 · 장기 달력 · 의뢰 게시판
+local VERSION = 13         -- 13: 2x2 시작 진열장(WorkshopUpgrades 의 after_restore) · D-0 낮 결계 유지비(Tribute 의 after_restore) /
+                          -- 12: 돌발 용사(buyer) / 11: 무기 성급 · 진화 · 손님 이력 · 경매 / 10: 심연 무한 모드(endless) /
+                          -- 9: 점진적 해금(unlock) · 각성 · 의뢰 갱신일 2 · 4 · 7 … / 8: 위약금 · 암시장 제거 / 7: 3일 주기 의뢰 /
+                          -- 6: 길드 통합 · 개조 트리(_ranks) / 5: 3분류 · 장비창 · 거치대 3칸 / 4: 스승의 흔적 / 3: +10 · 내구도 % /
+                          -- 2: 5단계 난이도 · 장기 달력 — 자세한 이전 규칙은 CLAUDE.md 의 [이어하기]
 local OLDEST = 2           -- 이보다 오래된 저장은 이어하기 목록에서 빠진다
 RunSave.VERSION = VERSION
 local MAX_DEPTH = 14

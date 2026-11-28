@@ -250,7 +250,7 @@ function ContractVellum.plaque(button, label, opts)
     local key_w = opts.key and ButtonDecor.hint_width(opts.key) + 14 or 0
     local room = x + w - 12 - key_w - left
     local spec = Draw.fit_size(label, room, { "button", "button_small", 12 })     -- 영문처럼 긴 라벨도 한 줄로
-    Draw.label_text(label, left, -Draw.font(spec):getHeight() / 2, room, "left", spec, on and C.gold or text_color)
+    Draw.text(label, left, -Draw.font(spec):getHeight() / 2, room, "left", spec, on and C.gold or text_color)   -- 그림자 없이
     if anim.hover > 0.01 then
         Draw.set_color(C.gold, anim.hover)
         LG.setLineWidth(2.5)

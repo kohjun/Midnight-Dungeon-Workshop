@@ -4,7 +4,7 @@
 --   → 진열장 아래의 공명 회로(25칸 소켓 · 마력 도선 · 문 앞의 주인공) → 과부하·금속 피로, 낮과 밤의 이중 생활
 -- 내레이션 비트마다 문장이 타자기로 찍히고, 장면 시계는 비트의 hold 에서 멈춰 입력을 기다린다 (멈춰도 불티·전투는 계속):
 --   클릭 / Space / Enter: 찍는 중이면 문장 즉시 완성, 다 찍혔으면 다음 비트 (마지막 비트 뒤 → 끝)
---   Esc / 오른쪽 아래 흰 글씨 "SPACE / 클릭으로 건너뛰기"(ui/IntroSkipHint — 상자 없이 사인파로 깜빡이는 글자, 그 글자를 클릭): 바로 끝.
+--   Esc (오른쪽 위 흰 글씨 "ESC로 건너뛰기" — ui/IntroSkipHint, 상자 없이 사인파로 깜빡이는 글자, 그 글자를 클릭해도): 바로 끝.
 --   다 찍힌 채 기다릴 때는 아래에 "클릭 또는 Space 로 계속" 이 은은하게 깜빡인다.
 -- assets/video/intro.ogv 가 있으면 그 영상을 대신 재생한다 (아무 키·클릭 = 건너뛰기).
 -- params: { run = RunState 매개변수 } — 끝나면 lens_iris 전환으로 낮 공방(RunState). run 이 없으면 타이틀로.
@@ -219,7 +219,7 @@ function IntroState:draw()
         self:_draw_narration(sw, sh)
         self._fx:draw_flash()
     end
-    IntroSkipHint.draw(love.timer.getTime(), self._pointer)      -- 오른쪽 아래 깜빡이는 건너뛰기 글자 (상자 없음)
+    IntroSkipHint.draw(love.timer.getTime(), self._pointer)      -- 오른쪽 위 깜빡이는 "ESC로 건너뛰기" (상자 없음)
 end
 
 function IntroState:mousemoved(x, y)

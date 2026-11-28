@@ -97,7 +97,7 @@ function DeliveryPicker:draw()
         local name = I18n.item_name(item)
         Draw.text(name, r.x + 6, r.y + 104, r.w - 12, "center", Draw.fit_size(name, r.w - 12, { SIZE.small, SIZE.tiny, 12 }),
             item:grade_info().color)
-        local line = string.format("+%d · %s %d%%", item.level, I18n.t("guild_ui.grime"), math.floor(item.contamination + 0.5))
+        local line = string.format("+%d | %s %d%%", item.level, I18n.t("guild_ui.grime"), math.floor(item.contamination + 0.5))
         Draw.text(line, r.x + 6, r.y + 126, r.w - 12, "center", SIZE.tiny, C.text_dim)
         Draw.text(I18n.t("guild_ui.sale_value", { price = entry.price }), r.x + 6, r.y + 146, r.w - 12, "center", SIZE.small, C.gold)
         Draw.set_color(hover and C.gold or { 0.62, 0.48, 0.26 }, hover and (0.75 + 0.25 * math.sin(self._time * 6)) or 0.6)

@@ -20,6 +20,10 @@ local SIZE = UI.font_size
 local GOLD, VIOLET, STEEL, INK = { 1, 0.84, 0.36 }, { 0.72, 0.46, 1 }, { 0.82, 0.84, 0.9 }, { 0.06, 0.03, 0.08 }
 local KEY_COLOR = { q = { 1.0, 0.62, 0.28 }, e = { 0.62, 0.86, 1.0 }, r = { 1.0, 0.36, 0.24 } }
 
+local function vfx(fx, id, x, y, opts)
+    return fx.vfx ~= nil and fx:vfx(id, x, y, opts)
+end
+
 -- fx: ui/Effects, hud: ui/PortalHudView, arena: ui/PortalArenaView, on_hitstop(seconds)
 function FeedbackPortal:new(fx, hud, arena, on_hitstop)
     local function on(event, handler)
@@ -28,8 +32,13 @@ function FeedbackPortal:new(fx, hud, arena, on_hitstop)
     on("portal:hit", function(p)
         if p.target ~= "boss" then return end
         arena:flash_boss()
-        fx:burst(p.x, p.y, { count = p.crit and 18 or 9, colors = { GOLD, C.text, p.aegis and VIOLET or GOLD }, speed_min = 80,
-            speed_max = 280, life_max = 0.4, size_max = 4, shape = "spark" })
+        if p.source == "attack" or p.source == "skill" then
+            vfx(fx, "slash", p.x, p.y, { scale = p.crit and 1.0 or 0.78, angle = p.crit and -0.4 or -0.75 })
+        end
+        if not vfx(fx, p.aegis and "impact_void" or "hit_spark", p.x, p.y, { scale = p.crit and 1.2 or 0.9 }) then
+            fx:burst(p.x, p.y, { count = p.crit and 18 or 9, colors = { GOLD, C.text, p.aegis and VIOLET or GOLD }, speed_min = 80,
+                speed_max = 280, life_max = 0.4, size_max = 4, shape = "spark" })
+        end
         fx:float_text(p.x + 20, p.y - 20, tostring(math.floor(p.amount + 0.5)), p.crit and GOLD or (p.aegis and VIOLET or C.text),
             { size = p.crit and SIZE.large or SIZE.body })
         if p.source ~= "reflect" then
@@ -44,29 +53,39 @@ function FeedbackPortal:new(fx, hud, arena, on_hitstop)
             fx:shake(0.35)
             fx:float_text(p.x, y, "-" .. math.floor(p.damage + 0.5), C.danger, { size = SIZE.body })
         elseif p.result == "blocked" then
-            fx:burst(p.x, y, { count = 10, colors = { STEEL, C.text }, speed_min = 60, speed_max = 200, life_max = 0.3, shape = "spark" })
+            if not vfx(fx, "hit_spark", p.x, y, { scale = 0.75, tint = STEEL }) then
+                fx:burst(p.x, y, { count = 10, colors = { STEEL, C.text }, speed_min = 60, speed_max = 200, life_max = 0.3, shape = "spark" })
+            end
             fx:float_text(p.x, y, "-" .. math.floor(p.damage + 0.5), STEEL, { size = SIZE.small })
         elseif p.result == "dodged" then
             fx:ring(p.x, p.y - 40, INK, { from = 10, to = 46, life = 0.3, width = 4 })
         end
     end)
     on("portal:just_guard", function(p)              -- 슬로모션 · 미세 줌은 ui/PortalCamera
-        fx:ring(p.x, p.y - 70, GOLD, { from = 16, to = 200, life = 0.5, width = 9 })
-        fx:ring(p.x, p.y - 70, C.text, { from = 8, to = 110, life = 0.32, width = 4 })
-        fx:burst(p.x + (p.facing or 1) * 30, p.y - 80, { count = 26, colors = { GOLD, C.text }, speed_min = 160, speed_max = 460,
-            life_max = 0.5, size_max = 4, shape = "spark" })
+        if not vfx(fx, "parry_flash", p.x + (p.facing or 1) * 24, p.y - 76, { scale = 1.15 }) then
+            fx:ring(p.x, p.y - 70, GOLD, { from = 16, to = 200, life = 0.5, width = 9 })
+            fx:ring(p.x, p.y - 70, C.text, { from = 8, to = 110, life = 0.32, width = 4 })
+            fx:burst(p.x + (p.facing or 1) * 30, p.y - 80, { count = 26, colors = { GOLD, C.text }, speed_min = 160, speed_max = 460,
+                life_max = 0.5, size_max = 4, shape = "spark" })
+        end
         fx:flash(GOLD, 0.42, 0.22)
         fx:float_text(p.x, p.y - 150, I18n.t("portal.just"), GOLD, { size = SIZE.large })
         on_hitstop(0.07)
     end)
     on("portal:reflected", function(p)               -- 저스트 가드로 탄을 되받아침
-        fx:ring(p.x, p.y - 46, GOLD, { from = 6, to = 70, life = 0.3, width = 5 })
+        if not vfx(fx, "parry_flash", p.x, p.y - 46, { scale = 0.75 }) then
+            fx:ring(p.x, p.y - 46, GOLD, { from = 6, to = 70, life = 0.3, width = 5 })
+        end
         fx:float_text(p.x, p.y - 110, I18n.t("portal.parry"), GOLD, { size = SIZE.body })
     end)
     on("portal:parry_hit", function(p)
-        fx:burst(p.x, p.y, { count = 30, colors = { GOLD, C.text, VIOLET }, speed_min = 120, speed_max = 420, life_max = 0.6,
-            size_max = 5, shape = "spark" })
-        fx:ring(p.x, p.y, GOLD, { from = 10, to = 130, life = 0.4, width = 6 })
+        if vfx(fx, "parry_flash", p.x, p.y, { scale = 1.1 }) then
+            vfx(fx, "impact_void", p.x, p.y, { scale = 0.95 })
+        else
+            fx:burst(p.x, p.y, { count = 30, colors = { GOLD, C.text, VIOLET }, speed_min = 120, speed_max = 420, life_max = 0.6,
+                size_max = 5, shape = "spark" })
+            fx:ring(p.x, p.y, GOLD, { from = 10, to = 130, life = 0.4, width = 6 })
+        end
         fx:shake(0.4)
         on_hitstop(0.06)
     end)
@@ -87,8 +106,14 @@ function FeedbackPortal:new(fx, hud, arena, on_hitstop)
         end
     end)
     on("portal:roll", function(p)
-        fx:burst(p.x, p.y, { count = 8, colors = { INK, { 0.3, 0.24, 0.26 } }, speed_min = 30, speed_max = 120, gravity = 120,
-            life_max = 0.4, size_max = 5 })
+        if not vfx(fx, "roll_dust", p.x, p.y + 4, { scale = 0.95, flip_x = p.facing or 1 }) then
+            fx:burst(p.x, p.y, { count = 8, colors = { INK, { 0.3, 0.24, 0.26 } }, speed_min = 30, speed_max = 120, gravity = 120,
+                life_max = 0.4, size_max = 5 })
+        end
+    end)
+    on("portal:hazard_burst", function(p)
+        local id = p.kind == "eruption" and "impact_void" or "boss_slam"
+        vfx(fx, id, p.x, p.y - 10, { scale = math.max(0.9, (p.r or 76) / 76) })
     end)
     on("portal:skill", function(p)
         local color = KEY_COLOR[p.key] or GOLD
@@ -104,8 +129,12 @@ function FeedbackPortal:new(fx, hud, arena, on_hitstop)
         fx:ring(p.x, p.y - 100, VIOLET, { from = 20, to = 180, life = 0.6, width = 6 })       -- 안내 문구는 ui/PortalHudView 가운데
     end)
     on("portal:aegis_broken", function(p)
-        fx:burst(p.x, p.y - 100, { count = 40, colors = { VIOLET, C.text, { 0.9, 0.7, 1 } }, speed_min = 120, speed_max = 420,
-            gravity = 260, life_max = 0.9, size_max = 6, shape = "square" })
+        if vfx(fx, "impact_void", p.x, p.y - 100, { scale = 1.4 }) then
+            vfx(fx, "boss_slam", p.x, p.y - 80, { scale = 1.1 })
+        else
+            fx:burst(p.x, p.y - 100, { count = 40, colors = { VIOLET, C.text, { 0.9, 0.7, 1 } }, speed_min = 120, speed_max = 420,
+                gravity = 260, life_max = 0.9, size_max = 6, shape = "square" })
+        end
         fx:shake(0.6)
         fx:flash(C.text, 0.4, 0.25)
         fx:float_text(p.x, p.y - 220, I18n.t("portal.aegis_broken"), GOLD, { size = SIZE.large })
@@ -118,8 +147,12 @@ function FeedbackPortal:new(fx, hud, arena, on_hitstop)
         hud:toast(I18n.t("portal.fx.gear_worn_out", { name = I18n.item_name(p.item), slot = I18n.t("hero.slots." .. p.slot) }), "bad")
     end)
     on("portal:boss_down", function(p)
-        fx:burst(p.x, p.y - 90, { count = 60, colors = { GOLD, VIOLET, C.text }, speed_min = 120, speed_max = 480, gravity = 200,
-            life_max = 1.2, size_max = 6 })
+        if vfx(fx, "boss_slam", p.x, p.y - 70, { scale = 1.5 }) then
+            vfx(fx, "impact_void", p.x, p.y - 90, { scale = 1.4 })
+        else
+            fx:burst(p.x, p.y - 90, { count = 60, colors = { GOLD, VIOLET, C.text }, speed_min = 120, speed_max = 480, gravity = 200,
+                life_max = 1.2, size_max = 6 })
+        end
         fx:flash(C.text, 0.5, 0.5)
         fx:shake(0.8)
     end)

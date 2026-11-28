@@ -125,7 +125,7 @@ local CONTENT = {
         end
         lines[#lines + 1] = { I18n.t("hover.stones.sources_title"), C.accent, "sources" }
         for _, line in ipairs(I18n.list("hover.stones.sources")) do
-            lines[#lines + 1] = { "· " .. line, nil, "sources" }
+            lines[#lines + 1] = { "› " .. line, nil, "sources" }
         end
         return I18n.t("hover.stones.title", { count = w.tempering_stones }), lines
     end,

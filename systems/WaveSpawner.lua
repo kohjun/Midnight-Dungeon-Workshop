@@ -12,11 +12,13 @@
 -- 하룻밤 상한(systems/WaveCrowd): 일반 스폰 + 돌격 무리가 crowd_cap 을 넘으면 마릿수를 줄이고 정예 비중·개별 체력으로 메운다
 --   (self.crowd = { planned, cap, ratio, elite_mult, hp_mult }, self.spawned 는 상한을 넘지 않는다).
 -- 수정자: 겨울 · 포탈 간섭(체력·방어력 defense = 받는 피해 감소). make(type, x, y) 는 소환(해골·졸개)용.
+-- 속성 저항 개체(systems/MonsterResist): 일반 · 무리 · 소환 몬스터 중 그 밤 비중(resist_share — 달력 일차)만큼이 종류별 저항을 받는다.
 
 local Class = require("lib.classic")
 local Monster = require("entities.Monster")
 local Calendar = require("systems.Calendar")
 local WaveCrowd = require("systems.WaveCrowd")
+local MonsterResist = require("systems.MonsterResist")
 local ENEMIES = require("data.enemies")
 local WAVES = require("data.waves")
 local LAYOUT = require("data.layout")
@@ -98,6 +100,8 @@ function WaveSpawner:new(day, rng, schedule, modifiers, wave_day)
     self._wave_day = wave_day
     self._phase = 0
     self.spawned = 0                      -- 이번 밤에 나온 일반·무리 몬스터 수 (스모크 테스트·밸런스 보고)
+    self.resist_share = MonsterResist.share(day, schedule and schedule.rules and schedule.rules.days)
+    self._resist = MonsterResist.Ledger(self.resist_share)
 
     self._entries = {}
     for _, id in ipairs(ENEMIES.monster_order) do
@@ -191,6 +195,9 @@ function WaveSpawner:_spawn(id, x, y, hp_mult, damage_mult)
     local monster = Monster(id, x, y, self._hp_scale * (hp_mult or 1), self._rng:float(0, math.pi * 2), speed, FIELD_SCALE)
     monster.damage = monster.damage * (damage_mult or self._damage_scale)
     monster.threat, monster.threat_percent = self.threat.visual, self.threat.percent    -- 위협 연출 · 툴팁 (ui/LaneView · MonsterTooltip)
+    if damage_mult == nil then            -- 우두머리는 저항이 없다
+        self._resist:apply(monster)
+    end
     return self:_armor(monster)
 end
 

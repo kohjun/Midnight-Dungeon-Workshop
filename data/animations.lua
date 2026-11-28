@@ -32,19 +32,28 @@ return {
     shopkeeper = "breathe",
     adventurer = "breathe_soft",       -- 손님 카운터 모험가 초상 (ui/AdventurerPortrait)
 
-    -- 보행: light = 통통 튀는 빠른 보폭 + 전방 기울기, heavy = 묵직한 한 걸음마다 내려앉는 스쿼시 + 발밑 먼지,
-    -- float = 걷지 않는다 (float_cape 메시가 부유를 맡는다)
+    -- 보행 사이클 (ui/MotionGait): 걸음은 시계가 아니라 실제로 방벽 쪽으로 움직인 거리로 진행한다 — 둔화 · 경직 · 멈춰 선 포격술사 ·
+    -- 방벽에 붙은 마물은 다리도 멈춘다(미끄러지듯 제자리걸음 없음). stride = 한 걸음 거리(반경 배율), 속도 몫(지금 속도 / 스펙 속도)이
+    -- 기울기 · 튀어 오름을 키운다(부드럽게 따라간다 — follow 초).
+    --   light  : 통통 튀는 보폭 — hop(반경 배율, 매끄러운 1-cos 곡선) · lean 전방 기울기 · contact 발 디딤 스쿼시
+    --   heavy  : 한 걸음마다 들어 올렸다 내려앉는 스쿼시(lift · squash) · 발밑 먼지(dust 개)
+    --   charge : 몸을 깊이 숙인 돌진(lean) · 내디딜 때 앞으로 늘어남(stretch) · 낮은 튀어 오름 · 옅은 먼지
+    --   float  : 걷지 않는다 — 느린 위아래 부유(bob · speed), 메시(float_cape)가 옷자락을 흔든다
     gaits = {
-        light = { tempo = 2.6, hop = 0.32, tilt = 0.12 },
-        heavy = { tempo = 0.9, lift = 0.16, squash = 0.12, dust = 7 },
-        float = {},
+        light = { stride = 1.25, hop = 0.30, lean = 0.13, contact = 0.08, follow = 0.12 },
+        heavy = { stride = 1.7, lift = 0.15, squash = 0.12, lean = 0.05, dust = 7, follow = 0.2 },
+        charge = { stride = 2.1, hop = 0.12, lean = 0.28, stretch = 0.12, dust = 3, follow = 0.08 },
+        float = { bob = 0.06, speed = 2.2, lean = 0.06, follow = 0.25 },
     },
     monster_gaits = {
         goblin = "light", shadow_assassin = "float", slime = "light", skeleton = "light",
-        ogre = "heavy", shield_bearer = "heavy", gatekeeper_golem = "heavy", greed_raider = "heavy",
+        ogre = "heavy", shield_bearer = "heavy", gatekeeper_golem = "heavy", greed_raider = "charge",
         abyss_necromancer = "float", rift_lord = "float",
-        mid_rusher = "light", mid_tank = "heavy", mid_artillery = "float",
+        mid_rusher = "charge", mid_tank = "heavy", mid_artillery = "float",
     },
+    -- 처치 (ui/EntityMotion 의 사망 잔상): time 초 동안 맞은 반대쪽으로 꺾이며(tilt) 주저앉고(sink · squash) 흐려진다,
+    -- 시작할 때 몸 색 잉크 조각(shards 개)이 흩어진다
+    death = { time = 0.42, tilt = 0.85, sink = 0.35, squash = 0.3, shards = 10 },
 
     -- 밤 전투 레인의 주인공 (ui/LaneHero) — 전투 규칙과 무관한 연출. 시간은 초, 거리는 px
     --   breathe : 대기 호흡 (세로 배율 ±amount)  ·  aura : 망치 끝·건틀릿 속성 오라 (radius = 키 배율)
@@ -61,6 +70,14 @@ return {
         block = { pose_time = 0.5, recoil = 7, shield_time = 0.6, shield_radius = 62 },
         run = { tempo = 11, hop = 0.045, squash = 0.03 },          -- 돌길을 달릴 때 (키 배율 튀어 오름 · 숨 스쿼시)
         walk = { tempo = 6, hop = 0.022, squash = 0.018 },         -- 문을 나서거나 포탈 쪽으로 천천히 전진할 때
+        -- 몸놀림 (ui/LaneHeroMotion): 걸음은 움직인 거리로(stride px — 키 배율), 보이는 위치는 스프링으로 따라가 출발 · 멈춤이 부드럽다
+        -- (follow — 클수록 빠르다), 돌아설 때 잠깐 옆으로 오므라든다(turn 초 · pinch). 달리기 기울기 lean(라디안, 속도 비례).
+        -- 공격 3단계: windup(타격 직전 이 초 동안 몸을 뒤로 젖히며 망치를 당긴다 — pull px · back 라디안 · crouch) →
+        -- strike(내려찍는 순간 앞으로 급가속 lunge px · forward 라디안 · stretch, strike 초) → recover(recover 초 동안 탄성 복귀 —
+        -- bounce 만큼 한 번 지나쳤다 돌아온다). 타격마다 미세 히트스톱(data/attacks.lua 의 hitstop.hero)
+        motion = { stride = 0.42, follow = 16, turn = 0.12, pinch = 0.18, lean = 0.1,
+            windup = 0.16, pull = 10, back = 0.14, crouch = 0.05,
+            strike = 0.07, lunge = 16, forward = 0.16, stretch = 0.08, recover = 0.22, bounce = 0.25 },
         default_color = { 1.0, 0.84, 0.36 },
         gold = { 1.0, 0.86, 0.42 },
     },
@@ -80,6 +97,7 @@ return {
         impulse = 260,          -- 넉백 초기 속도 (px/s)
         stiffness = 320,        -- 스프링 복원
         damping = 18,
+        tilt = 0.0009,          -- 밀리는 속도(px/s) 1 당 뒤로 젖혀지는 각도 (최대 0.35 라디안)
     },
 
     ambient = {

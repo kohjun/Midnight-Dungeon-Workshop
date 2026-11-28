@@ -10,6 +10,8 @@ local Draw = require("ui.Draw")
 local CursorManager = require("ui.CursorManager")
 local Icons = require("ui.Icons")
 local Lettering = require("ui.Lettering")
+local UiSheen = require("ui.UiSheen")
+local ParticleBrushes = require("ui.ParticleBrushes")
 local UI = require("data.ui")
 
 local MenuList = Class:extend()
@@ -47,9 +49,10 @@ function MenuList:new(layout, items)
     self._layout = layout
     self.items = items
     self.focus = 1
-    self._slide = {}
+    self._last_focus = 1
+    self._slide, self._sweep = {}, {}
     for i = 1, #items do
-        self._slide[i] = 0
+        self._slide[i], self._sweep[i] = 0, 1
     end
 end
 
@@ -82,6 +85,10 @@ function MenuList:update(dt, pointer_x, pointer_y, pointer_moved)
     if pointer_moved and hit ~= nil then
         self.focus = hit
     end
+    if self.focus ~= self._last_focus then
+        self._sweep[self.focus] = 0
+        self._last_focus = self.focus
+    end
     if hit ~= nil and self:_enabled(hit) then
         CursorManager.request("hover", HOVER_PRIORITY)       -- 커스텀 커서 (ui/CursorManager)
     end
@@ -89,6 +96,9 @@ function MenuList:update(dt, pointer_x, pointer_y, pointer_moved)
     for i = 1, #self.items do
         local target = (i == self.focus) and 1 or 0
         self._slide[i] = self._slide[i] + (target - self._slide[i]) * speed
+        if self._sweep[i] < 1 then
+            self._sweep[i] = math.min(1, self._sweep[i] + dt * 2.4)
+        end
     end
 end
 
@@ -129,11 +139,13 @@ end
 function MenuList:draw(alpha)
     alpha = alpha or 1
     local font = Draw.font("menu")
+    local shard = ParticleBrushes.get("shard")
+    local half = ParticleBrushes.size() / 2
     for i, item in ipairs(self.items) do
         local r = MenuList.item_rect(self._layout, i)
         local slide = self._slide[i]
         local enabled = self:_enabled(i)
-        LG.push()                       -- 호버·포커스: 1.0 → 1.03 확대 + 금빛 테두리
+        LG.push()                       -- 호버·포커스: 1.0 → 1.03 확대 + 금빛 테두리 + 광택 스윕
         LG.translate(r.x + r.w / 2, r.y + r.h / 2)
         LG.scale(1 + HOVER_SCALE * slide)
         LG.translate(-(r.x + r.w / 2), -(r.y + r.h / 2))
@@ -143,7 +155,22 @@ function MenuList:draw(alpha)
             Draw.set_color(C.accent, slide * alpha)
             LG.rectangle("fill", r.x, r.y + 4, 3, r.h - 8)
             local dx, dy = r.x + 14, r.y + r.h / 2
-            LG.polygon("fill", dx, dy - 6 * slide, dx + 6 * slide, dy, dx, dy + 6 * slide, dx - 6 * slide, dy)
+            if shard ~= nil then
+                LG.setBlendMode("add")
+                Draw.set_color(C.gold, slide * alpha)
+                local s = (10 * slide) / half
+                LG.draw(shard, dx, dy, 0, s, s, half, half)
+                LG.setBlendMode("alpha")
+            else
+                LG.polygon("fill", dx, dy - 6 * slide, dx + 6 * slide, dy, dx, dy + 6 * slide, dx - 6 * slide, dy)
+            end
+            if enabled then
+                local sw = self._sweep[i] or 1
+                UiSheen.draw(r.x, r.y + 2, r.w, r.h - 4, {
+                    corner = 6, sweep = -0.3 + sw * 1.7, band = sw < 0.99 and 0.34 or 0, rim = 0.24 * slide,
+                    tint = C.gold, alpha = alpha,
+                })
+            end
         end
         local x = r.x + 30 + slide * SLIDE
         local color = enabled and (slide > 0.5 and C.text or C.text_dim) or { 0.35, 0.35, 0.4 }

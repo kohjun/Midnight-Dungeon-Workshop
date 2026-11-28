@@ -110,6 +110,19 @@ function HeroCombat:update(dt)
     end
 end
 
+-- 다음 타격까지 남은 시간 — 손이 닿는 목표가 있을 때만 (없으면 nil). 화면의 공격 예비 동작(ui/LaneHeroMotion)이 읽는다, 규칙 영향 없음
+function HeroCombat:next_strike_in()
+    local ai = self.ai
+    local target = ai.target
+    if target == nil or target.dead then
+        return nil
+    end
+    if math.abs(target.x - ai.x) > target.radius + HERO.lane.reach * NIGHT.field_scale then
+        return nil
+    end
+    return self._cooldown
+end
+
 -- 방벽이 damage 만큼 맞는다: 주인공이 방벽 가까이 있으면 막고 남은 피해를 돌려준다 (그리고 반격)
 function HeroCombat:guard(monster, damage)
     if not self.ai:near_wall() then

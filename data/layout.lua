@@ -101,11 +101,12 @@ return {
         settings = { x = 1170, y = 10, w = 96, h = 40 },
         -- [영업 마감]: 상단 정중앙 시계 바로 아래 (밤에는 새벽까지 · 소탕 중 표시) — 유지비 경고 띠 · 포탈 예고 띠는 양옆
         start_night = { x = 555, y = 62, w = 170, h = 34 },
+        -- D-0 낮 [유지비 납부] (ui/TributeButtons — 그날 아직 안 냈을 때만): '나의 작업대' 간판과 [영업 마감] 사이
+        pay_tribute = { x = 436, y = 63, w = 114, h = 32 },
         -- 밤 전투 배속 토글 (전투 레인 오른쪽 위)
         speed = { x = 1150, y = 93, w = 108, h = 30 },          -- 배속 세그먼트 틀 전체 (Tab 순환 숨은 버튼 · ui/SpeedToggle)
-        speed_1 = { x = 1150, y = 93, w = 36, h = 30 },         -- [x1 | x2 | x3] 각 칸
-        speed_2 = { x = 1186, y = 93, w = 36, h = 30 },
-        speed_3 = { x = 1222, y = 93, w = 36, h = 30 },
+        speed_1 = { x = 1150, y = 93, w = 54, h = 30 },         -- [x1 | x2] 각 칸
+        speed_2 = { x = 1204, y = 93, w = 54, h = 30 },
         meter = { x = 1150, y = 147, w = 108, h = 26 },          -- 밤: [피해] 딜미터 토글 (G — 배속 틀 · "Esc 일시정지" 안내 아래)
         -- 밤 과부하 레버 (레버 패널 안)
         overclock = { x = 42, y = 548, w = 130, h = 136 },
@@ -117,6 +118,8 @@ return {
         elite_portal = { x = 732, y = 61, w = 548, h = 18 },       -- 심연 무한 모드 정예 결전 띠 (숨은 버튼 = portal.notice 자리)
     },
 
+    -- 퇴거 경고 창 (ui/EvictionModal — D-0 결계 유지비가 모자란 채 [영업 마감]): 머리 · 숫자 칩 세 줄 · [자금 마련] [퇴거 확정]
+    eviction = { x = 380, y = 190, w = 520, h = 330, button_w = 200, button_h = 48 },
     -- 손님 [이력] 장부 (ui/CustomerHistoryModal): 머리 · 칩 줄 · 최근 10회 표 (table_y = 창 위에서 표까지, row_h = 줄 높이)
     history = { x = 330, y = 86, w = 620, h = 560, table_y = 122, row_h = 36 },
     -- 무기 3성 분기 2택1 (ui/EvolutionBranchModal): 위 무기 그림 · 제목 · 카드 2장
@@ -139,12 +142,12 @@ return {
     },
 
     -- 인트로 오른쪽 위 [건너뛰기] (states/IntroState)
-    intro_skip = { right = 1252, cy = 698, pad = 8, font = { role = "ui", size = 15 }, alpha_min = 0.30, alpha_max = 0.95, blink_speed = 2.6 },   -- 인트로 오른쪽 아래 깜빡이는 건너뛰기 글자 (ui/IntroSkipHint — 아래 검은 띠 가운데 높이)
+    intro_skip = { right = 1252, cy = 22, pad = 8, font = { role = "ui", size = 15 }, alpha_min = 0.30, alpha_max = 0.95, blink_speed = 2.6 },   -- 인트로 오른쪽 위 깜빡이는 "ESC로 건너뛰기" (ui/IntroSkipHint — 위 검은 띠 가운데 높이)
 
     -- 새벽 방어 정산 결과창 (ui/DawnSummary): 밤 화면 가운데, 위 상단 바는 밝게 둔다
     --   graph = [다음 날로] 위 [피해 그래프] 버튼 · detail = 그 그래프 판 (ui/DamageMeterView — 열려 있어도 Space · [다음 날로]만 넘긴다)
     dawn_summary = { x = 410, y = 140, w = 460, h = 420, button_w = 260, button_h = 48, graph_w = 220, graph_h = 34, graph_gap = 8,
-        detail = { x = 370, y = 146, w = 540, h = 296, rows = 9 } },
+        detail = { x = 230, y = 70, w = 820, h = 372 } },        -- [피해 그래프] 분석판 (ui/NightSummaryView — [정산으로] 버튼 위까지)
     -- 돌발 용사 매입 제안 (ui/SpecialBuyerModal)
     special_buyer = { x = 340, y = 150, w = 600, h = 400, button_w = 220, button_h = 46 },
 
@@ -167,8 +170,10 @@ return {
         -- [길드 상점] 진열 선반: 품목 칸 shelf(한 줄 4칸) · 그 아래 고른 품목 안내판 counter (ui/GuildShopTab)
         shelf = { x = 484, y = 222, w = 692, h = 214, slot_gap = 12, plank_h = 22 },
         shop_counter = { x = 484, y = 448, w = 692, h = 220 },
-        -- [경매장] 탭 (ui/GuildAuctionTab): 위 상태 띠(top — [경매 시작] 또는 남은 시간 막대) · 매물 줄(row — 위에서부터 max_listings 줄)
-        auction = { top = { x = 484, y = 162, w = 692, h = 66 }, start = { x = 496, y = 172, w = 240, h = 46 },
+        -- [경매장] 탭 (ui/GuildAuctionTab): 세션 전 = 탭 정중앙 안내판(hero — ui/GuildAuctionHero) + 그 안 큰 [경매 시작](start) /
+        -- 세션 중 = 위 남은 시간 띠(top) · 매물 줄(row — 위에서부터 max_listings 줄)
+        auction = { top = { x = 484, y = 162, w = 692, h = 66 }, hero = { x = 560, y = 166, w = 540, h = 494 },
+            start = { x = 680, y = 546, w = 300, h = 58 },
             row = { x = 484, y = 240, w = 692, h = 78, gap = 7 }, button_w = 176 } },
 
     -- 공방 개조 설계도 창 (ui/UpgradeTreeModal — [공방 개조] 버튼이 길드를 거치지 않고 바로 연다): 왼쪽 가지뻗기 트리 · 오른쪽 상세
@@ -188,10 +193,10 @@ return {
 
     -- 수락한 의뢰 핀 게시판 (ui/AcceptedQuestBoardView — [의뢰] 버튼): 어두운 목재 틀 · 코르크/판자 바탕 · 핀으로 꽂힌 의뢰서
     quest_board = { x = 150, y = 56, w = 980, h = 620, title_y = 66,
-        cork = { x = 182, y = 116, w = 916, h = 488 },
-        card = { w = 380, h = 440, gap = 56, top = 136, tilt = 0.022 },
+        cork = { x = 182, y = 116, w = 916, h = 500 },
+        card = { w = 380, h = 470, gap = 36, top = 136, tilt = 0.022 },     -- 보상은 한 행에 하나 (3장일 때도 [납품] 위에 들게)
         close = { x = 1018, y = 66, w = 98, h = 36 },
-        guild = { x = 182, y = 618, w = 240, h = 40 }, button_h = 40 },
+        guild = { x = 182, y = 628, w = 240, h = 40 }, button_h = 40 },
 
     -- 유물 도감 (ui/CompendiumModal): 아키타입별 한 줄(기본 유물 → 특수 유물) · 오른쪽 상세 · 아래 엔딩 수집 두 줄
     --   (ui/CompendiumEndings — 첫 줄 일반 엔딩 3종 / 둘째 줄 '스승의 흔적' 엔딩 2종 + 진엔딩 훈장).
@@ -234,8 +239,8 @@ return {
     difficulty = {
         parchment = { x = 56, y = 26, w = 1168, h = 662 },
         title_y = 38,
-        -- 계약 카드: 줄마다 가운데 정렬 (줄별 카드 수는 data/difficulties.lua 의 rows — 위 3장 · 아래 2장)
-        cards = { w = 340, gap = 30, rows = { { y = 118, h = 188 }, { y = 316, h = 188 } } },
+        -- 계약 카드: 줄마다 가운데 정렬 (줄별 카드 수는 data/difficulties.lua 의 rows — 한 줄 5열, 세로로 긴 계약 증서)
+        cards = { w = 208, gap = 14, rows = { { y = 116, h = 402 } } },
         endless_y = 528,                                    -- 심연 무한 모드 최고 기록 한 줄 (systems/Progress.best_endless_day)
         notice_y = 566,
         hint_y = 594,

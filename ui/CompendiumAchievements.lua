@@ -97,7 +97,7 @@ function CompendiumAchievements.draw(area, header_y, time)
     local record = best > 0 and I18n.t("endless.best_line", { day = best,
         contract = I18n.t("difficulty." .. (contract or "apprentice") .. ".name") }) or I18n.t("endless.best_none")
     local status = I18n.t(SteamBridge.available() and "steam.connected" or "steam.offline")
-    local header = I18n.t("steam.progress", { done = done, total = total }) .. "   ·   " .. record
+    local header = I18n.t("steam.progress", { done = done, total = total }) .. "   |   " .. record    -- "|" = 얇은 세로 구분선 (ui/Draw)
     Draw.text(header, area.x, header_y, area.w, "center", Draw.fit_size(header, area.w, { SIZE.small, SIZE.tiny, 12 }), C.gold)
     for index, id in ipairs(ACHIEVEMENTS.order) do
         card(id, CompendiumAchievements.card_rect(area, index), time)

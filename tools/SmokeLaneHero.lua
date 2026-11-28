@@ -264,6 +264,8 @@ function SmokeLaneHero.run(log, shots, missing_assets)
     check_intro(shots, missing_assets)
     local K = require("tools.SmokeTraceBattle").kit
     local w = require("systems.Workshop")({ difficulty = "broker" })
+    w.gold = w.gold + 1000                                         -- 2x2 시작 → 3x3 (17 · 18번 칸)
+    assert(w.upgrades:buy("foundation") and w.upgrades:buy("conduit"), "SmokeLaneHero: 3x3 expansion failed")
     local ui = K.attach_ui(w)
     require("ui.Slots").set_mode_provider(function() return "day" end)
     local segment_of = check_conduits(w, ui, shots)

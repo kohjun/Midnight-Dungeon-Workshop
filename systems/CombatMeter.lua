@@ -66,6 +66,26 @@ function CombatMeter:rows(limit)
     return list, list[1] and list[1].damage or 0
 end
 
+-- 정산 분석판(ui/NightSummaryView)용: 보이는 줄이 limit 줄까지일 때 — 넘치면 위 limit - 1 줄 + 나머지 합산
+-- 반환: 줄 목록, 가장 큰 피해, 합산 { count, damage, kills } | nil
+function CombatMeter:split(limit)
+    local list, max = self:rows()
+    if limit == nil or #list <= limit then
+        return list, max, nil
+    end
+    local others = { count = 0, damage = 0, kills = 0 }
+    while #list > limit - 1 do
+        local entry = table.remove(list)
+        others.count, others.damage, others.kills = others.count + 1, others.damage + entry.damage, others.kills + entry.kills
+    end
+    return list, max, others
+end
+
+-- 전체 피해에서 이 피해가 차지하는 몫 (0 ~ 100, 반올림)
+function CombatMeter:share(damage)
+    return self.total > 0 and math.floor(damage / self.total * 100 + 0.5) or 0
+end
+
 -- 그 밤 피해를 가장 많이 준 유물 (주인공 제외)과 피해량 (없으면 nil)
 function CombatMeter:best_item()
     for _, entry in ipairs((self:rows())) do

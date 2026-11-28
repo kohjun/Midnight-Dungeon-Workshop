@@ -4,14 +4,15 @@
 --   밤이 시작되면(reset) 공방 문 안쪽(door)에서 home 까지 걸어 나온다(mode "exit" — 그동안은 치지 않는다). 그 뒤 매 틱:
 --     1) 방벽에 붙어 치고 있는 마물(systems/WallSiege 의 monster.sieging)이 있으면 가장 가까운 것에게 달려 돌아간다 (mode "defend")
 --     2) 아니면 앞뒤 engage(+ 공방 개조 '야간 경계' detect_bonus) 안의 가장 가까운 마물에게 다가가 친다 (mode "fight")
---     3) 둘 다 없으면 포탈 쪽으로 천천히 전진한다 (mode "advance", speed × advance — 전선 FRONT_X 까지, 거기서는 제자리)
+--     3) 둘 다 없으면 포탈 쪽으로 천천히 전진한다 (mode "advance", speed × advance — 전선까지, 거기서는 제자리.
+--        전선 = 사거리 한계선(systems/CombatRange — 기본 레인 가운데) − front)
 --   달리기 = speed × 주인공 이동속도 배율(신발) × field_scale, 목표 바로 앞에 서고 손이 닿으면(reach) in_reach.
---   공격은 근접뿐(원거리 없음). 조준 구역(포탈 앞 target_margin) 밖의 마물은 쫓지 않는다.
+--   공격은 근접뿐(원거리 없음). 사거리 한계선 밖(포탈 쪽)의 마물은 쫓지 않는다.
 -- 그리기 없음 (ui/LaneHero 가 x · facing · moving · mode 를 읽어 그린다).
 
 local Class = require("lib.classic")
+local CombatRange = require("systems.CombatRange")
 local HERO = require("data.hero")
-local COMBAT = require("data.combat")
 local LAYOUT = require("data.layout")
 
 local LaneHeroAI = Class:extend()
@@ -22,8 +23,6 @@ local FIELD_SCALE = NIGHT.field_scale
 local WALL_X = NIGHT.wall.x + NIGHT.wall.w
 local HOME_X = WALL_X + LANE.home
 local DOOR_X = WALL_X + LANE.door                -- 밤이 시작될 때 주인공이 서 있는 공방 문 안쪽
-local MAX_X = NIGHT.lane.x + NIGHT.lane.w - COMBAT.projectiles.target_margin * FIELD_SCALE
-local FRONT_X = MAX_X - LANE.front * FIELD_SCALE  -- 전진이 멈추는 전선
 
 function LaneHeroAI.home()
     return HOME_X
@@ -33,8 +32,14 @@ function LaneHeroAI.door()
     return DOOR_X
 end
 
-function LaneHeroAI.front()
-    return FRONT_X
+-- 전진이 멈추는 전선 (그 공방의 사거리 한계선 − front, 공방 문 앞보다 뒤로는 가지 않는다)
+function LaneHeroAI.front(workshop)
+    return math.max(HOME_X, CombatRange.limit_x(workshop) - LANE.front * FIELD_SCALE)
+end
+
+-- 이 밤의 사거리 한계선 (Combat 이 밤마다 잰 값 — 없으면 공방에서 다시 잰다)
+function LaneHeroAI:max_x()
+    return self._combat.range_x or CombatRange.limit_x(self._combat._workshop)
 end
 
 -- 교전 범위 (주인공 앞뒤 px, field_scale 반영 — bonus = 공방 개조 '야간 경계'의 detect_bonus)
@@ -63,8 +68,9 @@ end
 function LaneHeroAI:pick()
     local siege, siege_gap = nil, math.huge
     local near, near_gap = nil, math.huge
+    local max_x = self:max_x()
     for _, monster in ipairs(self._combat.monsters) do
-        if not monster.dead and monster.x < MAX_X then
+        if not monster.dead and monster.x < max_x then
             local gap = math.abs(monster.x - self.x)
             if monster.sieging and gap < siege_gap then
                 siege, siege_gap = monster, gap
@@ -102,14 +108,16 @@ function LaneHeroAI:update(dt, stats)
     end
     local target, mode = self:pick()
     self.target, self.mode = target, mode
+    local max_x = self:max_x()
     if target == nil then                                       -- 포탈 쪽으로 천천히 전진 (전선에서는 제자리, 포탈 쪽을 본다)
-        step_toward(self, math.max(self.x, FRONT_X), run * LANE.advance, dt)
+        local front = math.max(HOME_X, max_x - LANE.front * FIELD_SCALE)
+        step_toward(self, math.max(self.x, front), run * LANE.advance, dt)
         self.facing = 1
         return nil, false
     end
     local reach = LANE.reach * FIELD_SCALE
     local side = target.x >= self.x and -1 or 1                 -- 지금 있는 쪽에서 다가가 목표 바로 앞에 선다
-    step_toward(self, math.max(HOME_X - LANE.home * FIELD_SCALE * 0.5, math.min(MAX_X, target.x + side * (target.radius + reach * 0.4))),
+    step_toward(self, math.max(HOME_X - LANE.home * FIELD_SCALE * 0.5, math.min(max_x, target.x + side * (target.radius + reach * 0.4))),
         run, dt)
     local tx = target.x - self.x
     if math.abs(tx) > 2 then

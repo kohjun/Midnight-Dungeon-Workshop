@@ -126,6 +126,10 @@ function MonsterTooltip.traits(monster, modifiers)
     if (monster.threat_percent or 100) > 100 then          -- 날마다 강해지는 마물 (systems/WaveCrowd.threat)
         list[1] = I18n.t("monster_tip.trait_threat", { percent = monster.threat_percent })
     end
+    if monster.resist ~= nil then                           -- 속성 저항 개체 (systems/MonsterResist)
+        list[#list + 1] = I18n.t("monster_tip.trait_resist", { kind = I18n.t("compendium.damage." .. monster.resist.kind),
+            pct = percent(monster.resist.cut) })
+    end
     if spec.rapid_resist ~= nil then
         list[#list + 1] = I18n.t("monster_tip.trait_armor", { pct = percent(spec.rapid_resist) })
     end

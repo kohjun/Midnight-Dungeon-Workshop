@@ -1,7 +1,7 @@
 -- ui/Lettering.lua
 -- 게임용 장식 글자: 그림자 + 외곽선 + 세로 그라데이션 채움(셰이더) + 은은한 빛번짐.
 -- 제목 로고·화면 제목·패널 간판·큰 수치에 쓴다. 문구와 글꼴 지정(spec)은 Draw.text 와 같다.
---   Lettering.draw(text, x, y, width, align, spec, style, alpha)
+--   Lettering.draw(text, x, y, width, align, spec, style, alpha, opts)   — opts.shadow = false: 그림자 없이
 --   style: "gold" | "silver" | "ember" | "blood" | "ink"   (data 가 아닌 순수 표현용 팔레트)
 
 local Draw = require("ui.Draw")
@@ -67,10 +67,12 @@ function Lettering.height(text, width, spec)
     return math.max(1, #lines) * font:getHeight()
 end
 
--- 한 줄 그리기 (그라데이션은 줄마다 위→아래)
-local function draw_line(line, x, y, width, align, font, style, alpha, stroke)
-    LG.setColor(0, 0, 0, 0.55 * alpha)                      -- 그림자
-    print_at(line, x, y, width, align, stroke + 1, stroke + 2)
+-- 한 줄 그리기 (그라데이션은 줄마다 위→아래). shadow = false 면 그림자 없이 (밝은 양피지 위 계약서처럼 또렷하게)
+local function draw_line(line, x, y, width, align, font, style, alpha, stroke, shadow)
+    if shadow ~= false then
+        LG.setColor(0, 0, 0, 0.55 * alpha)                  -- 그림자
+        print_at(line, x, y, width, align, stroke + 1, stroke + 2)
+    end
     if style.glow ~= nil and font:getHeight() >= GLOW_MIN_HEIGHT then   -- 큰 글자만 빛번짐 (작은 글자는 번져 보인다)
         LG.setBlendMode("add")
         LG.setColor(style.glow[1], style.glow[2], style.glow[3], 0.045 * alpha)
@@ -109,7 +111,8 @@ local function draw_line(line, x, y, width, align, font, style, alpha, stroke)
     LG.setShader()
 end
 
-function Lettering.draw(text, x, y, width, align, spec, style_name, alpha)
+-- opts = { shadow = false } — 그림자 없이 (기본은 그림자 있음)
+function Lettering.draw(text, x, y, width, align, spec, style_name, alpha, opts)
     local style = STYLES[style_name or "gold"]
     assert(style ~= nil, "Lettering: unknown style '" .. tostring(style_name) .. "'")
     alpha = alpha or 1
@@ -117,8 +120,9 @@ function Lettering.draw(text, x, y, width, align, spec, style_name, alpha)
     _spec = spec
     local stroke = math.max(1, math.floor(font:getHeight() / 22 + 0.5))
     local _, lines = font:getWrap(text, width)
+    local shadow = opts == nil or opts.shadow ~= false
     for i, line in ipairs(lines) do
-        draw_line(line, x, y + (i - 1) * font:getHeight(), width, align, font, style, alpha, stroke)
+        draw_line(line, x, y + (i - 1) * font:getHeight(), width, align, font, style, alpha, stroke, shadow)
     end
 end
 

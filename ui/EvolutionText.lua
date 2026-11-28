@@ -52,7 +52,7 @@ function EvolutionText.branch_desc(archetype, id)
     return I18n.t("evolution.branches." .. archetype .. "." .. id .. ".desc", effect_vars(branches and branches[id]))
 end
 
--- 4성 스킬 줄 "유성 · 10초 · x3.0" (4성 미만이면 nil)
+-- 4성 스킬 줄 "유성" / "10초 | x3.0" (두 행, 4성 미만이면 nil)
 function EvolutionText.skill_line(item)
     local skill, power, cooldown = WeaponSkills.spec(item)
     if skill == nil then
@@ -72,7 +72,7 @@ function EvolutionText.stat_lines(item, workshop)
     local flaw = item:flaw_info()
     if item:is_weapon() then
         local color = item:star_level() >= EVOLUTION.max_star and COLORS.ultimate or COLORS.star
-        push(lines, EvolutionText.star_label(item) .. " · " .. EvolutionText.gauge_label(item), color, "stats")
+        push(lines, EvolutionText.star_label(item) .. "\n" .. EvolutionText.gauge_label(item), color, "stats")
     end
     if flaw ~= nil and item.revealed.flaw and flaw.no_absorb and item:is_weapon() then
         push(lines, I18n.t("evolution.no_absorb"), C.danger, "stats")
@@ -106,7 +106,7 @@ function EvolutionText.effect_lines(item)
     local arch = item.proto.archetype
     for _, id in ipairs(EVOLUTION.branch_order) do
         if star >= 3 and (star >= EVOLUTION.max_star or item.evo_branch == id) then
-            push(lines, EvolutionText.branch_name(arch, id) .. " · " .. EvolutionText.branch_desc(arch, id), color, "effects")
+            push(lines, EvolutionText.branch_name(arch, id) .. "\n" .. EvolutionText.branch_desc(arch, id), color, "effects")
         end
     end
     if item.evo_offer then

@@ -18,7 +18,7 @@ function SmokeCapture.run(log)
     for _, scene in ipairs({ "day", "night", "forge" }) do
         local w = Workshop({ difficulty = "broker", starter = true })
         DevCapture.prepare(w, scene)
-        check(w.upgrades:grid_stage() >= 5 and w.inventory:count("grid") >= 20, scene .. ": a full 5x5 showcase")
+        check(w.upgrades:next_level("conduit") == nil and w.inventory:count("grid") >= 20, scene .. ": a full 5x5 showcase")
         if scene == "day" then
             local item = w.appraisal:bench_item()
             check(item ~= nil and item.claimed_grade ~= item.grade and not item:is_armor(), "day: a forged relic waits on the bench")

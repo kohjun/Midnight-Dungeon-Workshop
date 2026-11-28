@@ -13,6 +13,7 @@ local FeedbackBoss = require("ui.FeedbackBoss")
 local FeedbackTrace = require("ui.FeedbackTrace")       -- '스승의 흔적' (은빛 인장 · 수기 · 포탈 간섭 · 봉인진)
 local FeedbackHero = require("ui.FeedbackHero")         -- 주인공 장비 · 3분류 배치 (거절 · 자동 배치 · 장비 마모 · 방어/반격)
 local FeedbackMarket = require("ui.FeedbackMarket")       -- 개편 패치 A: 정체 공개 · 흡수 진화 · 4성 스킬 · 길드 경매
+local FeedbackResist = require("ui.FeedbackResist")       -- 속성 저항 개체가 받은 피해 (회색 숫자 · 저항 칩)
 local CalendarText = require("ui.CalendarText")
 local ITEMS = require("data.items")
 local COMBAT = require("data.combat")
@@ -24,7 +25,7 @@ local Feedback = Class:extend()
 
 -- 감정 적발 낙인: 퍼지는 검은 잉크 고리 + 색 고리 두 겹 + 스파크
 local function brand(fx, x, y, color)
-    fx:ring(x, y, { 0.03, 0.02, 0.03 }, { from = 6, to = 92, life = 0.55, width = 10 })
+    fx:ring(x, y, { 0.03, 0.02, 0.03 }, { from = 6, to = 92, life = 0.55, width = 10, ink = true })
     fx:ring(x, y, color, { from = 4, to = 78, life = 0.5, width = 5 })
     fx:ring(x, y, color, { from = 2, to = 40, life = 0.35, width = 3 })
     fx:burst(x, y, { count = 26, colors = { color, { 1, 1, 1 } }, speed_min = 90, speed_max = 280, shape = "spark", life_max = 0.6 })
@@ -57,6 +58,7 @@ function Feedback:new(fx, hud, workshop)
     FeedbackTrace.subscribe(self)
     FeedbackHero.subscribe(self)
     FeedbackMarket.subscribe(self)
+    FeedbackResist.subscribe(self)
 end
 
 function Feedback:destroy()
@@ -69,7 +71,7 @@ end
 
 function Feedback:_coins(x, y, count)
     self._fx:burst(x, y, { count = count, colors = COIN_COLORS, speed_min = 80, speed_max = 260, gravity = 420,
-        life_min = 0.5, life_max = 0.9, size_min = 3, size_max = 6, shape = "square" })
+        life_min = 0.5, life_max = 0.9, size_min = 3, size_max = 6, shape = "shard" })
 end
 
 function Feedback:_subscribe_workbench()
@@ -81,7 +83,7 @@ function Feedback:_subscribe_workbench()
     self:_on("appraisal:customer_arrived", function(p)
         local x, y = Slots.center("bench", 1)
         fx:ring(x, y, C.text_dim, { from = 20, to = 120, life = 0.5 })
-        fx:burst(x, y, { count = 14, colors = DUST_COLORS, speed_max = 160, life_max = 0.6 })
+        fx:burst(x, y, { count = 14, colors = DUST_COLORS, speed_max = 160, life_max = 0.6, shape = "smoke" })
         hud:toast(I18n.t("fx.customer_arrived", { item = I18n.item_name(p.item) }), "info")
     end)
     self:_on("appraisal:grade_revealed", function(p)
@@ -118,11 +120,11 @@ function Feedback:_subscribe_workbench()
     self:_on("appraisal:scrubbed", function(p)
         if p.distance > 2 then
             fx:burst(p.x, p.y, { count = 2, colors = DUST_COLORS, speed_min = 40, speed_max = 160, gravity = 260,
-                life_min = 0.25, life_max = 0.55, size_min = 2, size_max = 4 })
+                life_min = 0.25, life_max = 0.55, size_min = 2, size_max = 4.5, shape = "smoke" })
         end
     end)
     self:_on("appraisal:cleaned", function(p)
-        fx:burst(p.x, p.y, { count = 40, colors = SPARKLE_COLORS, speed_min = 100, speed_max = 340, shape = "spark" })
+        fx:burst(p.x, p.y, { count = 40, colors = SPARKLE_COLORS, speed_min = 100, speed_max = 340, shape = "shard" })
         fx:ring(p.x, p.y, { 1, 1, 1 }, { from = 20, to = 140, life = 0.6, width = 5 })
         local mult = string.format("%.2g", p.item.clean_mult or 1)
         fx:float_text(p.x, p.y - 50, I18n.t("fx.cleaned", { mult = mult }), C.good, { size = SIZE.large })
@@ -141,8 +143,8 @@ function Feedback:_subscribe_workbench()
     self:_on("inventory:item_moved", function(p)
         SpriteBank.pop(p.item)
         local x, y = Slots.center(p.to_area, p.to_index)
-        fx:ring(x, y, C.accent, { from = 10, to = 46, life = 0.3, width = 3 })
-        fx:burst(x, y, { count = 6, color = C.accent, speed_max = 120, life_max = 0.4 })
+        fx:ring(x, y, C.accent, { from = 10, to = 52, life = 0.34, width = 3.5 })
+        fx:burst(x, y, { count = 10, colors = { C.accent, WHITE }, speed_max = 150, life_max = 0.42, shape = "shard" })
     end)
     self:_on("economy:stones_changed", function()
         hud:pulse_stones()
@@ -195,7 +197,7 @@ function Feedback:_subscribe_combat()
             fx:float_text(p.x, p.y - r * 1.85, I18n.t("combat_fx.crit"), CRIT_LABEL,
                 { size = SIZE.large, life = 0.85, rise = 38, style = "crit" })
             return
-        end
+        elseif (p.resist or 0) > 0 and not p.armored then return end      -- 저항 숫자는 ui/FeedbackResist
         fx:float_text(p.x, p.y - r, amount, p.armored and ARMORED or WHITE, { size = SIZE.small, life = 0.6, rise = 30 })
     end)
     self:_on("combat:shocked", function(p)

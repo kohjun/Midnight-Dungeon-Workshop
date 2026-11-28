@@ -103,5 +103,8 @@ return {
         shake_decay = 1.7,          -- trauma/초
         float_life = 0.9,
         float_rise = 46,            -- px
+        particle_density = 1.0,     -- 파티클 · 환경 이미터 밀도 배율 (--tune)
+        shader_intensity = 1.0,     -- 충격파 · 용광로 셰이더 광도 배율 (--tune)
+        ui_sheen = 1.0,             -- 버튼 · 카드 · 배너 금속 광택 세기 (--tune)
     },
 }

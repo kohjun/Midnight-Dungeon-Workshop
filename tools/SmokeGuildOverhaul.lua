@@ -207,7 +207,7 @@ local function check_tree(shots)
         check(w.upgrades:is_revealed(id) and w.upgrades:can_buy(id), id .. " is revealed and buyable after its parent")
     end
     check(not w.upgrades:is_revealed("synergy"), "grandchildren stay hidden")
-    check(w.upgrades:buy("grid") and w:is_cell_open(11) and w.upgrades:buy("lens_tune"), "legacy id 'grid' still buys the conduit node")
+    check(w.upgrades:buy("grid") and w:is_cell_open(9) and w.upgrades:buy("lens_tune"), "legacy id 'grid' still buys the conduit node")
     shown = texts(function() view:draw() end)
     check(shown:find(I18n.t("upgrades.conduit.name"), 1, true) ~= nil or shown:find(I18n.t("upgrades.foundation.name"), 1, true) ~= nil,
         "revealed nodes show their names")
@@ -264,10 +264,10 @@ local function check_rule_edges()
     w.quests:_complete(w.quests.board[1])
     check(not w.quests:claim(99) and w.quests.board[1].state == "done", "a stale index never claims another request")
     w.gold = w.tribute:amount_for(10) - w.quests.board[1].reward.gold
-    check(w:start_night(), "the upkeep night starts")
+    check(w:start_night() and w.tribute:is_paid(10), "[Close Shop] on the upkeep day pays the upkeep")
     DayCycle.finish_night(w)
     check(w.result == nil and w.quests.board[1].state == "claimed",
-        "a reward waiting for [Collect] is settled before the dawn upkeep (no eviction)")
+        "a reward waiting for [Collect] is settled before the D-0 upkeep payment (no eviction)")
     w:destroy()
 end
 
@@ -281,7 +281,7 @@ function SmokeGuildOverhaul.run(log, shots, missing_assets)
     log("guild overhaul ok (morning auto-open rules + ESC, 3-pick cards close the rest, collect on the strip, three tabs, Elina "
         .. "click-only (card/shelf pick, accept, buy, sorry), blueprint window: ??? nodes reveal after their parent, legacy ids, "
         .. "pin board (empty note, held only, collect, guild redirect), refresh-morning pick lock, "
-        .. "meta-expanded grid node, rewards settled before the dawn upkeep)")
+        .. "meta-expanded grid node, rewards settled before the D-0 upkeep payment)")
 end
 
 return SmokeGuildOverhaul

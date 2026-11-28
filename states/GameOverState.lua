@@ -48,8 +48,8 @@ local ENDING_STYLES = {
 local MEDAL_R = 13              -- 훈장 획득 줄 앞 훈장 원판 반지름
 local HEADLINE_Y = 110
 local DIFFICULTY_Y = 164
-local STATS_Y = 214
-local STATS_LINE_HEIGHT = 32
+local STATS_Y = 206
+local STATS_LINE_HEIGHT = 27    -- 통계 한 행 (로케일 문구의 "\n" 은 행을 나눈다 — 항목마다 한 행, 최대 7행이 RP 줄 위에 든다)
 local RP_Y = 420
 local UNLOCK_Y = 540
 local HINT_Y = 668
@@ -177,8 +177,14 @@ function GameOverState:draw()
         I18n.t("gameover.stat_kills", { kills = result.kills or 0, lost = result.items_lost or 0 }),
         I18n.t("gameover.stat_seed", { seed = tostring(result.seed or "-") }),
     }
-    for i, line in ipairs(lines) do
-        Draw.centered_text(line, STATS_Y + (i - 1) * STATS_LINE_HEIGHT, SIZE.body, C.text, alpha)
+    local rows = {}
+    for _, line in ipairs(lines) do
+        for row in line:gmatch("[^\n]+") do
+            rows[#rows + 1] = row
+        end
+    end
+    for i, row in ipairs(rows) do
+        Draw.centered_text(row, STATS_Y + (i - 1) * STATS_LINE_HEIGHT, SIZE.body, C.text, alpha)
     end
     self:_draw_rp(alpha)
     local unlocked = result.unlocked or {}
@@ -199,8 +205,8 @@ function GameOverState:draw()
             names[#names + 1] = I18n.t("edition.features." .. id)
         end
         Draw.centered_text(I18n.t("edition.complete"), UNLOCK_Y, SIZE.large, C.gold, alpha)
-        Draw.centered_text(I18n.t("edition.full_line", { list = table.concat(names, " · ") }), UNLOCK_Y + 32, SIZE.body, C.text,
-            alpha)
+        Draw.centered_text(I18n.t("edition.full_line", { list = table.concat(names, "  |  ") }), UNLOCK_Y + 32, SIZE.body, C.text,
+            alpha)                      -- "|" = 얇은 세로 구분선 (ui/Draw)
     end
     self:_draw_footer(result, alpha)
 end
@@ -216,7 +222,7 @@ function GameOverState:_draw_footer(result, alpha)
         names[#names + 1] = I18n.t("achievements." .. id .. ".name")
     end
     if #names > 0 then
-        local line = I18n.t("steam.unlocked_line", { names = table.concat(names, " · ") })
+        local line = I18n.t("steam.unlocked_line", { names = table.concat(names, "  |  ") })
         Draw.centered_text(line, ACHIEVEMENT_Y, Draw.fit_size(line, 900, { SIZE.body, SIZE.small, SIZE.tiny }), C.gold, alpha)
     end
     self._meta_button:draw()

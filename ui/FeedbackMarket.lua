@@ -45,6 +45,13 @@ function FeedbackMarket.subscribe(feedback)
             fx:burst(x, y, { count = 18, colors = { STAR, { 1, 1, 1 } }, speed_max = 180 })
             fx:float_text(x, y - 40, I18n.t("fx.evo_gain", { points = p.points }), STAR, { size = SIZE.body, life = 1.1 })
         end
+        if (p.refund or 0) > 0 then                          -- 강화된 재료의 강화 비용 일부 환급
+            local text = I18n.t("fx.evo_refund", { gold = p.refund })
+            if x ~= nil then
+                fx:float_text(x, y - 68, text, C.gold, { size = SIZE.large, life = 1.4 })
+            end
+            hud:toast(text, "good")
+        end
     end)
     on("evolution:star_up", function(p)
         local x, y = slot_center(workshop, p.item)

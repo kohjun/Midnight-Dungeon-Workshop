@@ -4,8 +4,10 @@
 --   ① 면역: 균열 군주가 "physical" 면역이면 원소가 아닌 피해, "elemental" 면역이면 원소 피해를 막는다
 --   ② 감전: 감전된 적은 피해 + shock_bonus × (몬스터 shock_vulnerability, 기본 1)
 --   ③ 연사 경감: rapid_resist 몬스터(방패병)는 실제 연사가 rapid_rate 이상인 무기의 직접 타격 피해를 깎는다
+--   ④ 속성 저항: 저항 개체(monster.resist — systems/MonsterResist)는 그 피해 종류를 cut(0.4~0.6)만큼 덜 받는다 (면역 없음)
 
 local RNG = require("core.RNG")
+local MonsterResist = require("systems.MonsterResist")
 local COMBAT = require("data.combat")
 
 local DamageRules = {}
@@ -33,14 +35,18 @@ function DamageRules.is_elemental(kind)
 end
 
 -- source: { item, damage_type, direct = 무기의 직접 타격인지, rate = 그 무기의 실제 연사 }
--- 반환: 최종 피해, 표시 표식("immune" | "armored" | nil)
+-- 반환: 최종 피해, 표시 표식("immune" | "armored" | "resisted" | nil), 속성 저항으로 깎인 비율(0 = 없음)
 function DamageRules.apply(monster, amount, source)
     local spec = monster.spec
     local kind = source.damage_type or DamageRules.type_of(source.item)
     if monster.immunity ~= nil and (monster.immunity == "elemental") == (ELEMENTAL[kind] == true) then
-        return amount * RULES.immune_mult, "immune"
+        return amount * RULES.immune_mult, "immune", 0
     end
     local mark = nil
+    local cut = MonsterResist.cut(monster, kind)
+    if cut > 0 then
+        amount, mark = amount * (1 - cut), "resisted"
+    end
     if monster:is_shocked() then
         amount = amount * (1 + RULES.shock_bonus * (spec.shock_vulnerability or 1))
     end
@@ -51,7 +57,7 @@ function DamageRules.apply(monster, amount, source)
         amount = amount * (1 - spec.rapid_resist)
         mark = "armored"
     end
-    return amount, mark
+    return amount, mark, cut
 end
 
 return DamageRules

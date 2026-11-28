@@ -185,7 +185,7 @@ function DifficultyState:draw()
     local bottom = Parchment.bottom(paper, unroll)
     if bottom > paper.y + 2 then        -- 펼쳐진 부분까지만 내용이 보인다
         Viewport.set_scissor(paper.x, paper.y, paper.w, bottom - paper.y)
-        Lettering.draw(I18n.t("difficulty_select.title"), 0, L.title_y, sw, "center", "headline", "ink")
+        Lettering.draw(I18n.t("difficulty_select.title"), 0, L.title_y, sw, "center", "headline", "ink", 1, { shadow = false })
         Draw.text(I18n.t("difficulty_select.subtitle"), 0, L.title_y + 50, sw, "center", "story", Parchment.INK)
         for i, card in ipairs(self._cards) do
             ContractCards.draw(i, card, self._time)

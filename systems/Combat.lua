@@ -27,7 +27,7 @@ local BALANCE = require("data.balance")
 local WAVES = require("data.waves")
 local COMBAT = require("data.combat")
 local ITEMS = require("data.items")
-local LAYOUT = require("data.layout")
+local CombatRange = require("systems.CombatRange")
 
 local Combat = Class:extend()
 CombatArea.install(Combat)
@@ -35,8 +35,6 @@ NightClock.install(Combat)
 WallSiege.install(Combat)
 CombatLocks.install(Combat)
 
-local NIGHT = LAYOUT.night
-local TARGET_LIMIT_X = NIGHT.lane.x + NIGHT.lane.w - COMBAT.projectiles.target_margin * NIGHT.field_scale
 
 function Combat:new(workshop)
     self._workshop = workshop
@@ -49,6 +47,7 @@ function Combat:new(workshop)
     self.projectiles = {}
     self.beams = {}
     self.webs = {}                      -- 거미줄로 봉인된 진열장 칸 → 남은 클릭 수 (systems/CombatLocks)
+    self.range_x = CombatRange.limit_x(workshop)     -- 사거리 한계선 (밤마다 start 가 다시 잰다 — 낮에 개조가 바뀔 수 있다)
     self._cooldowns = setmetatable({}, { __mode = "k" })
     self._wear = Wear(workshop)     -- 진열장 유물의 점진 마모 (과열 판정 대체)
     self.hero = HeroCombat(workshop, self)      -- 주인공: 레인 자동 요격(근접) · 방어 · 반격 · 장착 장비 마모
@@ -60,6 +59,7 @@ end
 function Combat:start(day, modifiers)
     self.active = true
     self.modifiers = modifiers
+    self.range_x = CombatRange.limit_x(self._workshop)
     self.overclock = false
     self.overclock_time = 0
     self:_reset_clock()
@@ -156,7 +156,7 @@ end
 function Combat:nearest_monster(x, y, exclude, max_range)
     local best, best_distance = nil, max_range and max_range * max_range or math.huge
     for _, monster in ipairs(self.monsters) do
-        if not monster.dead and monster.x < TARGET_LIMIT_X and not (exclude and exclude[monster]) then
+        if not monster.dead and monster.x < self.range_x and not (exclude and exclude[monster]) then
             local dx, dy = monster.x - x, monster.y - y
             local distance = dx * dx + dy * dy
             if distance < best_distance then
@@ -251,7 +251,7 @@ function Combat:damage_monster(monster, amount, item, silent, damage_type, direc
     if monster.dead or amount <= 0 then
         return
     end
-    local final, mark = DamageRules.apply(monster, amount, {
+    local final, mark, cut = DamageRules.apply(monster, amount, {
         item = item, damage_type = damage_type, direct = direct, rate = direct and self:weapon_rate(item) or 0,
     })
     if mark == "immune" then
@@ -264,7 +264,7 @@ function Combat:damage_monster(monster, amount, item, silent, damage_type, direc
     if not silent then
         EventBus.emit("combat:damage_dealt", {
             monster = monster, amount = final, item = item, x = monster.x, y = monster.y, armored = mark == "armored",
-            crit = crit == true, damage_type = damage_type or DamageRules.type_of(item),
+            crit = crit == true, damage_type = damage_type or DamageRules.type_of(item), resist = cut,
         })
     end
     if killed then

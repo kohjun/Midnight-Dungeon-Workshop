@@ -10,6 +10,7 @@ local EventBus = require("core.EventBus")
 local RNG = require("core.RNG")
 local Viewport = require("core.Viewport")
 local Draw = require("ui.Draw")
+local AmbientEmitters = require("ui.AmbientEmitters")
 local ForgeDrama = require("ui.ForgeDrama")
 local ForgeStrike = require("ui.ForgeStrike")
 local FlawHint = require("ui.FlawHint")
@@ -44,6 +45,7 @@ function AmbientEffects:new(fx)
     self._reaction = nil        -- { kind, t }
     self._hops = setmetatable({}, { __mode = "k" })
     self._embers = 0
+    self._emitters = AmbientEmitters()
     self._motes = {}
     local sw, sh = Viewport.width(), Viewport.height()
     for i = 1, AMBIENT.motes.count do
@@ -135,17 +137,20 @@ function AmbientEffects:update(dt, phase)
     for item, t in pairs(self._hops) do
         self._hops[item] = t + dt
     end
-    if phase == "night" then                                   -- 포탈에서 피어오르는 불티
-        local portal, field = LAYOUT.night.portal, LAYOUT.night.field
-        self._embers = self._embers + dt * AMBIENT.portal.embers_per_second
-        while self._embers >= 1 do
-            self._embers = self._embers - 1
-            local a = self._rng:float(0, math.pi * 2)
-            local cy = field.y + field.h / 2 - portal.size * 0.18
-            self._fx:burst(portal.x + math.cos(a) * portal.size * 0.2, cy + math.sin(a) * portal.size * 0.3, {
-                count = 1, colors = MANA, speed_min = 15, speed_max = 55, angle = -math.pi / 2, spread = 0.8,
-                gravity = -50, drag = 0.5, life_min = 0.8, life_max = 1.6, size_max = 3,
-            })
+    self._emitters:update(dt, phase)
+    if phase == "night" then                                   -- 포탈에서 피어오르는 불티 (GPU 이미터 우선, 폴백 시 기존 파티클)
+        if not self._emitters:available() then
+            local portal, field = LAYOUT.night.portal, LAYOUT.night.field
+            self._embers = self._embers + dt * AMBIENT.portal.embers_per_second
+            while self._embers >= 1 do
+                self._embers = self._embers - 1
+                local a = self._rng:float(0, math.pi * 2)
+                local cy = field.y + field.h / 2 - portal.size * 0.18
+                self._fx:burst(portal.x + math.cos(a) * portal.size * 0.2, cy + math.sin(a) * portal.size * 0.3, {
+                    count = 1, colors = MANA, speed_min = 15, speed_max = 55, angle = -math.pi / 2, spread = 0.8,
+                    gravity = -50, drag = 0.5, life_min = 0.8, life_max = 1.6, size_max = 3,
+                })
+            end
         end
     else
         local sw, sh = Viewport.width(), Viewport.height()
@@ -160,6 +165,9 @@ function AmbientEffects:update(dt, phase)
 end
 
 function AmbientEffects:draw_motes()
+    if self._emitters ~= nil and self._emitters:draw_motes() then
+        return
+    end
     local spec = AMBIENT.motes
     LG.setBlendMode("add")
     for _, mote in ipairs(self._motes) do
@@ -167,6 +175,13 @@ function AmbientEffects:draw_motes()
         LG.circle("fill", mote.x, mote.y, spec.size, 6)
     end
     LG.setBlendMode("alpha")
+end
+
+-- 밤 포탈 GPU 이미터 그리기 (ui/NightLayoutView · ui/LaneView 가 호출 가능)
+function AmbientEffects:draw_portal_embers()
+    if self._emitters ~= nil then
+        self._emitters:draw_portal()
+    end
 end
 
 -- 포탈의 보라 마나 소용돌이: 안쪽으로 빨려 들며 도는 타원 고리

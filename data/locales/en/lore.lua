@@ -9,11 +9,11 @@ return {
         kinds = { clue = "Clue", record = "Record", core = "Core record" },
         requires = "Clear {name}",
         new = "New",
-        result_line = "Master's Records +{count}: {names}",
+        result_line = "Master's Records +{count} — {names}",
         badge = "Master's Records +{count}",
         entries = {
             cold_tea = {
-                title = "Evidence 1 · The Cold Cup",
+                title = "Evidence 1: The Cold Cup",
                 lines = {
                     "The day I took over the workshop, a cold cup of tea and a half-written appraisal tag still sat on the bench.",
                     "The door was barred from the inside. The master did not leave through it.",
@@ -22,7 +22,7 @@ return {
                 },
             },
             torchless_survey = {
-                title = "Evidence 2 · A Survey Without Torches",
+                title = "Evidence 2: A Survey Without Torches",
                 lines = {
                     "A guild receipt passed around among fences: survey crew dispatched, the cliff beside the workshop, ninety days before the storm.",
                     "Item measured: 'rift width'. In the margin: 'dungeon passes to be sold'.",
@@ -31,7 +31,7 @@ return {
                 },
             },
             warm_sockets = {
-                title = "Evidence 3 · Sockets That Never Cool",
+                title = "Evidence 3: Sockets That Never Cool",
                 lines = {
                     "Under the showcase floorboard, beneath the four corner sockets, marks scratched with a hammer's tip.",
                     "A full turn of the seasons passed, and those four sockets never once went cold.",
@@ -40,7 +40,7 @@ return {
                 },
             },
             witness = {
-                title = "Record 4 · The Shadow Tracker's Account",
+                title = "Record 4: The Shadow Tracker's Account",
                 lines = {
                     "Kain paid for his drinks with a story. On the storm night he saw a man walk into the rift in the cliff.",
                     "A hammer in one hand, an iron plate etched with a silver seal on his chest. The rift closed behind his back.",
@@ -48,7 +48,7 @@ return {
                 },
             },
             fee_ledger = {
-                title = "Record 5 · Where the Ward Fee Went",
+                title = "Record 5: Where the Ward Fee Went",
                 lines = {
                     "A copy of the guild vault ledger. The 'ward fee' column paid for pass printing and surveyors' wages, never for wards.",
                     "The ward is only a fence. What held the door shut every night was this workshop's showcase.",

@@ -1,7 +1,7 @@
 -- tools/SmokeGuildScenario.lua
 -- 입력 시나리오 E · F (tools/SmokeScenario 가 C 다음에 붙인다) — 길드 동선을 실제 입력으로:
 --   E. [공방 개조] → 길드를 거치지 않는 설계도 창(ui/UpgradeTreeModal) → 기초 정비 노드 클릭 · [개조] → 진열장 확장(conduit) 노드 ·
---      [개조] → 3x4 → ESC 로 닫힘(시스템 메뉴 X)
+--      [개조] → 3x3 → ESC 로 닫힘(시스템 메뉴 X)
 --   F. 새 의뢰 후보를 띄우고 [의뢰] 배지 → [의뢰] = 수락한 의뢰 핀 게시판(ui/AcceptedQuestBoardView) → [길드 의뢰 보기] →
 --      길드 창 의뢰 탭 → 첫 카드 [수락] → [닫기] → [길드] → 상점 탭 → 연마석 칸 클릭(엘리나 소개) · [구매] → ESC
 
@@ -39,7 +39,7 @@ function SmokeGuildScenario.build(S, workshop)
         S.expect_event("upgrades:purchased"))
     add(S.click_rect(node_rect("conduit"), "select the conduit node"), S.click_rect(UpgradeTreeView.upgrade_rect(), "buy grid expansion"),
         S.expect_event("upgrades:purchased"))
-    add(S.check("grid expanded to 3x4", function() return workshop().upgrades:grid_stage() == 2 end), S.shot("upgrade_tree"))
+    add(S.check("grid expanded to 3x3", function() return workshop().upgrades:grid_stage() == 2 end), S.shot("upgrade_tree"))
     add(S.press("escape"), S.wait(3), S.check("ESC closes the blueprint window (no system menu)", function()
         return StateManager.current():get_modal() == nil and menu() == nil
     end), S.wait(5), S.shot("grid_expanded"))

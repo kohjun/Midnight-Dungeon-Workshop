@@ -24,7 +24,7 @@ local NIGHT = LAYOUT.night
 
 -- layers: { attacks = ui/AttackEffects, motion = ui/EntityMotion } (RunState 소유)
 function NightLayoutView.draw(workshop, input, time, layers)
-    LaneView.draw(workshop, time, layers.motion)
+    LaneView.draw(workshop, time, layers.motion, layers.ambient)
     SpeedToggle.draw(input, time)                       -- 배속 [x1 | x2 | x3] (레인 오른쪽 위)
     local panel = NIGHT.grid_panel
     Frame.panel(panel.x, panel.y, panel.w, panel.h, {

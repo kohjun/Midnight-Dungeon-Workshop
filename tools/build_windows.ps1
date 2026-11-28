@@ -5,9 +5,10 @@
 .DESCRIPTION
     1. Collects the runtime whitelist: main.lua, conf.lua and the folders core/ lib/ data/ entities/ systems/ states/ ui/
        shaders/ assets/ - minus dev/test/temp files (tools/, the --tune panel ui/TunePanel*.lua, raw art sheets
-       assets/sheets/, loose web-prototype files in the assets/ root, *.py, *.md except assets/LICENSE.md, saves, smoke
-       screenshots, hidden placeholder files ...). Optional user folders ship when they hold files: assets/ui/ (9-slice
-       skin PNGs) and assets/sfx_custom/ (replacement sounds); data/tune_overrides.lua (human-tuned values) always ships.
+       assets/sheets/, deprecated assets/voices/, loose web-prototype files in the assets/ root, *.py, *.md except
+       assets/LICENSE.md, saves, smoke screenshots, hidden placeholder files ...). Optional user folders ship when they
+       hold files: assets/ui/ (9-slice skin PNGs), assets/sfx_custom/ (replacement sounds), and assets/vfx/ (2D combat
+       VFX sprite sheets); data/tune_overrides.lua (human-tuned values) always ships.
     2. Validates the manifest: main.lua, conf.lua, data/version.lua, every require() target, state modules, shaders,
        fonts + OFL licence texts, and every asset path written in the Lua code that exists on disk.
        Prints "[BUILD] MANIFEST OK (<n> files, <size> MB)" or "[BUILD] MANIFEST FAIL: ..." (exit code 1).
@@ -69,18 +70,25 @@ $IncludeRootFiles = @("main.lua", "conf.lua")
 $IncludeDirs = @("core", "lib", "data", "entities", "systems", "states", "ui", "shaders", "assets")
 $CodeDirs = @("core", "lib", "data", "entities", "systems", "states", "ui")     # only *.lua is shipped from these
 $ShaderExtensions = @(".glsl", ".frag", ".vert")
-$ExcludedSegments = @(".git", "tools", "node_modules", "dist", "src", "scripts", "__pycache__", ".claude", ".vscode", ".idea")
+$ExcludedSegments = @(".git", "tools", "node_modules", "dist", "src", "scripts", "__pycache__", ".claude", ".vscode", ".idea", "_raw_packs")
 $ExcludedExtensions = @(".py", ".pyc", ".md", ".love", ".zip", ".ps1", ".bak", ".tmp", ".log", ".psd", ".kra", ".xcf", ".aseprite", ".blend")
 $ExcludedNames = @("save_run.lua", "save_meta.lua", "save_settings.lua", "progress.txt", "thumbs.db", "desktop.ini")
-$KeepFiles = @("assets/LICENSE.md")                                              # exceptions to the rules above
+$KeepFiles = @("assets/LICENSE.md", "lib/moonshine/LICENSE")                     # exceptions to the rules above
 $StoredExtensions = @(".png", ".jpg", ".jpeg", ".mp3", ".ogg", ".ogv")            # already compressed: store in the zip
 $RequiredFiles = @("main.lua", "conf.lua", "data/version.lua", "data/tune_overrides.lua", "assets/LICENSE.md")
+# lib/moonshine (vrld/moonshine, MIT): ui/PostFx loads the effects by name through moonshine's autoloader
+# (require(BASE .. "." .. name)), which the require scan below cannot see - list them here
+$RequiredFiles += @("lib/moonshine/init.lua", "lib/moonshine/LICENSE", "lib/moonshine/glow.lua", "lib/moonshine/chromasep.lua",
+    "lib/moonshine/colorgradesimple.lua", "lib/moonshine/vignette.lua")
 # developer-only Lua files inside shipped code folders (the --tune panel - only tools/DevTune requires them)
 $DevOnlyPrefixes = @("ui/TunePanel")
 # require() targets that are not project files: LuaJIT / LOVE built-ins and the optional Steam binary module
 # (luasteam.dll next to the exe, found through package.cpath "!\?.dll" - loaded with pcall by systems/SteamBridge)
 $BuiltinModules = @("bit", "utf8", "ffi", "jit", "string.buffer", "table.new", "table.clear", "luasteam")
 $BuiltinPrefixes = @("love.", "jit.")
+# vendored third-party code shipped unmodified: an unresolved require inside it is a warning, not a failure
+# (lib/moonshine/fog.lua requires a top-level "moonshine" - the game never loads fog, only the four effects above)
+$VendoredPrefixes = @("lib/moonshine/")
 
 function Get-ExcludeReason([string]$rel) {
     $parts = $rel.Split('/')
@@ -91,6 +99,7 @@ function Get-ExcludeReason([string]$rel) {
         if ($ExcludedSegments -contains $parts[$i]) { return "dev folder " + $parts[$i] + "/" }
     }
     if ($rel.ToLowerInvariant().StartsWith("assets/sheets/")) { return "raw art sheets assets/sheets/ (tools/extract_sprites.py input)" }
+    if ($rel.ToLowerInvariant().StartsWith("assets/voices/")) { return "deprecated edge-tts voices assets/voices/ (replaced by assets/sfx_custom/)" }
     foreach ($prefix in $DevOnlyPrefixes) {
         if ($rel.StartsWith($prefix)) { return "developer-only --tune panel (" + $prefix + "*)" }
     }
@@ -243,7 +252,10 @@ foreach ($entry in $Manifest) {
             if ($Checked.Contains($key)) { continue }
             [void]$Checked.Add($key)
             $state = Resolve-Module $module
-            if ($state -ne "ok") { $Problems.Add($where + ": require(""" + $module + """) target is " + $StateText[$state]) }
+            $vendored = $false
+            foreach ($prefix in $VendoredPrefixes) { if ($entry.Rel.StartsWith($prefix)) { $vendored = $true } }
+            if ($state -ne "ok" -and $vendored) { $Warnings.Add($where + ": vendored require(""" + $module + """) is " + $StateText[$state] + " (not loaded by the game)") }
+            elseif ($state -ne "ok") { $Problems.Add($where + ": require(""" + $module + """) target is " + $StateText[$state]) }
         }
         foreach ($m in $ModulePattern.Matches($code)) {
             $module = $m.Value.Trim('"', "'")
@@ -316,7 +328,7 @@ foreach ($file in $oflFiles) {
 # exclusion rules must never leak dev content into the build
 foreach ($entry in $Manifest) {
     $lower = $entry.Rel.ToLowerInvariant()
-    if ($lower.StartsWith("tools/") -or $lower.StartsWith("assets/sheets/") -or $lower.EndsWith(".py") -or ($lower.EndsWith(".md") -and -not ($KeepFiles -contains $entry.Rel))) {
+    if ($lower.StartsWith("tools/") -or $lower.StartsWith("assets/sheets/") -or $lower.StartsWith("assets/voices/") -or $lower.EndsWith(".py") -or ($lower.EndsWith(".md") -and -not ($KeepFiles -contains $entry.Rel))) {
         $Problems.Add("dev file leaked into the manifest: " + $entry.Rel)
     }
 }
@@ -442,6 +454,9 @@ else { Write-Output "[BUILD] warning: LOVE license.txt not found next to love.ex
 $gameLicense = Join-Path $ProjectRoot "LICENSE"
 if (Test-Path -LiteralPath $gameLicense) { Copy-Item -LiteralPath $gameLicense -Destination (Join-Path $LicenseDir "LICENSE.txt") }
 Copy-Item -LiteralPath (Join-Path $ProjectRoot "assets/LICENSE.md") -Destination (Join-Path $LicenseDir "ASSETS-LICENSE.md")
+$creditsAssets = Join-Path $ProjectRoot "CREDITS_ASSETS.md"
+if (Test-Path -LiteralPath $creditsAssets) { Copy-Item -LiteralPath $creditsAssets -Destination (Join-Path $LicenseDir "CREDITS-ASSETS.md") }
+Copy-Item -LiteralPath (Join-Path $ProjectRoot "lib/moonshine/LICENSE") -Destination (Join-Path $LicenseDir "MOONSHINE-LICENSE.txt")
 foreach ($file in $oflFiles) { Copy-Item -LiteralPath $file.FullName -Destination $LicenseDir }
 
 $exeSize = (Get-Item -LiteralPath $ExeOut).Length

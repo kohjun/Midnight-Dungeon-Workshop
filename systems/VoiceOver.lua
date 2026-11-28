@@ -1,21 +1,19 @@
 -- systems/VoiceOver.lua
--- 손님 모험가 더빙 · 입장/퇴장 효과음 타이밍 (systems/Audio 가 init 에서 install, update 에서 update 를 부른다).
+-- 손님 모험가 반응음 · 입장/퇴장 효과음 타이밍 (systems/Audio 가 init 에서 install, update 에서 update 를 부른다).
 --   새 손님(appraisal:customer_arrived): 황동 문 종소리(shop_door_bell, data/audio.lua 의 events) → voice.delay 초 뒤
---     초상이 자리 잡고 대사가 뜨는 순간 그 모험가의 입장 대사 더빙 (greet_1 / greet_2 — 유물 번호로 고른다)
---   결함·위조 적발: 그 모험가의 당황·변명 대사 더빙 (caught_forgery / caught_curse / caught_crack, 화면 대사와 같은 문장)
---   손님이 나가면(돌려보내기 · 밤) 더빙을 끊고 발걸음(guest_footsteps_out), 매입이 끝나면 동전 소리 뒤 발걸음
--- 새 대사가 시작되거나 화면이 바뀌면(stop) 이전 더빙은 즉시 멈춘다. 볼륨은 효과음 볼륨 × 마스터(love.audio) · 음소거를 따른다.
--- 파일은 assets/voices/<언어>/<모험가>_<대사>.ogg|mp3|wav (tools/generate_voices.py) — 없으면 조용히 건너뛴다.
+--     초상이 자리 잡고 대사가 뜨는 순간 짧은 양피지·보따리 반응음 (greet_1 / greet_2 — 유물 번호로 고른다)
+--   결함·위조 적발: 손님 당황 반응음 (caught_forgery / caught_curse / caught_crack)
+--   손님이 나가면(돌려보내기 · 밤) 반응음을 끊고 발걸음(guest_footsteps_out), 매입이 끝나면 동전 소리 뒤 발걸음
+-- 파일은 assets/sfx_custom/<cue>.ogg|wav (data/audio.lua 의 voice.cues) — 없으면 조용히 건너뛴다.
 
 local EventBus = require("core.EventBus")
 local Settings = require("systems.Settings")
-local I18n = require("systems.I18n")
 local AUDIO = require("data.audio")
 
 local VoiceOver = {}
 
 local V = AUDIO.voice
-local EXTENSIONS = { "ogg", "mp3", "wav" }
+local EXTENSIONS = { "ogg", "wav" }
 
 local _source = nil
 local _pending = nil            -- { id, key, t }
@@ -23,9 +21,13 @@ local _after = nil              -- { sound, t } 잠시 뒤 효과음 (매입 뒤
 local _play_sound = nil         -- Audio.play (순환 require 를 피해 install 때 받는다)
 local _stats = { requested = 0, played = 0, last = nil }
 
-function VoiceOver.path(id, key)
+function VoiceOver.path(_id, key)
+    local cue = V.cues and V.cues[key]
+    if cue == nil then
+        return nil
+    end
     for _, ext in ipairs(EXTENSIONS) do
-        local path = string.format("%s/%s/%s_%s.%s", V.dir, I18n.language(), id, key, ext)
+        local path = string.format("%s/%s.%s", V.dir, cue, ext)
         if love.filesystem.getInfo(path) ~= nil then
             return path
         end

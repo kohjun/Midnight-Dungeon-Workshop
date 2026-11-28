@@ -136,6 +136,7 @@ local function check_lane_total()
     local CAP = require("data.waves").crowd_cap
     local w = require("systems.Workshop")({ difficulty = "broker" })
     w.day, w.max_hp, w.hp = 60, 1000000, 1000000                   -- 실효 27일 = 상한이 꽉 차는 밤 (진열장 비어 있음)
+    w.gold = 1000000                                              -- 60일 = D-0 결계 유지비 (영업 마감 때 자동 납부)
     check(w:start_night(), "the lane-total night should start")
     for _ = 1, 60 * 42 do                                         -- 스폰 창(밤 길이의 80%)이 끝날 때까지
         w:update(DT)

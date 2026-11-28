@@ -14,14 +14,14 @@ local I18n = require("systems.I18n")
 local Button = require("ui.Button")
 local WorkshopButtons = require("ui.WorkshopButtons")
 local Slots = require("ui.Slots")
-local ItemRenderer = require("ui.ItemRenderer")
+local StorageMenu = require("ui.StorageMenu")
+local DragVisual = require("ui.DragVisual")
 local WorkshopCursor = require("ui.WorkshopCursor")
 local HeroEquip = require("systems.HeroEquip")
 local LAYOUT = require("data.layout")
 
 local WorkshopInput = Class:extend()
 
-local DRAG_SCALE = 1.18
 local SCRUB_LINGER = 0.14   -- 마지막으로 문지른 뒤 이 시간(초) 동안은 "세척 중"으로 본다 (세척 루프음)
 local TOOLS = { uv = true, brush = true }
 -- 키 액션 → 누를 버튼 id (phase_action 은 페이즈에 따라 달라진다)
@@ -40,6 +40,8 @@ function WorkshopInput:new(workshop, open_modal)
     self.tool = "none"
     self.meter_open = false         -- 밤 실시간 딜미터 판 (ui/NightButtons 의 [피해] · G)
     self.drag = nil
+    self._drag_vis = DragVisual()
+    self.context = StorageMenu(workshop)
     self.time = 0
     self._scrub_warned = false
     self._scrub_timer = 0
@@ -49,6 +51,8 @@ function WorkshopInput:new(workshop, open_modal)
     EventBus.subscribe("phase:night_started", function()
         self:set_tool("none")
         self.drag = nil
+        self._drag_vis:stop()
+        self.context:close()
     end, { owner = self })
 end
 
@@ -91,29 +95,20 @@ function WorkshopInput:toggle_tool(tool)
     self:set_tool(self.tool == tool and "none" or tool)
 end
 
-function WorkshopInput:is_dragging(item)
-    return self.drag ~= nil and self.drag.item == item
-end
-
--- 방금까지 브러시로 문지르고 있었는지 (세척 루프음용)
-function WorkshopInput:is_scrubbing()
-    return self._scrub_timer > 0
-end
+function WorkshopInput:is_dragging(item) return self.drag ~= nil and self.drag.item == item end
+function WorkshopInput:is_scrubbing() return self._scrub_timer > 0 end
 
 -- 누르고 있던 버튼·드래그를 놓은 것으로 처리한다 (모달·시스템 메뉴가 열릴 때)
 function WorkshopInput:release()
-    self.pointer.down = false
-    self.drag = nil
-    self._scrub_timer = 0
+    self.pointer.down, self.drag, self._scrub_timer = false, nil, 0
+    self._drag_vis:stop()
+    self.context:close()
     self._workshop.appraisal:scan(self.pointer.x, self.pointer.y, 0, false)
 end
 
 -- 드래그 중 포인터 아래 슬롯 (area, index)
 function WorkshopInput:drop_target()
-    if self.drag == nil then
-        return nil
-    end
-    return Slots.at(self.pointer.x, self.pointer.y)
+    return self.drag ~= nil and Slots.at(self.pointer.x, self.pointer.y) or nil
 end
 
 -- 드래그 중이면 (area, index) 가 놓을 수 있는 칸인지 (봉인 칸·자기 자리 제외) — 뷰가 후보 칸을 강조한다
@@ -140,7 +135,7 @@ end
 
 -- 툴팁 대상: item, area, index
 function WorkshopInput:hovered_item()
-    if self.drag ~= nil or (self.tool ~= "none" and Slots.at(self.pointer.x, self.pointer.y) == "bench") then
+    if self.drag ~= nil or self.context:is_open() or (self.tool ~= "none" and Slots.at(self.pointer.x, self.pointer.y) == "bench") then
         return nil
     end
     local area, index = Slots.at(self.pointer.x, self.pointer.y)
@@ -157,6 +152,8 @@ function WorkshopInput:update(dt)
     for _, button in ipairs(self.buttons) do
         button:update(dt, self.pointer.x, self.pointer.y)
     end
+    self._drag_vis:update(dt, self.drag, self.pointer.x, self.pointer.y)
+    self.context:update(dt, self.pointer.x, self.pointer.y)
     -- UV 홀드 스캔: UV 모드 + 왼쪽 버튼 누름 + 드래그 중 아님. 그 외에는 렌즈가 꺼진다
     local w = self._workshop
     local held = self.tool == "uv" and self.pointer.down and self.drag == nil and w:is_day()
@@ -184,14 +181,21 @@ end
 
 function WorkshopInput:mousepressed(x, y, button)
     self.pointer.x, self.pointer.y = x, y
+    if self.context:mousepressed(x, y, button) then
+        return
+    end
     if Input.is_mouse_action(button, "cancel") then
         if self.tool ~= "none" then
             self:set_tool("none")
             return
         end
-        local area, index = Slots.at(x, y)                  -- 도구가 꺼져 있을 때의 우클릭 = 빠른 교체 (장착 · 벗기 · 진열)
+        local area, index = Slots.at(x, y)                  -- 거치대 우클릭 = 이동·판매 메뉴 / 그 밖 = 빠른 교체
         if area ~= nil and self.drag == nil and self._workshop:is_day() then
-            self._workshop:quick_move(area, index)
+            if area == "storage" then
+                self.context:open(index)
+            else
+                self._workshop:quick_move(area, index)
+            end
         end
         return
     end
@@ -223,6 +227,7 @@ function WorkshopInput:mousepressed(x, y, button)
     if item ~= nil and item.owned and not w.forge:is_locked(item) then
         local cx, cy = Slots.center(area, index)
         self.drag = { item = item, area = area, index = index, offset_x = cx - x, offset_y = cy - y }
+        self._drag_vis:begin(x)
     end
 end
 
@@ -237,6 +242,7 @@ function WorkshopInput:mousereleased(x, y, button)
         return
     end
     self.drag = nil
+    self._drag_vis:stop()
     local area, index = Slots.at(x, y)
     if area ~= nil and not (area == drag.area and index == drag.index) then
         self._workshop:move_item(drag.area, drag.index, area, index)
@@ -273,14 +279,8 @@ function WorkshopInput:draw()
     for _, button in ipairs(self.buttons) do
         button:draw()
     end
-    local drag = self.drag
-    if drag ~= nil then
-        local x, y = self.pointer.x + drag.offset_x, self.pointer.y + drag.offset_y
-        local size = Slots.item_size(drag.area) * DRAG_SCALE
-        love.graphics.setColor(0, 0, 0, 0.35)
-        love.graphics.ellipse("fill", x + 6, y + size * 0.48, size * 0.4, size * 0.1, 20)
-        ItemRenderer.draw(drag.item, x, y - 4 + math.sin(self.time * 8) * 2, size, { time = self.time })
-    end
+    self._drag_vis:draw(self.drag, self.pointer.x, self.pointer.y, self.time)
+    self.context:draw()
 end
 
 return WorkshopInput

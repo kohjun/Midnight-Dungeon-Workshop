@@ -7,7 +7,7 @@ return {
         full_only = "본편",
         full_notice = "본편에서 열리는 계약",
         complete = "체험판 완료",
-        full_line = "본편 · {list}",
+        full_line = "본편: {list}",
         store = "본편 상점",
         features = {
             contracts = "계약 5장",

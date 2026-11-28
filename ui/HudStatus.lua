@@ -6,7 +6,8 @@
 --   badge   : 상단 정중앙 시계 — [달력] 27 / 60 · [해/달] 낮 · 밤을 한 줄에 크게 (낮 호박색 / 밤 보라 / 소탕 중 붉은 칩). 일수만
 --             쓴다 — 계절 · 포탈 간섭 · 손님 호출 비용 · 새벽 타이머는 HUD 에 없다 (새벽 정산창 · 토스트 · 손님 호출 버튼 · 새벽 막대)
 --   ward    : [방패] 100% + 오른쪽 석조 게이지 한 줄 (피격 시 붉은 테두리)
---   tribute : [밀랍 인장] D-8 + 오른쪽 금액 한 줄 (보유 골드가 모자라면 붉게 맥동) · 계약 안에 남은 징수가 없으면 초록 체크
+--   tribute : [밀랍 인장] D-8 + 오른쪽 금액 한 줄 (보유 골드가 모자라면 붉게 맥동, D-0 낮 미납이면 금빛 맥동 — 옆 [유지비 납부]
+--             는 ui/TributeButtons) · 낸 날은 다음 징수일을 가리키고, 계약 안에 남은 징수가 없으면 초록 체크
 --   purse   : [금화] 골드 · [숫돌] 연마석 (획득 시 튀어 오름, 새벽 정산 카운트업 반짝임)
 -- UV 배터리 · 정화수는 HUD 가 아니라 작업대 도구 선반의 타일 게이지(ui/WorkbenchView)에 보인다.
 
@@ -16,6 +17,7 @@ local Lettering = require("ui.Lettering")
 local CalendarText = require("ui.CalendarText")
 local HudSymbols = require("ui.HudSymbols")
 local SpriteBank = require("ui.SpriteBank")
+local UiSheen = require("ui.UiSheen")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -122,10 +124,13 @@ function HudStatus.badge(workshop)
     Draw.label_text(phase_text, x, cy - font:getHeight() / 2, phase_w + 4, "left", spec, tone.text)
 end
 
--- hit: 피격 직후 0~1 (붉은 테두리)
+-- hit: 피격 직후 0~1 (붉은 테두리 + 섬광)
 function HudStatus.ward(workshop, hit)
     local r = Z.ward
     card(r, nil, hit > 0 and C.danger or nil, hit > 0 and hit or nil)
+    if hit > 0.02 then
+        UiSheen.draw(r.x, r.y, r.w, r.h, { corner = 6, band = 0.25 * hit, rim = 0.45 * hit, tint = C.danger })
+    end
     symbol("ward", r.x + 17, r.y + r.h / 2, SYMBOL + 2)
     local ratio = math.max(0, math.min(1, workshop.hp / workshop.max_hp))
     local text = string.format("%d%%", math.ceil(ratio * 100))
@@ -157,7 +162,8 @@ function HudStatus.tribute(workshop, time)
     local r = Z.tribute
     local due, amount = workshop.tribute:next_due(workshop.day)
     local short = due ~= nil and workshop.gold < amount
-    card(r, nil, short and C.danger or nil, short and (0.55 + 0.45 * math.sin(time * 5)) or nil)
+    local today = due == workshop.day and workshop:is_day()         -- D-0 낮: 아직 안 낸 오늘 유지비 (금빛 · 모자라면 붉게 맥동)
+    card(r, nil, short and C.danger or (today and C.gold or nil), (short or today) and (0.55 + 0.45 * math.sin(time * 5)) or nil)
     symbol("seal", r.x + 17, r.y + r.h / 2, SYMBOL)
     local x, w = r.x + 34, r.w - 40
     if due == nil then
@@ -192,12 +198,12 @@ end
 -- gold, stones: 보일 값 (새벽 정산 카운트업 중에는 Hud 가 올라가는 값을 준다), glow: 카운트업 반짝임 0~1
 function HudStatus.purse(workshop, anim, gold, stones, glow)
     local r = Z.purse
-    card(r, nil, glow > 0 and C.gold or nil, glow > 0 and glow or nil)
-    if glow > 0 then
-        LG.setBlendMode("add")
-        Draw.set_color(C.gold, 0.22 * glow * (0.7 + 0.3 * math.sin(love.timer.getTime() * 18)))
-        LG.rectangle("fill", r.x - 4, r.y - 4, r.w + 8, r.h + 8, 9, 9)
-        LG.setBlendMode("alpha")
+    local pulse = math.max(glow, math.min(1, math.max(anim.gold - 1, anim.stones - 1) * 2.5))
+    card(r, nil, pulse > 0.05 and C.gold or nil, pulse > 0.05 and pulse or nil)
+    if pulse > 0.03 then
+        UiSheen.draw(r.x, r.y, r.w, r.h, {
+            corner = 6, band = 0.34 * pulse, rim = 0.38 * pulse, tint = anim.stones > anim.gold and C.stone or C.gold,
+        })
     end
     pair("coin", tostring(gold), "gold", Z.gold.cx, Z.gold.cy, anim.gold + 0.12 * glow)
     pair("whetstone", tostring(stones), "ember", Z.stones.cx, Z.stones.cy, anim.stones + 0.12 * glow)

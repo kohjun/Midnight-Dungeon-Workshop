@@ -8,6 +8,7 @@
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
 local I18n = require("systems.I18n")
+local Draw = require("ui.Draw")
 local Lettering = require("ui.Lettering")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
@@ -18,6 +19,9 @@ local LG = love.graphics
 local CHAIN = UI.chain              -- 쓸 때마다 읽는다 (--tune 이 바꾼다)
 local LANE = LAYOUT.night.lane
 local TIER_STYLES = { "silver", "gold", "ember", "blood" }      -- 마리 수가 늘수록 (show · burst · burst x1.5 · x2)
+local TIER_GLOWS = {
+    { 0.72, 0.80, 0.96 }, UI.color.gold, UI.color.overclock, UI.color.danger,
+}
 local X, Y = LANE.x + LANE.w - 130, 204       -- 배속 틀 · [피해] 버튼 아래
 
 -- 글자 가운데 (스모크 테스트가 픽셀을 본다)
@@ -54,6 +58,8 @@ function ChainCounter:_on_kill(p)
     if #kills >= CHAIN.burst and not self._burst then
         self._burst = true
         self._fx:ring(X, Y + 20, UI.color.gold, { from = 20, to = 260, life = 0.55, width = 6 })
+        self._fx:burst(X, Y + 12, { count = 24, colors = { UI.color.gold, { 1, 1, 1 }, UI.color.overclock },
+            speed_min = 90, speed_max = 310, shape = "spark", life_max = 0.65 })
         self._fx:flash(UI.color.gold, 0.22, 0.25)
         EventBus.emit("ui:chain_burst", { count = #kills })
     end
@@ -80,10 +86,14 @@ function ChainCounter:draw()
     end
     local alpha = math.min(1, self.timer / 0.3)
     local level = tier(self.count)
-    local scale = 1 + 0.35 * self.pop + 0.08 * (level - 1)
+    local bounce = 0.38 * self.pop * math.cos((1 - self.pop) * 10)
+    local scale = 1 + math.max(0, bounce) + 0.08 * (level - 1)
+    local jitter = level >= 3 and self.pop * 2.5 or 0
+    local jx = jitter > 0 and math.sin(self.timer * 120) * jitter or 0
     local text = I18n.t("fx.chain", { count = self.count })
+    Draw.glow(X, Y + 6, 72 + level * 14, TIER_GLOWS[level], (0.28 + 0.24 * self.pop) * alpha)
     LG.push()
-    LG.translate(X, Y)
+    LG.translate(X + jx, Y)
     if math.floor(CHAIN.style + 0.5) == 2 then      -- 시안 2: 비스듬한 붉은 잉크 도장
         LG.rotate(-0.12)
         Lettering.draw(text, -240 / scale, -18, 480 / scale, "center", "headline", "blood", alpha)

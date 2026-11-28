@@ -26,7 +26,7 @@ function Grid.to_index(row, col)
     return (row - 1) * Grid.COLS + col
 end
 
--- 그리드 확장 단계(1=3x3 … 5=5x5)에서 그 칸이 개방되어 있는지
+-- 그리드 확장 단계(1=2x2 · 2=3x3 · 3=4x4 · 4=5x5)에서 그 칸이 개방되어 있는지
 function Grid.is_open(index, stage)
     local region = UPGRADES.grid_stages[stage]
     assert(region ~= nil, "Grid.is_open: unknown grid stage " .. tostring(stage))

@@ -25,8 +25,9 @@ local function percent(value)
     return number(value * 100)
 end
 
-local function line(text, color, size)
-    return { text = text, color = color or C.text, size = size or SIZE.small }
+-- section 을 주면 ui/TooltipBox 가 영역 사이에 구분선을 긋는다 (없으면 Tooltip.draw_box 가 첫 줄 = 제목, 나머지 = 본문)
+local function line(text, color, size, section)
+    return { text = text, color = color or C.text, size = size or SIZE.small, section = section }
 end
 
 function PortalText.boss_name(id)
@@ -42,31 +43,34 @@ local function gear_line(entry)
     local label = I18n.t("hero.slots." .. entry.slot)
     local item = entry.item
     if item == nil then
-        return line(entry.slot == "weapon" and I18n.t("hero.unarmed") or I18n.t("hero.tooltip.gear_empty", { slot = label }), C.text_dim)
+        return line(entry.slot == "weapon" and I18n.t("hero.unarmed") or I18n.t("hero.tooltip.gear_empty", { slot = label }), C.text_dim,
+            nil, "gear")
     end
     local vars = { slot = label, name = I18n.item_name(item), level = item.level, pct = math.floor(item.durability + 0.5) }
     if entry.broken then
-        return line(I18n.t("hero.tooltip.gear_broken", vars), C.danger)
+        return line(I18n.t("hero.tooltip.gear_broken", vars), C.danger, nil, "gear")
     end
-    return line(I18n.t("hero.tooltip.gear", vars), item:grade_info().color)
+    return line(I18n.t("hero.tooltip.gear", vars), item:grade_info().color, nil, "gear")
 end
 
+-- [제목] — [스탯: 한 행에 하나] — [장착 4부위] — [Q · E · R 스킬]
 function PortalText.hero_tooltip(combat)
     local hero, stats = combat.hero, combat.hero.stats
     local lines = {
-        line(combat.workshop:personalize(I18n.t("portal.tooltip.title")), C.gold, SIZE.body),
+        line(combat.workshop:personalize(I18n.t("portal.tooltip.title")), C.gold, SIZE.body, "head"),
         line(I18n.t("portal.tooltip.vital", { hp = math.ceil(hero.hp), max = math.floor(hero.max_hp + 0.5),
-            attack = number(hero:attack_power()), reduction = percent(stats.reduction) })),
+            attack = number(hero:attack_power()), reduction = percent(stats.reduction) }), nil, nil, "stats"),
         line(I18n.t("portal.tooltip.offense", { crit = percent(stats.crit), mult = number(stats.crit_mult),
             speed = percent(stats.move_speed), invuln = string.format("%.2f", stats.roll_invuln),
-            roll = string.format("%.2f", stats.roll_cooldown) })),
-        line(I18n.t("portal.tooltip.utility", { resist = percent(stats.resist), cooldown = percent(stats.cooldown) }), C.text_dim),
+            roll = string.format("%.2f", stats.roll_cooldown) }), nil, nil, "stats"),
+        line(I18n.t("portal.tooltip.utility", { resist = percent(stats.resist), cooldown = percent(stats.cooldown) }), C.text_dim,
+            nil, "stats"),
     }
     for _, entry in ipairs(stats.gear) do
         lines[#lines + 1] = gear_line(entry)
     end
     for _, key in ipairs({ "q", "e", "r" }) do
-        lines[#lines + 1] = line(HeroText.skill(KEYS[key], stats.skills[key]), SKILL_COLOR[key])
+        lines[#lines + 1] = line(HeroText.skill(KEYS[key], stats.skills[key]), SKILL_COLOR[key], nil, "skills")
     end
     return lines
 end
@@ -79,12 +83,13 @@ local function ultimate_tooltip(combat)
     for _, spirit in ipairs(list) do
         damage, lit = damage + spirit.damage, lit + (spirit.lit and 1 or 0)
     end
-    local lines = { line(I18n.t("portal.keys.ultimate"), C.gold, SIZE.body),
-        line(I18n.t("portal.resonance.gauge", { pct = math.floor(resonance:ratio() * 100) }), resonance:ready() and C.gold or C.text),
+    local lines = { line(I18n.t("portal.keys.ultimate"), C.gold, SIZE.body, "head"),
+        line(I18n.t("portal.resonance.gauge", { pct = math.floor(resonance:ratio() * 100) }), resonance:ready() and C.gold or C.text,
+            nil, "stats"),
         line(I18n.t(list[1] and list[1].fallback and "portal.resonance.fallback" or "portal.resonance.volley",
-            { count = #list, lit = lit, damage = math.floor(damage + 0.5) }), C.accent) }
+            { count = #list, lit = lit, damage = math.floor(damage + 0.5) }), C.accent, nil, "stats") }
     for _, text in ipairs(I18n.list("portal.resonance.rules")) do
-        lines[#lines + 1] = line(text, C.text_dim)
+        lines[#lines + 1] = line(text, C.text_dim, nil, "rules")
     end
     return lines, C.gold
 end

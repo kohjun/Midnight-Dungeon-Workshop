@@ -20,6 +20,10 @@ function WorkshopCursor.name(input, w)
         return "grabbing"
     end
     local x, y = input.pointer.x, input.pointer.y
+    if input.context ~= nil and input.context:is_open() then
+        local row = input.context:hovered_action(x, y)
+        return (row ~= nil and row.enabled) and "hover" or "default"
+    end
     local area, index = Slots.at(x, y)
     if w.phase == "night" and area == "grid" and w.combat.webs[index] ~= nil then
         return "web_cut"

@@ -218,20 +218,35 @@ function Appraisal:buy()
 end
 
 -- 감정 없이 산 유물: 정체를 모두 드러낸다 (적발 이벤트 · 의뢰 적발 수는 세지 않는다 — UV 로 찾은 것만 적발)
+-- defects = 숨은 문제 수: 드러나지 않은 결함(균열 · 저주 · 위조 표식) 1 + 드러나지 않은 등급 부풀림(진짜 등급 < 주장 등급) 1
+--   (위조품 = 가짜 인장 + 한 단계 낮은 진짜 등급 = 2 — 둘 이상이면 무거운 다중 결함음, data/audio.lua 의 blind_reveal)
 function Appraisal:_reveal_identity(item, cx, cy)
-    local hidden = (item.flaw ~= nil and not item.revealed.flaw and not item.declared)
-        or (item:is_forged() and not item:is_forgery_revealed())
+    local flaw_hidden = item.flaw ~= nil and not item.revealed.flaw and not item.declared
+    local grade_hidden = not item.revealed.grade and item:grade_info().rank < item:claimed_grade_info().rank
+    local defects = (flaw_hidden and 1 or 0) + (grade_hidden and 1 or 0)
+    local hidden = flaw_hidden or (item:is_forged() and not item:is_forgery_revealed())
     item.revealed.grade, item.revealed.flaw, item.revealed.complete = true, true, true
     for i = 1, 16 do
         item.scan_points[i] = true
     end
-    EventBus.emit("appraisal:identity_revealed", { item = item, verdict = item.flaw or "clean", hidden = hidden, x = cx, y = cy })
+    EventBus.emit("appraisal:identity_revealed", {
+        item = item, verdict = item.flaw or "clean", hidden = hidden, defects = defects, x = cx, y = cy,
+    })
 end
 
-function Appraisal:sell()
-    local item = self:bench_item()
+-- 지정한 칸(bench · storage 등)의 내 유물을 즉시 판매한다 (x, y 생략 시 작업대 중심)
+function Appraisal:sell_slot(area, index, x, y)
+    local item = self._inventory:get(area, index)
     if item == nil or not item.owned then
         message("msg.nothing_to_sell")
+        return false
+    end
+    if not self._workshop:is_day() then
+        message("msg.no_move_at_night")
+        return false
+    end
+    if self._workshop.forge:is_locked(item) then
+        message("msg.furnace_busy")
         return false
     end
     if not self._workshop:allows("sell") then
@@ -241,9 +256,16 @@ function Appraisal:sell()
     local value = self._workshop:sale_price(item)
     self._inventory:remove(item)
     self._workshop:add_gold(value, "sale")
-    local cx, cy = bench_geometry()
+    local cx, cy = x, y
+    if cx == nil or cy == nil then
+        cx, cy = bench_geometry()
+    end
     EventBus.emit("appraisal:item_sold", { item = item, value = value, x = cx, y = cy })
     return true
+end
+
+function Appraisal:sell()
+    return self:sell_slot("bench", 1)
 end
 
 return Appraisal

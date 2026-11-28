@@ -26,6 +26,11 @@
 --                  밸런스 시뮬로 예전 승률에 맞춘 값). total = 우두머리·소환(해골·졸개)까지 합친 그 밤 레인 몬스터 상한 (소환을 막는다).
 
 return {
+    -- 속성 저항 개체 비중 (systems/MonsterResist — 저항 종류 · 비율은 data/enemies.lua 의 resist): 1 ~ early_days 일은 early_share,
+    -- 그 뒤 max(ramp_min, 계약 일수 × ramp_share) 일까지 full_share 로 오른다 (무한 모드 = full_share). 종류마다 누적 몫으로 고르게
+    -- 정한다 (난수 없음, first = 첫 몫). kinds = 제보 · 툴팁에 쓰는 속성 순서
+    resist = { early_days = 10, early_share = 0.15, full_share = 0.75, ramp_min = 25, ramp_share = 0.5, first = 0.5,
+        kinds = { "fire", "lightning", "frost", "physical" } },
     first_delay = 0.8,
     night = { base = 35, per_wave_day = 0.5, max = 47 },
     spawn_share = 0.8,

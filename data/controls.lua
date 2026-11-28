@@ -13,7 +13,7 @@ return {
         phase_action = { "space" },     -- 낮: 영업 마감(밤 시작) / 밤: 과부하 레버 토글
         start_night = { "n" },
         overclock = { "o" },
-        speed_toggle = { "tab" },       -- 밤: 전투 배속 1x → 2x → 3x
+        speed_toggle = { "tab" },       -- 밤: 전투 배속 1x ↔ 2x
         damage_meter = { "g" },         -- 밤: 실시간 딜미터 열기 · 닫기 (ui/DamageMeterView)
         summon = { "r" },               -- 낮: [손님 호출] (작업대가 비었을 때만 — 손님이 있으면 안내만, 결과 화면의 retry 와 다른 상태)
         replay_tutorial = { "f6" },     -- 난이도 계약서: [튜토리얼 다시 보기] 토글 (서명란이 글자를 받으므로 F 키)

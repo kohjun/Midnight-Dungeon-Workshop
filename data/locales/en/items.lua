@@ -9,9 +9,9 @@ return {
     elements = { fire = "Fire", ancient = "Ancient", arcane = "Arcane" },
 
     flaws = {
-        crack = { name = "Crack", summary = "Wear x1.6 · Neighbor wear x1.35 · Value -40%" },
-        forged = { name = "Forged", summary = "Firepower x0.35 · Value -60% · No absorb" },
-        curse = { name = "Curse", summary = "Own attack +50% · Adjacent attack -25% · Value -50%", label = "Curse: ATK -25%" },
+        crack = { name = "Crack", summary = "Wear x1.6\nNeighbor wear x1.35\nValue -40%" },
+        forged = { name = "Forged", summary = "Firepower x0.35\nValue -60%\nNo absorb" },
+        curse = { name = "Curse", summary = "Own attack +50%\nAdjacent attack -25%\nValue -50%", label = "Curse: ATK -25%" },
     },
 
     monsters = {
@@ -32,12 +32,12 @@ return {
         cursed_dagger = { name = "Cursed Dagger", description = "Powerful, but drains 1 wall HP every night. (Curse tolls total at most 3 a night.)" },
         mana_crystal = {
             name = "Mana Amp Crystal", description = "Adjacent weapons gain +50% attack and fire rate.",
-            label = "ATK +50% · Rate +50%",
+            label = "ATK +50%, Rate +50%",
         },
         tuning_fork = { name = "Resonant Tuning Fork", description = "Adjacent weapons gain +80% fire rate.", label = "Rate +80%" },
         rune_tablet = {
             name = "Ancient Rune Tablet", description = "Adjacent relics gain +25% attack and +50% daily income.",
-            label = "ATK +25% · Income +50%",
+            label = "ATK +25%, Income +50%",
         },
         golden_chalice = {
             name = "Ancient Golden Chalice", description = "+30% daily income for the whole showcase.",
@@ -48,7 +48,7 @@ return {
         inferno_musket = { name = "Inferno Musket", description = "Hits splash 40% fire damage nearby. Detonates enemies at 3 burn stacks for 45 area damage." },
         ember_brazier = {
             name = "Ember Brazier", description = "Adjacent weapons gain +20% attack and their hits apply burn.",
-            label = "ATK +20% · Burn on hit",
+            label = "ATK +20%, Burn on hit",
         },
         phoenix_feather = { name = "Phoenix Feather", description = "All burn damage +60%." },
         magma_core = { name = "Magma Core", description = "Burning enemies explode for 30 damage on death (can chain)." },
@@ -58,7 +58,7 @@ return {
         },
         overdrive_coil = {
             name = "Overdrive Coil", description = "Adjacent weapons gain +35% fire rate and +10% attack.",
-            label = "Rate +35% · ATK +10%",
+            label = "Rate +35%, ATK +10%",
         },
         cooling_fins = { name = "Cooling Fins", description = "Overclock extra wear -50%." },
         bloodstone_idol = {
@@ -81,7 +81,7 @@ return {
         },
         abyss_crown = {
             name = "Abyssal Crown", description = "Cursed, but adjacent weapons gain +120% attack and +15% fire rate.",
-            label = "ATK +120% · Rate +15%",
+            label = "ATK +120%, Rate +15%",
         },
         golem_heart = {
             name = "Warden's Heartstone", description = "The wall takes 35% less damage. +15% daily income for the whole showcase.",
@@ -93,7 +93,7 @@ return {
         },
         rift_prism = {
             name = "Rift Prism", description = "Adjacent weapons gain +35% attack and fire rate. Overclock extra wear -40%.",
-            label = "ATK +35% · Rate +35%",
+            label = "ATK +35%, Rate +35%",
         },
         tycoon_ledger = {
             name = "Tycoon's Ledger", description = "+40% daily income for the whole showcase. All sale prices +12%.",

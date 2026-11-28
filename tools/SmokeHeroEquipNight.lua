@@ -195,8 +195,30 @@ local function check_screens(check, ready, shots, missing_assets)
     check(ui.input:is_drop_candidate("hero", 2) and not ui.input:is_drop_candidate("hero", 1) and not ui.input:is_drop_candidate("grid", 13)
         and ui.input:is_drop_candidate("storage", 3), "drop candidates follow the 3-way rule")
     ui.input.drag = nil
-    ui.input:mousepressed(x1 + 20, y1 + 20, 2)                -- 우클릭: 거치대의 투구 장착
-    check(w:hero_gear().helmet == helm and w.inventory:get("storage", 1) == nil, "right-click on the rack equips the helmet")
+    ui.input:mousepressed(x1 + 20, y1 + 20, 2)                -- 우클릭: 임시 거치대 이동·판매 컨텍스트 메뉴
+    check(ui.input.context:is_open() and ui.input.context:action_rect("equip") ~= nil and ui.input.context:action_rect("grid") == nil
+        and ui.input.context:action_rect("sell") ~= nil, "right-click on racked armor opens context menu (equip/furnace/bench/sell)")
+    K.render("smoke_storage_menu.png", shots, day(function() ui.input:draw() end))
+    local eq = ui.input.context:action_rect("equip")
+    ui.input:mousepressed(eq.x + eq.w / 2, eq.y + eq.h / 2, 1)
+    check(w:hero_gear().helmet == helm and w.inventory:get("storage", 1) == nil and not ui.input.context:is_open(),
+        "clicking [Equip] in the rack context menu equips the helmet and closes the menu")
+    local rack_sword = ready("storm_rod", "rare", 0)
+    w.inventory:place(rack_sword, "storage", 3)
+    local x3, y3 = Slots.rect("storage", 3)
+    ui.input:mousepressed(x3 + 20, y3 + 20, 2)
+    check(ui.input.context:is_open() and ui.input.context:action_rect("grid") ~= nil, "racked weapon offers showcase move")
+    local fn = ui.input.context:action_rect("furnace")
+    ui.input:mousepressed(fn.x + fn.w / 2, fn.y + fn.h / 2, 1)
+    check(w.inventory:get("furnace", 1) == rack_sword, "clicking [To furnace] moves the racked weapon to the furnace")
+    check(w:move_item("furnace", 1, "storage", 3), "return to rack for sell test")
+    local gold_before = w.gold
+    local sale_expected = w:sale_price(rack_sword)
+    ui.input:mousepressed(x3 + 20, y3 + 20, 2)
+    local sl = ui.input.context:action_rect("sell")
+    ui.input:mousepressed(sl.x + sl.w / 2, sl.y + sl.h / 2, 1)
+    check(w.inventory:get("storage", 3) == nil and w.gold == gold_before + sale_expected and not ui.input.context:is_open(),
+        "clicking [Sell] in the rack context menu sells the item directly for its sale price")
     local hover, title = HoverTooltip(w), LAYOUT.day.hero_title
     local pointer = { x = title.x + 30, y = title.y + 10 }
     for _ = 1, 3 do

@@ -1,21 +1,27 @@
 -- ui/TunePanel.lua
 -- 개발용 --tune 패널 (tools/DevTune 이 StateManager 개발 도구 층으로 건다 — 배포 빌드에는 이 파일들이 없다).
 -- 사람이 손맛 · 효과음 · UI 스킨 값을 게임을 켠 채로 바꾸고 고른다 (AI 가 반복 조정하지 않는다 — CLAUDE.md 마감 원칙).
---   F9 또는 오른쪽 위 [TUNE] = 반투명 패널 켜기 · 끄기. 탭 [손맛] [효과음] [UI] (ui/TunePanelFeel · Sfx · Skin)
+--   F9 또는 오른쪽 위 [TUNE] = 반투명 패널 켜기 · 끄기. 탭 [손맛] [효과음] [UI] [후처리] (ui/TunePanelFeel · Sfx · Skin · PostFx)
+--   패널은 화면 후처리(ui/PostFx) 바깥에서 그린다 (core/StateManager 의 개발 도구 층)
 --   슬라이더를 끌면 그 값이 data 표에 바로 들어간다 (systems/TuneOverrides — 다음 재생 · 다음 타격부터 반영)
 --   [현재 값 저장] = 기본값과 다른 항목만 host.save(목록) → data/tune_overrides.lua · [초기화] = 전부 기본값
 -- 패널이 켜져 있으면 패널 위의 마우스 입력은 게임에 가지 않는다 (밖은 그대로 — 켠 채로 플레이하며 조절).
 --   TunePanel(host) — host = { save = function(list) → 성공 여부, 경로 }
 
 local Class = require("lib.classic")
+local Audio = require("systems.Audio")
+local AudioBank = require("systems.AudioBank")
 local I18n = require("systems.I18n")
 local TuneOverrides = require("systems.TuneOverrides")
 local Draw = require("ui.Draw")
+local UiSkin = require("ui.UiSkin")
+local VfxSprites = require("ui.VfxSprites")
 local W = require("ui.TunePanelWidgets")
 local Feel = require("ui.TunePanelFeel")
 local Sfx = require("ui.TunePanelSfx")
 local Skin = require("ui.TunePanelSkin")
 local Demos = require("ui.TunePanelDemos")
+local PostFxTab = require("ui.TunePanelPostFx")
 local UI = require("data.ui")
 local SKIN = require("data.ui_skin")
 
@@ -23,9 +29,9 @@ local TunePanel = Class:extend()
 
 local C = UI.color
 local PANEL = W.rect(846, 64, 426, 646)
-local TAG = W.rect(1222, 2, 54, 18)
-local TABS = { "feel", "sfx", "ui" }
-local BODY = { feel = Feel, sfx = Sfx, ui = Skin }
+local TAG = W.rect(1192, 2, 84, 20)
+local TABS = { "feel", "sfx", "ui", "postfx" }
+local BODY = { feel = Feel, sfx = Sfx, ui = Skin, postfx = PostFxTab }
 local TOGGLE_KEY = "f9"
 local TOAST_TIME = 2.2
 TunePanel.PANEL, TunePanel.TAG, TunePanel.TABS = PANEL, TAG, TABS
@@ -39,7 +45,7 @@ function TunePanel:new(host)
 end
 
 function TunePanel.tab_rect(i)
-    return W.rect(PANEL.x + 12 + (i - 1) * 104, PANEL.y + 34, 100, 24)
+    return W.rect(PANEL.x + 12 + (i - 1) * 100, PANEL.y + 34, 96, 24)
 end
 
 function TunePanel.body_rect()
@@ -75,9 +81,15 @@ function TunePanel:dragging(path)
     return self._drag ~= nil and self._drag.path == path
 end
 
-function TunePanel:start_drag(path, rect, spec, x)
-    self._drag = { path = path, rect = rect, spec = spec }
+function TunePanel:start_drag(path, rect, spec, x, on_release)
+    self._drag = { path = path, rect = rect, spec = spec, on_release = on_release }
     TuneOverrides.set(path, W.slider_value(rect, x, spec))
+end
+
+function TunePanel:open_folder(subpath)
+    local ok = self._host.open_folder ~= nil and self._host.open_folder(subpath)
+    self:toast(ok and I18n.t("tune.folder_opened", { path = subpath }) or subpath)
+    return ok
 end
 
 function TunePanel:toggle()
@@ -88,7 +100,11 @@ end
 function TunePanel:save()
     local list = TuneOverrides.changed()
     local ok = self._host.save ~= nil and self._host.save(list)
-    self:toast(ok and I18n.t("tune.saved", { count = #list }) or I18n.t("tune.save_failed"))
+    if ok then
+        self:toast(#list > 0 and I18n.t("tune.saved", { count = #list }) or I18n.t("tune.saved_none"))
+    else
+        self:toast(I18n.t("tune.save_failed"))
+    end
     return ok
 end
 
@@ -135,11 +151,25 @@ function TunePanel:update(dt)
     end
 end
 
+local function count_found(list)
+    local n = 0
+    for _, item in ipairs(list) do
+        n = n + (item.found and 1 or 0)
+    end
+    return n, #list
+end
+
 function TunePanel:draw()
     W.button(TAG, I18n.t("tune.button"), { active = self.visible, hot = W.inside(TAG, self.px, self.py) })
     if self.visible then
         W.frame(PANEL)
-        Draw.text(I18n.t("tune.title"), PANEL.x + 14, PANEL.y + 8, 200, "left", W.HEAD, C.gold)
+        Draw.text(I18n.t("tune.title"), PANEL.x + 14, PANEL.y + 8, 72, "left", W.HEAD, C.gold)
+        local sk_n, sk_t = count_found(UiSkin.status())
+        local vx_n, vx_t = count_found(VfxSprites.status())
+        local sfx_n = #(Audio.stats().custom or {})
+        local live = UiSkin.enabled() and VfxSprites.enabled() and AudioBank.custom_enabled()
+        Draw.text(I18n.t("tune.status_bar", { skin = sk_n, skin_total = sk_t, vfx = vx_n, vfx_total = vx_t, sfx = sfx_n }),
+            PANEL.x + 86, PANEL.y + 9, PANEL.w - 122, "right", W.SMALL, live and C.good or W.CHANGED)
         W.button(TunePanel.close_rect(), "X", { hot = W.inside(TunePanel.close_rect(), self.px, self.py) })
         for i, id in ipairs(TABS) do
             local rect = TunePanel.tab_rect(i)
@@ -147,15 +177,17 @@ function TunePanel:draw()
         end
         BODY[self.tab].draw(self, TunePanel.body_rect())
         local changed = #TuneOverrides.changed()
-        W.button(TunePanel.save_rect(), I18n.t("tune.save"), { hot = W.inside(TunePanel.save_rect(), self.px, self.py) })
-        W.button(TunePanel.reset_rect(), I18n.t("tune.reset"), { hot = W.inside(TunePanel.reset_rect(), self.px, self.py) })
-        Draw.text(I18n.t("tune.changed", { count = changed }), PANEL.x + 270, PANEL.y + PANEL.h - 32, PANEL.w - 284, "right",
-            W.LABEL, changed > 0 and W.CHANGED or C.text_dim)
+        W.button(TunePanel.save_rect(), I18n.t("tune.save"), { active = changed > 0, dim = changed == 0,
+            hot = W.inside(TunePanel.save_rect(), self.px, self.py) })
+        W.button(TunePanel.reset_rect(), I18n.t("tune.reset"), { dim = changed == 0,
+            hot = W.inside(TunePanel.reset_rect(), self.px, self.py) })
+        Draw.text(changed > 0 and I18n.t("tune.changed", { count = changed }) or I18n.t("tune.auto_live"),
+            PANEL.x + 270, PANEL.y + PANEL.h - 32, PANEL.w - 284, "right", W.SMALL, changed > 0 and W.CHANGED or C.good)
     end
     if self._toast ~= nil then
-        local rect = W.rect(PANEL.x - 300 + (self.visible and 0 or PANEL.w), PANEL.y + PANEL.h - 38, 290, 28)
-        W.frame(rect, 0.92 * math.min(1, self._toast.t / 0.3))
-        Draw.text_in_rect(self._toast.text, rect, W.LABEL, C.text, math.min(1, self._toast.t / 0.3))
+        local rect = W.rect(PANEL.x - 320 + (self.visible and 0 or PANEL.w), PANEL.y + PANEL.h - 38, 310, 28)
+        W.frame(rect, 0.94 * math.min(1, self._toast.t / 0.3))
+        Draw.text_in_rect(self._toast.text, rect, W.SMALL, C.text, math.min(1, self._toast.t / 0.3))
     end
 end
 
@@ -204,9 +236,13 @@ function TunePanel:input(callback, a, b, c)
         self._held = self:_press(a, b, c)          -- 패널이 먹은 누르기는 떼기도 먹는다
         return self._held
     elseif callback == "mousereleased" and (self._drag ~= nil or self._held) then
+        local done = self._drag and self._drag.on_release
         self._drag, self._held = nil, false
+        if done ~= nil then
+            done()
+        end
         return true
-    elseif callback == "wheelmoved" and self.visible and self.tab ~= "ui" and W.inside(PANEL, self.px, self.py) then
+    elseif callback == "wheelmoved" and self.visible and (self.tab == "feel" or self.tab == "sfx") and W.inside(PANEL, self.px, self.py) then
         local key = self.tab == "sfx" and "sfx_scroll" or "feel_scroll"
         local limit = (self.tab == "sfx" and Sfx or Feel).max_scroll(TunePanel.body_rect())
         self[key] = math.max(0, math.min(limit, self[key] - b * 38))

@@ -11,6 +11,7 @@ local Draw = require("ui.Draw")
 local Frame = require("ui.Frame")
 local Lettering = require("ui.Lettering")
 local CalendarText = require("ui.CalendarText")
+local ParticleBrushes = require("ui.ParticleBrushes")
 local UI = require("data.ui")
 
 local OverclockLever = {}
@@ -30,6 +31,7 @@ local ARC_OFF, ARC_ON = -1.0, 1.0   -- 해제(위) · 가동(아래) 각도 (라
 local KNOB_R = 12
 
 local _pos = 0          -- 손잡이 위치 0(해제) ~ 1(가동), 화면 연출 전용 상태
+local _vel = 0          -- 탄성 스냅 속도
 
 local function inked(mode, fn, width)
     Draw.set_color(INK)
@@ -41,14 +43,31 @@ local function inked(mode, fn, width)
 end
 
 local function steam(x, y, w, time)
+    local smoke = ParticleBrushes.get("smoke")
+    local spark = ParticleBrushes.get("spark")
+    local half = ParticleBrushes.size() / 2
     for i = 1, 6 do
         local phase = (time * 0.9 + i / 6) % 1
         local sx = x + w * (0.15 + 0.7 * ((i * 0.37) % 1)) + math.sin(time * 2 + i) * 5
-        Draw.set_color(STEAM, (1 - phase) * 0.24)
-        LG.circle("fill", sx, y - phase * 40, 4 + phase * 9, 14)
+        local sy = y - phase * 44
+        if smoke ~= nil then
+            Draw.set_color(STEAM, (1 - phase) * math.min(1, phase * 5) * 0.34)
+            local s = (6 + phase * 14) / half
+            LG.draw(smoke, sx, sy, time * 0.8 + i, s, s, half, half)
+        else
+            Draw.set_color(STEAM, (1 - phase) * 0.24)
+            LG.circle("fill", sx, sy, 4 + phase * 9, 14)
+        end
         if i % 2 == 0 then
-            Draw.set_color(HOT, (1 - phase) * 0.85)
-            LG.circle("fill", sx + 6, y + 6 - phase * 40, 1.7, 6)
+            LG.setBlendMode("add")
+            Draw.set_color(HOT, (1 - phase) * 0.92)
+            if spark ~= nil then
+                local ss = (4.5 * (1 - phase * 0.5)) / half
+                LG.draw(spark, sx + 6, sy + 6, -math.pi / 2 + math.sin(time * 4 + i) * 0.25, ss * 1.6, ss * 0.9, half, half)
+            else
+                LG.circle("fill", sx + 6, sy + 6, 1.7, 6)
+            end
+            LG.setBlendMode("alpha")
         end
     end
 end
@@ -167,7 +186,10 @@ end
 function OverclockLever.draw(workshop, input, time, panel)
     local button = input:button("overclock")
     local on = workshop.combat.overclock
-    _pos = _pos + ((on and 1 or 0) - _pos) * math.min(1, love.timer.getDelta() * UI.anim.lever_speed * 1.6)
+    local dt = math.min(0.05, love.timer.getDelta())
+    local target = on and 1 or 0
+    _vel = (_vel + (target - _pos) * 190 * dt) * math.max(0, 1 - 15 * dt)
+    _pos = math.max(-0.08, math.min(1.08, _pos + _vel * dt))
     Frame.panel(panel.x, panel.y, panel.w, panel.h, { style = "ember" })
     local rect = button.rect
     LG.push()

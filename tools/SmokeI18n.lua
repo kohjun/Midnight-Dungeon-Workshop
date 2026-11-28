@@ -91,7 +91,7 @@ function SmokeI18n.check_data_keys(I18n)
     end
     need("boss.immune_physical")
     need("boss.immune_elemental")
-    each(require("data.difficulties").modes, "difficulty.", { ".name", ".tier", ".playtime", ".briefing", ".summary.1" })
+    each(require("data.difficulties").modes, "difficulty.", { ".name", ".tier", ".playtime", ".briefing", ".rules.1" })
     each(require("data.shop").offers, "shop.", { ".name", ".text" })
     each(require("data.meta").stats, "meta.", { ".name", ".text" })
     for _, step in ipairs(require("data.tutorial").steps) do

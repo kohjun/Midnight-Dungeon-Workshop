@@ -1,16 +1,14 @@
 -- ui/ContractCards.lua
--- 난이도 계약서 카드 (states/DifficultyState): 좌표와 그리기. 위 줄 3장 · 아래 줄 2장 (data/difficulties.lua 의 rows,
--- 줄 높이·카드 크기는 data/layout.lua 의 difficulty.cards — 줄마다 가운데 정렬).
---   일반 카드 : 계약 증서(ui/ContractVellum) — 밝은 양피지 · 먹선 테두리 · 그을린 가장자리 · 이중 먹줄, 왼쪽 위 단계 색 밀랍 인장(숫자) ·
---              "N단계 · 난이도"(단계 색 먹) · 이름(먹 장식 글자) · 먹줄 · 조항 3줄(먹) · 먹줄 · [모래시계] 플레이타임 · 황동 [F키] 꼬리표 ·
---              오른쪽 위 붉은 "클리어" 도장 / 사계절 표식. 호버 = 들림 · 확대 · 금빛 번짐
---   잠긴 카드 : 잿빛 종이 + 가로지르는 쇠사슬 · 자물쇠 + 해금 조건 (악몽 — 1~3단계 중 하나를 클리어하기 전)
---   봉인 카드 : 5단계 스승의 흔적이 잠겨 있는 동안(악몽 클리어 전, Progress.is_veiled) — 그을린 증서 위 '???' 검은 잉크로 지워진 조항 +
---              붉은 밀랍 인장 (호버 = 핏빛 번짐)
---              + "봉인된 계약 · 악몽 완수 시 해금" (문구 difficulty.<id>.veiled.*, 누르면 해금 안내만)
---   캠페인 카드: 봉인이 풀린 진엔딩 캠페인(difficulty 의 campaign) — 룬이 새겨진 은빛 띠 · 보라 결계선 · 모서리 자수정 틀(ui/RuneArt),
---              "5단계 · 진엔딩" · 은빛 이름 · 조항 3줄. 그 캠페인의 훈장 엔딩(data/endings.lua 의 medal)을 봤으면 오른쪽 위에
---              진엔딩 훈장 + "진엔딩 훈장" (title.medal_badge)
+-- 난이도 계약서 카드 (states/DifficultyState): 좌표와 그리기. 한 줄에 세로 열 5장 (data/difficulties.lua 의 rows,
+-- 카드 크기 · 줄 높이는 data/layout.lua 의 difficulty.cards — 가운데 정렬). 다섯 장 모두 같은 칸 배치(ui/ContractColumn)라
+-- 계약 기간 · 초기 자금 · 결계 유지비 · 특수 규칙을 옆 카드와 한눈에 비교한다. 정보는 줄바꿈 · 구분선으로 나누고(가운뎃점 없음),
+-- 글자 그림자는 쓰지 않는다 (밝은 벨럼 위 짙은 먹 · 어두운 카드 위 밝은 글자).
+--   일반 카드 : 계약 증서(ui/ContractVellum) — 위 가운데 단계 색 밀랍 인장(숫자) · 등급 · 이름(먹 장식 글자, 그림자 없음) ·
+--              태그 줄(사계절) · 핵심 조건 3줄 · 특수 규칙 · 플레이타임 · 황동 [F키] 꼬리표 · 클리어하면 오른쪽 위 붉은 도장. 호버 = 들림 · 확대
+--   잠긴 카드 : 잿빛 종이 — 핵심 조건은 그대로 보이고 특수 규칙 칸에 쇠사슬 · 자물쇠 + 해금 조건 꼬리표
+--   봉인 카드 : 5단계 스승의 흔적이 잠겨 있는 동안(악몽 클리어 전, Progress.is_veiled) — 그을린 증서 · 붉은 밀랍 인장 · '???' ·
+--              먹으로 지운 조항 (문구 difficulty.<id>.veiled.*, 누르면 해금 안내만)
+--   캠페인 카드: 봉인이 풀린 진엔딩 캠페인 — 룬 은빛 틀(ui/RuneArt) · 은빛 이름 · 진엔딩 훈장을 봤으면 오른쪽 위 훈장 + 태그 줄
 -- 규칙(해금 판정 · 훈장 기록)은 systems/Progress. face(id) / medal_center(rect) 는 스모크 테스트용.
 
 local I18n = require("systems.I18n")
@@ -22,7 +20,9 @@ local Icons = require("ui.Icons")
 local Lettering = require("ui.Lettering")
 local RuneArt = require("ui.RuneArt")
 local Vellum = require("ui.ContractVellum")
+local Column = require("ui.ContractColumn")
 local TransitionSeal = require("ui.TransitionSeal")
+local UiSheen = require("ui.UiSheen")
 local CALENDAR = require("data.calendar")
 local DIFFICULTIES = require("data.difficulties")
 local ENDINGS = require("data.endings")
@@ -35,17 +35,25 @@ local C = UI.color
 local SIZE = UI.font_size
 local CARDS = LAYOUT.difficulty.cards
 local LG = love.graphics
-local PAD = 22
+local PAD, TOP = Column.PAD, Column.TOP
+local CLEAN = { shadow = false }
 local INK_BLACK = { 0.02, 0.015, 0.02 }
-local BLOTS = { { 0.12, 0.30, 16 }, { 0.30, 0.82, 22 }, { 0.62, 0.20, 12 }, { 0.86, 0.88, 18 }, { 0.48, 0.58, 9 } }
+local BLOTS = { { 0.18, 0.22, 14 }, { 0.30, 0.78, 18 }, { 0.80, 0.30, 11 }, { 0.78, 0.86, 15 } }
 local REDACTED_LINE = 2         -- 봉인 카드에서 먹으로 지운 조항 줄
-local VIOLET_LIGHT = { 0.82, 0.70, 1.00 }       -- 캠페인 카드 단계 글자 · 단축키
+local VIOLET_LIGHT = { 0.82, 0.70, 1.00 }       -- 캠페인 카드 등급 글자
 local CAMPAIGN_TEXT = { 0.94, 0.92, 1.00 }      -- 캠페인 카드 조항 (보랏빛 도는 흰색)
-local MEDAL_INSET, MEDAL_Y, MEDAL_R = 44, 35, 14    -- 훈장 원판: 카드 오른쪽 끝에서 안쪽 · 카드 위에서 아래 · 반지름 (리본은 위 띠까지)
+local SEALED_TEXT = { 0.86, 0.80, 0.72 }        -- 그을린 증서 위 글자
+local MEDAL_INSET, MEDAL_Y, MEDAL_R = 28, 28, 13    -- 훈장 원판: 카드 오른쪽 끝에서 안쪽 · 카드 위에서 아래 · 반지름
+ContractCards.RULE_SIZE = Column.RULE_SIZE
 
--- 카드 안쪽 글자 폭 (요약 줄 한 줄이 들어가야 하는 폭 — 스모크 테스트가 ko · en 문구를 잰다)
+-- 카드 안쪽 글자 폭
 function ContractCards.inner_width()
     return CARDS.w - PAD * 2
+end
+
+-- 특수 규칙 항목 글자 폭 (앞의 마름모 표식 몫을 뺀다 — 스모크 테스트가 ko · en 문구를 잰다)
+function ContractCards.rule_width()
+    return ContractCards.inner_width() - 12
 end
 
 -- 그 계약 카드의 얼굴: "veiled"(봉인 '???') | "campaign"(봉인이 풀린 진엔딩 캠페인) | "contract"(일반 · 잠김)
@@ -100,127 +108,142 @@ function ContractCards.requirement_text(id)
     return table.concat(names, I18n.t("title.requirement_join"))
 end
 
--- 사계절 표식: 네 계절 색 점 + "사계절" (양피지 위라 짙은 청록 먹)
+-- 태그 줄: 사계절 표식 (네 계절 색 점 + "사계절", 짙은 청록 먹) — 가운데 정렬
 local SEASON_INK = { 0.08, 0.34, 0.40 }
-local function seasons_mark(x, y, w, alpha)
+local function seasons_mark(cx, y, alpha)
     local text = I18n.t("title.seasons_badge")
     local font = Draw.font("label")
-    local tw = font:getWidth(text)
-    local left = x + w - tw
-    Draw.text(text, left, y, tw, "left", "label", SEASON_INK, alpha)
+    local tw, dots = font:getWidth(text), #CALENDAR.season_order * 9
+    local left = cx - (tw + dots + 4) / 2
     for i, season in ipairs(CALENDAR.season_order) do
         Draw.set_color(Calendar.season_color(season), alpha)
-        LG.circle("fill", left - 8 - (#CALENDAR.season_order - i) * 9, y + font:getHeight() / 2, 3.5, 12)
+        LG.circle("fill", left + 4 + (i - 1) * 9, y + font:getHeight() / 2, 3.5, 12)
     end
+    Draw.text(text, left + dots + 4, y, tw, "left", "label", SEASON_INK, alpha)
 end
 
-local SEAL_X, SEAL_Y, SEAL_R = 34, 36, 17         -- 단계 밀랍 인장 (카드 왼쪽 위에서)
-local HEAD_X = 60                                 -- 단계 글자 · 이름 시작 (인장 오른쪽)
+-- 이름 한 줄 (칸에 맞게 글자를 줄인다 — 그림자 없는 장식 글자)
+local function draw_name(name, x, y, w, style, alpha)
+    local spec = Draw.fit_size(name, w, { "card_title", "item_name", SIZE.small })
+    Lettering.draw(name, x, y + (24 - Draw.font(spec):getHeight()) / 2 + 4, w, "center", spec, style, alpha, CLEAN)
+end
 
-local function draw_contract(index, card, x, y, w, h, unlocked, hover)
+-- 아래: 구분선 · [모래시계] 플레이타임 · [F키]
+local function draw_footer(index, text, x, y, w, h, ink, alpha, tag_alpha, hourglass)
+    Column.divider(x + PAD, y + h - Column.FOOTER, w - PAD * 2, ink, alpha)
+    local left = x + PAD
+    if hourglass ~= false then
+        Icons.draw("hourglass", left + 6, y + h - 21, 13, ink, alpha)
+        left = left + 16
+    end
+    local room = x + w - PAD - 46 - left
+    Draw.text(text, left, y + h - 29, room, "left", Draw.fit_size(text, room, { "label", 12, 11 }), ink, alpha)
+    Vellum.key_tag(string.format("F%d", index), x + w - PAD, y + h - 21, tag_alpha or alpha)
+end
+
+-- 잠긴 계약의 특수 규칙 칸: 쇠사슬 · 자물쇠 · 해금 조건 꼬리표 (여러 줄)
+local function draw_locked_rules(card, x, y, w, h)
+    local top = y + TOP.rules
+    local room = Column.rules_room(h)
+    Vellum.chains(x, top - 8, w, room + 8, 0.9)
+    Icons.draw("lock", x + w / 2, top + 22, 28, { 0.20, 0.18, 0.18 }, 1)
+    local text = Edition.full_only(card.id) and I18n.t("edition.full_only")           -- 체험판: 본편 전용 계약
+        or I18n.t("title.unlock_requirement", { names = ContractCards.requirement_text(card.id) })
+    local font, tw = Draw.font(SIZE.small), w - PAD * 2
+    local _, rows = font:getWrap(text, tw - 12)
+    local th = #rows * font:getHeight() + 8
+    local ty = top + 44
+    Draw.set_color({ 0.93, 0.88, 0.76 }, 0.95)                    -- 사슬 위 조건 꼬리표
+    LG.rectangle("fill", x + PAD, ty, tw, th, 4, 4)
+    Draw.set_color(Vellum.INK, 0.8)
+    LG.setLineWidth(1)
+    LG.rectangle("line", x + PAD + 0.5, ty + 0.5, tw - 1, th - 1, 4, 4)
+    Draw.text(text, x + PAD + 6, ty + 4, tw - 12, "center", SIZE.small, Vellum.INK)
+end
+
+local function draw_contract(index, card, x, y, w, h, unlocked, hover, time)
     local prefix = "difficulty." .. card.id
     local tier_color = C[card.mode.tier_color] or C.text
-    local alpha = unlocked and 1 or 0.7
+    local ink, soft = Vellum.INK, Vellum.INK_SOFT
+    local iw = w - PAD * 2
     Vellum.paper(x, y, w, h, not unlocked and "locked" or nil, hover)
-    Vellum.tier_seal(x + SEAL_X, y + SEAL_Y, SEAL_R, unlocked and tier_color or { 0.45, 0.43, 0.42 }, index, alpha)
-    local iw, hw = w - PAD * 2, w - HEAD_X - PAD
-    Draw.text(I18n.t("title.card_tier", { index = index, tier = I18n.t(prefix .. ".tier") }), x + HEAD_X, y + 18, hw, "left", "label",
-        Vellum.ink_tone(tier_color), alpha)
+    if unlocked and hover > 0.02 then
+        UiSheen.draw(x, y, w, h, { corner = 8, band = 0.22 * hover, rim = 0.24 * hover, tint = C.gold, time = time })
+    end
+    Vellum.tier_seal(x + w / 2, y + TOP.seal, 18, unlocked and tier_color or { 0.45, 0.43, 0.42 }, index, 1)
+    Draw.text(I18n.t(prefix .. ".tier"), x + PAD, y + TOP.tier, iw, "center", "label", Vellum.ink_tone(tier_color))
     if Progress.is_cleared(card.id) then
-        Vellum.stamp(I18n.t("title.cleared"), x + w - 52, y + 30)
-    elseif card.mode.seasons then
-        seasons_mark(x + HEAD_X, y + 18, hw, alpha)
+        Vellum.stamp(I18n.t("title.cleared"), x + w - 38, y + 26)
     end
-    local name = I18n.t(prefix .. ".name")
-    Lettering.draw(name, x + HEAD_X, y + 36, hw, "left", Draw.fit_size(name, hw, { "card_title", SIZE.small }), "ink", alpha)
-    Vellum.rule(x + PAD, y + 72, iw, alpha)
+    draw_name(I18n.t(prefix .. ".name"), x + PAD, y + TOP.name, iw, "ink", 1)
+    if card.mode.seasons then
+        seasons_mark(x + w / 2, y + TOP.tag, 1)
+    end
+    Column.divider(x + PAD, y + TOP.divider1, iw, soft)
+    Column.draw_terms(Column.terms(card.id), x + PAD, y + TOP.terms, iw, soft, ink, 1)
+    Column.divider(x + PAD, y + TOP.divider2, iw, soft)
     if unlocked then
-        for i, line in ipairs(I18n.list(prefix .. ".summary")) do
-            local text = "· " .. line
-            Draw.text(text, x + PAD, y + 80 + (i - 1) * 23, iw, "left", Draw.fit_size(text, iw, { SIZE.small, SIZE.tiny }), Vellum.INK)
-        end
+        Column.section_title(I18n.t("difficulty_select.rules_title"), x + PAD, y + TOP.title, iw, soft, 1)
+        Column.draw_rules(I18n.list(prefix .. ".rules"), x + PAD, y + TOP.rules, iw, ink, Vellum.ink_tone(tier_color), 1)
     else
-        Vellum.chains(x, y + 70, w, h - 112, 0.9)
-        Icons.draw("lock", 0, y + 100, 30, { 0.20, 0.18, 0.18 }, 1)
-        local text = Edition.full_only(card.id) and I18n.t("edition.full_only")         -- 체험판: 본편 전용 계약
-            or I18n.t("title.unlock_requirement", { names = ContractCards.requirement_text(card.id) })
-        local tw = Draw.font(SIZE.small):getWidth(text) + 16
-        Draw.set_color({ 0.93, 0.88, 0.76 }, 0.92)               -- 사슬 위 조건 꼬리표
-        LG.rectangle("fill", -tw / 2, y + 116, tw, 22, 4, 4)
-        Draw.set_color(Vellum.INK, 0.8)
-        LG.setLineWidth(1)
-        LG.rectangle("line", -tw / 2 + 0.5, y + 116.5, tw - 1, 21, 4, 4)
-        Draw.text(text, x + 16, y + 118, w - 32, "center", SIZE.small, Vellum.INK)
+        Column.section_title(I18n.t("difficulty_select.unlock_title"), x + PAD, y + TOP.title, iw, soft, 1)
+        draw_locked_rules(card, x, y, w, h)
     end
-    Vellum.rule(x + PAD, y + h - 38, iw, alpha)
-    Icons.draw("hourglass", x + PAD + 7, y + h - 21, 14, Vellum.INK_SOFT, alpha)
-    Draw.text(I18n.t("title.playtime", { time = I18n.t(prefix .. ".playtime") }), x + PAD + 18, y + h - 30, iw - 18, "left", "label",
-        Vellum.INK_SOFT, alpha)
-    Vellum.key_tag(string.format("F%d", index), x + w - PAD, y + h - 21, alpha)
+    draw_footer(index, I18n.t(prefix .. ".playtime"), x, y, w, h, soft, 1)      -- [모래시계] 약 1시간
 end
 
--- 봉인된 계약: 그을린 양피지 위 검은 잉크 얼룩 + 먹으로 지운 조항 + 붉은 밀랍 인장
+-- 봉인된 계약: 그을린 양피지 위 검은 잉크 얼룩 + 붉은 밀랍 인장 + 먹으로 지운 조항
 local function draw_sealed(index, card, x, y, w, h, hover, time)
     local prefix = "difficulty." .. card.id .. ".veiled"
+    local iw = w - PAD * 2
     Vellum.paper(x, y, w, h, "burnt", hover)
-    for i, blot in ipairs(BLOTS) do     -- 번진 잉크 얼룩: 반투명 번짐 + 튄 방울 두 개
+    for i, blot in ipairs(BLOTS) do     -- 번진 잉크 얼룩: 반투명 번짐 + 튄 방울
         local bx, by, r = x + blot[1] * w, y + blot[2] * h, blot[3]
         Draw.set_color(INK_BLACK, 0.42)
         LG.circle("fill", bx, by, r, 20)
         LG.circle("fill", bx + r * 0.7, by - r * 0.45, r * 0.55, 16)
         Draw.set_color(INK_BLACK, 0.7)
         LG.circle("fill", bx - r * 1.3, by + r * (i % 2 == 0 and 0.6 or -0.5), 2.5, 8)
-        LG.circle("fill", bx + r * 1.4, by + r * 0.9, 1.8, 8)
     end
-    local iw = w - PAD * 2
-    Draw.text(I18n.t("title.card_tier", { index = index, tier = I18n.t(prefix .. ".tier") }), x + PAD, y + 22, iw, "left", "label",
-        C.text_disabled)
-    Lettering.draw(I18n.t(prefix .. ".name"), x + PAD, y + 40, iw, "left", "card_title", "blood", 0.85)
-    local font = Draw.font(SIZE.small)
-    for i, line in ipairs(I18n.list(prefix .. ".summary")) do
-        local ly = y + 78 + (i - 1) * 23
-        local text = "· " .. line
-        Draw.text(text, x + PAD, ly, iw - 86, "left", Draw.fit_size(text, iw - 86, { SIZE.small, SIZE.tiny }), C.text_dim, 0.8)
-        if i == REDACTED_LINE then      -- 가운데 조항은 검은 잉크로 완전히 지워져 있다 (번진 가장자리 + 흘러내린 방울)
-            local bx, bw, bh = x + PAD + 9, math.min(iw - 96, font:getWidth(text)) - 4, font:getHeight()
-            Draw.set_color(INK_BLACK, 0.97)
-            LG.rectangle("fill", bx, ly, bw, bh, 5, 5)
-            for k = 0, 4 do
-                LG.circle("fill", bx + (k + 0.5) * bw / 5, ly + (k % 2 == 0 and 1 or bh - 1), 3 + k % 2, 10)
-            end
-            LG.circle("fill", bx + bw * 0.3, ly + bh + 4, 2.5, 8)
-            LG.rectangle("fill", bx + bw * 0.3 - 1, ly + bh - 2, 2, 5)
-            LG.circle("fill", bx + bw * 0.72, ly + bh + 2, 2, 8)
-        end
+    Draw.glow(x + w / 2, y + TOP.seal, 34 + 8 * hover, C.danger, 0.22 + 0.2 * hover + 0.08 * math.sin(time * 3))
+    TransitionSeal.draw_wax_seal(x + w / 2, y + TOP.seal, 21 + 1.5 * hover + math.sin(time * 2) * 0.5, 1)
+    Draw.text(I18n.t(prefix .. ".tier"), x + PAD, y + TOP.tier, iw, "center", "label", C.text_disabled)
+    draw_name(I18n.t(prefix .. ".name"), x + PAD, y + TOP.name, iw, "blood", 0.9)
+    local rule = { 0.55, 0.36, 0.22 }
+    Column.divider(x + PAD, y + TOP.divider1, iw, rule)
+    local hidden = {}
+    for i, row in ipairs(Column.terms(card.id)) do
+        hidden[i] = { row[1], "???" }
     end
-    TransitionSeal.draw_wax_seal(x + w - 62, y + 104, 30 + 2 * hover + math.sin(time * 2) * 0.6, 1)
-    local footer = I18n.t("title.sealed_label") .. " · " .. I18n.t("title.sealed_hint")
-    Draw.text(footer, x + PAD, y + h - 30, iw - 46, "left", Draw.fit_size(footer, iw - 46, { "label", SIZE.tiny, 12, 11 }), C.text_dim)
-    Vellum.key_tag(string.format("F%d", index), x + w - PAD, y + h - 21, 0.55)
+    Column.draw_terms(hidden, x + PAD, y + TOP.terms, iw, C.text_disabled, SEALED_TEXT, 0.9)
+    Column.divider(x + PAD, y + TOP.divider2, iw, rule)
+    Column.section_title(I18n.t("difficulty_select.rules_title"), x + PAD, y + TOP.title, iw, C.text_disabled, 1)
+    Column.draw_rules(I18n.list(prefix .. ".rules"), x + PAD, y + TOP.rules, iw, SEALED_TEXT, C.danger, 0.9,
+        function(i) return i == REDACTED_LINE end)
+    draw_footer(index, I18n.t("title.sealed_label"), x, y, w, h, rule, 0.9, 0.55, false)
 end
 
--- 진엔딩 캠페인: 룬 은빛 띠 틀 + "N단계 · 진엔딩" · 은빛 이름 · 조항 3줄 (+ 훈장을 받았으면 오른쪽 위에 훈장과 "진엔딩 훈장")
+-- 진엔딩 캠페인: 룬 은빛 띠 틀 + 은빛 이름 (+ 훈장을 받았으면 오른쪽 위 훈장과 태그 줄 "진엔딩 훈장")
 local function draw_campaign(index, card, x, y, w, h, hover, time)
     local prefix = "difficulty." .. card.id
     local iw = w - PAD * 2
     RuneArt.frame(x, y, w, h, time, hover)
-    Draw.text(I18n.t("title.card_tier", { index = index, tier = I18n.t(prefix .. ".tier") }), x + PAD, y + 22, iw, "left", "label",
-        VIOLET_LIGHT)
+    UiSheen.draw(x, y, w, h, { corner = 10, band = 0.14 + 0.24 * hover, rim = 0.22 + 0.22 * hover, tint = VIOLET_LIGHT, time = time })
+    Vellum.tier_seal(x + w / 2, y + TOP.seal, 18, C[card.mode.tier_color] or VIOLET_LIGHT, index, 1)
+    Draw.text(I18n.t(prefix .. ".tier"), x + PAD, y + TOP.tier, iw, "center", "label", VIOLET_LIGHT)
+    draw_name(I18n.t(prefix .. ".name"), x + PAD, y + TOP.name, iw, "silver", 1)
     if ContractCards.has_medal(card.id) then
-        Draw.label_text(I18n.t("title.medal_badge"), x + PAD, y + 22, iw - (MEDAL_INSET + MEDAL_R + 8 - PAD), "right", "label", C.gold)
         RuneArt.medal(x + w - MEDAL_INSET, y + MEDAL_Y, MEDAL_R, { time = time })
+        Draw.text(I18n.t("title.medal_badge"), x + PAD, y + TOP.tag, iw, "center", "label", C.gold)
     elseif Progress.is_cleared(card.id) then
-        Draw.text(I18n.t("title.cleared"), x + PAD, y + 22, iw, "right", "label", C.gold)
+        Draw.text(I18n.t("title.cleared"), x + PAD, y + TOP.tag, iw, "center", "label", C.gold)
     end
-    Lettering.draw(I18n.t(prefix .. ".name"), x + PAD, y + 40, iw, "left", "card_title", "silver")
-    for i, line in ipairs(I18n.list(prefix .. ".summary")) do
-        local text = "· " .. line
-        Draw.text(text, x + PAD, y + 78 + (i - 1) * 23, iw, "left", Draw.fit_size(text, iw, { SIZE.small, SIZE.tiny }), CAMPAIGN_TEXT,
-            0.92)
-    end
-    Draw.text(I18n.t("title.playtime", { time = I18n.t(prefix .. ".playtime") }), x + PAD, y + h - 30, iw, "left", "label",
-        C.text_dim)
-    Vellum.key_tag(string.format("F%d", index), x + w - PAD, y + h - 21)
+    Column.divider(x + PAD, y + TOP.divider1, iw, VIOLET_LIGHT)
+    Column.draw_terms(Column.terms(card.id), x + PAD, y + TOP.terms, iw, C.text_dim, CAMPAIGN_TEXT, 1)
+    Column.divider(x + PAD, y + TOP.divider2, iw, VIOLET_LIGHT)
+    Column.section_title(I18n.t("difficulty_select.rules_title"), x + PAD, y + TOP.title, iw, VIOLET_LIGHT, 1)
+    Column.draw_rules(I18n.list(prefix .. ".rules"), x + PAD, y + TOP.rules, iw, CAMPAIGN_TEXT, VIOLET_LIGHT, 0.95)
+    draw_footer(index, I18n.t(prefix .. ".playtime"), x, y, w, h, C.text_dim, 1)
 end
 
 -- card = { id, mode, button } (button: ui/Button — 호버 애니메이션·확대)
@@ -237,7 +260,7 @@ function ContractCards.draw(index, card, time)
     elseif face == "campaign" then
         draw_campaign(index, card, x, y, w, h, hover, time)
     else
-        draw_contract(index, card, x, y, w, h, card.button:is_enabled(), hover)
+        draw_contract(index, card, x, y, w, h, card.button:is_enabled(), hover, time)
     end
     LG.pop()
 end

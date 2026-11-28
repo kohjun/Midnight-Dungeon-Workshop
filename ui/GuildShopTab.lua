@@ -2,7 +2,8 @@
 -- 길드 창 [길드 상점] 탭 (ui/GuildModalView 가 소유 — 구매 규칙은 systems/GuildShop, 품목 data/shop.lua 의 day_offers,
 -- 좌표 LAYOUT.guild.shelf · shop_counter).
 --   위: 어두운 황동 · 목재 진열 선반 한 줄 — 칸마다 움푹한 진열 칸 · 전용 벡터 아이콘(ui/ShopIcons: 배터리 코일 · 성수병 ·
---       방벽 보강재 · 연마 숫돌) · 황동 이름판 · 실에 매단 양피지 가격 태그 · 보유량 배지. 고른 칸은 황금 테두리 + 살짝 들림.
+--       방벽 보강재 · 연마 숫돌 — 그려 넣은 PNG assets/ui/shop/<id>.png 가 있으면 그 그림) · 황동 이름판 · 실에 매단 양피지
+--       가격 태그 · 보유량 배지. 고른 칸은 황금 테두리 + 살짝 들림.
 --   아래: 고른 품목 안내판 — 큰 아이콘 · 이름 · 효과 · 지금 보유량 · [구매 N G] (고르기 전에는 안내 문구, 버튼은 어둡게).
 --   엘리나는 클릭에만 반응한다: 칸을 누르면 그 품목 소개(pick_<id>), 사면 감사, 막히면(골드 부족 · 가득 · 하루 한도) 사유 + 달래는 대사.
 --   좌표(스모크 테스트): GuildShopTab.slot_rect(i) (i = day_offers 순서) · buy_rect() · view.selected
@@ -14,6 +15,8 @@ local Draw = require("ui.Draw")
 local Frame = require("ui.Frame")
 local ShopIcons = require("ui.ShopIcons")
 local TooltipBox = require("ui.TooltipBox")
+local UiSheen = require("ui.UiSheen")
+local ShockwaveShader = require("ui.ShockwaveShader")
 local SHOP = require("data.shop")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
@@ -25,7 +28,8 @@ local L = LAYOUT.guild
 local SH, CT, BODY = L.shelf, L.shop_counter, L.body
 local C = UI.color
 local SIZE = UI.font_size
-local COLORS = { water_barrel = C.link_boost, uv_pack = C.uv, repair_kit = C.good, tempering_stone = C.stone }
+-- 품목 강조 색 (선반 빛번짐 · 배지 · 안내판 이름) — 연마석은 주황 · 호박빛 보석 원화(assets/ui/shop/tempering_stone.png)에 맞춘 따뜻한 호박색
+local COLORS = { water_barrel = C.link_boost, uv_pack = C.uv, repair_kit = C.good, tempering_stone = { 0.96, 0.56, 0.20 } }
 local INK, GOLD = { 0.04, 0.03, 0.03 }, { 1.0, 0.82, 0.38 }
 local WOOD, WOOD_DARK, BRASS = { 0.30, 0.19, 0.10 }, { 0.14, 0.08, 0.05 }, { 0.80, 0.62, 0.30 }
 local PAPER, PAPER_INK = { 0.90, 0.82, 0.62 }, { 0.22, 0.14, 0.08 }
@@ -44,6 +48,7 @@ end
 function GuildShopTab:new(workshop, clerk)
     self._workshop, self._clerk = workshop, clerk
     self.selected, self._time, self._picked_at = nil, 0, 0
+    self._hover, self._buy_id, self._buy_at = {}, nil, -10
     local shop = workshop.shop
     self._buy = Button(GuildShopTab.buy_rect(), function()
         local id = self.selected
@@ -63,6 +68,7 @@ function GuildShopTab:new(workshop, clerk)
         end,
         on_click = function()
             if shop:buy(self.selected) then
+                self._buy_id, self._buy_at = self.selected, self._time
                 clerk:say("thanks_buy")
             end
         end,
@@ -79,14 +85,19 @@ function GuildShopTab:select(i)
     self._clerk:say("pick_" .. id)
 end
 
+local function inside(r, x, y)
+    return x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h
+end
+
 function GuildShopTab:update(dt, px, py)
     self._time = self._time + dt
     self._pointer = { x = px, y = py }
+    local speed = math.min(1, dt * 13)
+    for i = 1, #SHOP.day_offers do
+        local hot = inside(GuildShopTab.slot_rect(i), px, py)
+        self._hover[i] = (self._hover[i] or 0) + ((hot and 1 or 0) - (self._hover[i] or 0)) * speed
+    end
     self._buy:update(dt, px, py)
-end
-
-local function inside(r, x, y)
-    return x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h
 end
 
 function GuildShopTab:mousepressed(x, y)
@@ -182,15 +193,28 @@ function GuildShopTab:_slot(i, id)
     local r, w = GuildShopTab.slot_rect(i), self._workshop
     local color = COLORS[id] or C.accent
     local chosen = self.selected == id
-    local lift = chosen and -4 - 2 * math.max(0, 1 - (self._time - self._picked_at) * 4) or 0
+    local hover = self._hover[i] or 0
+    local buy_age = (self._buy_id == id) and (self._time - self._buy_at) or nil
+    local buy_pop = (buy_age ~= nil and buy_age < 0.35) and (1 + 0.16 * math.exp(-buy_age * 10) * math.cos(buy_age * 22)) or 1
+    local lift = (chosen and (-4 - 2 * math.max(0, 1 - (self._time - self._picked_at) * 4)) or (-3 * hover))
     Frame.inset(r.x, r.y, r.w, r.h, 10, { 0.07, 0.05, 0.05, 0.96 })
+    if chosen or hover > 0.02 then
+        UiSheen.draw(r.x, r.y, r.w, r.h, {
+            corner = 10, band = chosen and 0.24 or 0.14 * hover, rim = chosen and 0.34 or 0.22 * hover,
+            tint = chosen and GOLD or color, time = self._time + i * 0.6,
+        })
+    end
     Draw.set_color(BRASS, 0.35)
     LG.setLineWidth(1)
     LG.rectangle("line", r.x + 4, r.y + 4, r.w - 8, r.h - 8, 8, 8)
-    Draw.glow(r.x + r.w / 2, r.y + 74 + lift, 54, color, chosen and 0.32 or 0.16)
+    Draw.glow(r.x + r.w / 2, r.y + 74 + lift, 54, color, chosen and 0.36 or (0.16 + 0.12 * hover))
     LG.setColor(0, 0, 0, 0.45)                                  -- 물건 아래 그림자
     LG.ellipse("fill", r.x + r.w / 2, r.y + 118, 38, 6, 24)
-    ShopIcons.draw(id, r.x + r.w / 2, r.y + 76 + lift, 78, self._time)
+    ShopIcons.draw(id, r.x + r.w / 2, r.y + 76 + lift, 78 * buy_pop, self._time)
+    if buy_age ~= nil and buy_age < 0.55 then
+        local p = buy_age / 0.55
+        ShockwaveShader.draw(r.x + r.w / 2, r.y + 76, 18 + 68 * (1 - (1 - p) ^ 2), GOLD, 1 - p, p, 4.5, { seed = i * 2.1 })
+    end
     name_plate(I18n.t("shop." .. id .. ".name"), r)
     price_tag(r.x + 10, r.y + 14, w.shop:price(id))
     local badge = owned(w, id)                                  -- 보유량 배지
@@ -204,8 +228,8 @@ function GuildShopTab:_slot(i, id)
         Draw.set_color(GOLD, 0.75 + 0.25 * math.sin(self._time * 5))
         LG.setLineWidth(3)
         LG.rectangle("line", r.x - 2, r.y - 2, r.w + 4, r.h + 4, 11, 11)
-    elseif self._pointer and inside(r, self._pointer.x, self._pointer.y) then
-        Draw.set_color(BRASS, 0.8)
+    elseif hover > 0.1 then
+        Draw.set_color(BRASS, 0.8 * hover)
         LG.setLineWidth(2)
         LG.rectangle("line", r.x - 1, r.y - 1, r.w + 2, r.h + 2, 11, 11)
     end

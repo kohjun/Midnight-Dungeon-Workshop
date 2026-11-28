@@ -146,12 +146,12 @@ local function check_speed_and_dawn(w, ui, shots)
     local Settings, LAYOUT, DawnBar = require("systems.Settings"), require("data.layout"), require("ui.DawnBar")
     local SpeedToggle = require("ui.SpeedToggle")
     local group = LAYOUT.buttons.speed
-    for i = 1, 3 do
+    for i = 1, 2 do
         local r = SpeedToggle.segment_rect(i)
         check(r.y == group.y and r.x == group.x + (i - 1) * r.w and r.x + r.w <= LAYOUT.night.lane.x + LAYOUT.night.lane.w,
             "speed segment " .. i .. " sits in the lane's top-right group")
     end
-    for _, i in ipairs({ 3, 1, 2 }) do
+    for _, i in ipairs({ 2, 1, 2 }) do
         local r = SpeedToggle.segment_rect(i)
         ui.input:mousemoved(r.x + r.w / 2, r.y + r.h / 2)
         ui.input:update(1 / 60)
@@ -160,9 +160,9 @@ local function check_speed_and_dawn(w, ui, shots)
         check(Settings.get("night_speed") == i, "clicking x" .. i .. " sets the night speed")
     end
     ui.input:keypressed("tab")
-    check(Settings.get("night_speed") == 3, "Tab cycles x2 -> x3")
+    check(Settings.get("night_speed") == 1, "Tab cycles x2 -> x1")
     ui.input:keypressed("tab")
-    check(Settings.get("night_speed") == 1, "Tab cycles x3 -> x1")
+    check(Settings.get("night_speed") == 2, "Tab cycles x1 -> x2")
     Settings.set("night_speed", 2)
     local combat = w.combat
     combat.elapsed = combat.duration * 0.6

@@ -31,3 +31,6 @@ progress.txt
 
 # ── 더빙 음성(assets/voices, edge-tts 로 생성)의 재배포 약관을 확인하기 전까지 빼려면 아래 줄의 # 를 지우세요 ──
 # /assets/voices/
+
+# 내려받은 원본 에셋 팩(약 400 MB) — 고른 파일만 assets/ 로 옮겨 쓴다 (배포 빌드도 제외, 출처는 CREDITS_ASSETS.md)
+/_raw_packs/

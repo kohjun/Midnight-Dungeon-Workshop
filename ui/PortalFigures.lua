@@ -14,6 +14,7 @@ local LaneHeroArt = require("ui.LaneHeroArt")
 local MonsterShapes = require("ui.MonsterShapes")
 local OutlineShader = require("ui.OutlineShader")
 local Draw = require("ui.Draw")
+local ParticleBrushes = require("ui.ParticleBrushes")
 local Physics = require("systems.PortalPhysics")
 local PORTAL = require("data.portal_combat")
 local ART = require("data.art")
@@ -50,8 +51,21 @@ function PortalFigures.hero(hero, workshop, time, flash)
     local art_pose = (pose == "roll" or pose == "hurt") and "idle" or pose
     local aura = hero:is_overdrive() and (math.sin(time * 9) > 0 and GOLD or RED) or weapon_color(hero, workshop)
     if hero:is_overdrive() then
-        Draw.glow(hero.x, hero.y - height * 0.5, height * 0.75, RED, 0.28 + 0.1 * math.sin(time * 7))
-        Draw.glow(hero.x, hero.y - height * 0.5, height * 0.5, GOLD, 0.22)
+        Draw.glow(hero.x, hero.y - height * 0.5, height * 0.78, RED, 0.30 + 0.1 * math.sin(time * 7))
+        Draw.glow(hero.x, hero.y - height * 0.5, height * 0.52, GOLD, 0.24)
+        local spark = ParticleBrushes.get("spark")
+        if spark ~= nil then
+            local half = ParticleBrushes.size() / 2
+            LG.setBlendMode("add")
+            for i = 1, 4 do
+                local ph = (time * 1.5 + i * 0.25) % 1
+                local sx = hero.x + math.sin(time * 4 + i * 1.7) * height * 0.24
+                local sy = hero.y - ph * height * 0.95
+                Draw.set_color(i % 2 == 0 and GOLD or RED, math.sin(ph * math.pi) * 0.9)
+                LG.draw(spark, sx, sy, -math.pi / 2, 11 / half, 4.5 / half, half, half)
+            end
+            LG.setBlendMode("alpha")
+        end
     end
     if hero.shield > 0 then
         Draw.set_color({ 0.7, 0.86, 1 }, 0.35)
@@ -125,41 +139,73 @@ function PortalFigures.boss(boss, time, flash)
         PortalFigures.aegis(x, foot - height * 0.5, height, boss.aegis.gauge, time)
     end
     if boss.groggy > 0 then
+        local shard = ParticleBrushes.get("shard")
+        local half = ParticleBrushes.size() / 2
         for i = 0, 2 do
-            local a = time * 3 + i * 2.09
-            Draw.set_color(GOLD)
-            LG.circle("fill", x + math.cos(a) * 34, foot - height - 10 + math.sin(a) * 8, 5, 5)
+            local a = time * 3.4 + i * 2.09
+            local sx, sy = x + math.cos(a) * 36, foot - height - 10 + math.sin(a) * 9
+            Draw.glow(sx, sy, 14, GOLD, 0.55)
+            if shard ~= nil then
+                LG.setBlendMode("add")
+                Draw.set_color(GOLD, 0.95)
+                LG.draw(shard, sx, sy, time * 5 + i, 10 / half, 10 / half, half, half)
+                LG.setBlendMode("alpha")
+            else
+                Draw.set_color(GOLD)
+                LG.circle("fill", sx, sy, 5, 5)
+            end
         end
     end
 end
 
--- 균열 아이기스: 보랏빛 막 + 파훼 진행만큼 금
+-- 균열 아이기스: 보랏빛 막 + 파훼 진행만큼 금과 에너지 파동
 function PortalFigures.aegis(x, y, height, gauge, time)
     local rx, ry = height * 0.5, height * 0.62
-    Draw.glow(x, y, rx * 1.2, VIOLET, 0.25 + 0.08 * math.sin(time * 4))
-    Draw.set_color(VIOLET, 0.16)
+    local pulse = 0.28 + 0.1 * math.sin(time * 4.5)
+    Draw.glow(x, y, rx * 1.35, VIOLET, pulse)
+    Draw.set_color(VIOLET, 0.17)
     LG.ellipse("fill", x, y, rx, ry, 40)
-    Draw.set_color(VIOLET, 0.85)
-    LG.setLineWidth(3)
+    LG.setBlendMode("add")
+    Draw.set_color(VIOLET, 0.42 + 0.18 * math.sin(time * 6))
+    LG.setLineWidth(7)
     LG.ellipse("line", x, y, rx, ry, 40)
-    Draw.set_color(WHITE, 0.85)
-    LG.setLineWidth(2)
+    Draw.set_color({ 0.92, 0.80, 1.0 }, 0.9)
+    LG.setLineWidth(2.4)
+    LG.ellipse("line", x, y, rx, ry, 40)
     for i = 1, math.floor(gauge * 8) do
         local a = i * 2.4
         local cx, cy = x + math.cos(a) * rx * 0.85, y + math.sin(a) * ry * 0.85
-        LG.line(cx, cy, cx - math.cos(a) * 22 + math.sin(a) * 8, cy - math.sin(a) * 22 - math.cos(a) * 8)
+        local mx, my = cx - math.cos(a) * 12 + math.sin(a) * 6, cy - math.sin(a) * 12 - math.cos(a) * 6
+        local ex, ey = cx - math.cos(a) * 26 - math.sin(a) * 4, cy - math.sin(a) * 26 + math.cos(a) * 4
+        Draw.set_color(VIOLET, 0.65)
+        LG.setLineWidth(4.5)
+        LG.line(cx, cy, mx, my, ex, ey)
+        Draw.set_color(WHITE, 0.95)
+        LG.setLineWidth(1.6)
+        LG.line(cx, cy, mx, my, ex, ey)
     end
+    LG.setBlendMode("alpha")
 end
 
--- 보스 탄: 보라 균열탄 (스승 구체 volley = 더 크고 소용돌이) · 되받아친 탄 = 황금빛 + 뒤로 끌리는 궤적
+-- 보스 탄: 보라 균열탄 (스승 구체 volley = 더 크고 소용돌이) · 되받아친 탄 = 황금빛 + 꼬리 궤적
 function PortalFigures.bullet(h, time)
     local y = h.y - 46
     local color = h.reflected and GOLD or VIOLET
+    local spark = ParticleBrushes.get("spark")
+    local half = ParticleBrushes.size() / 2
     if h.reflected then
         local speed = math.max(1, math.sqrt(h.vx * h.vx + h.vy * h.vy))
-        Draw.set_color(GOLD, 0.45)
-        LG.setLineWidth(h.r * 1.2)
-        LG.line(h.x - h.vx / speed * 70, y - h.vy / speed * 70, h.x, y)
+        local angle = math.atan2(h.vy, h.vx)
+        if spark ~= nil then
+            LG.setBlendMode("add")
+            Draw.set_color(GOLD, 0.82)
+            LG.draw(spark, h.x - h.vx / speed * 32, y - h.vy / speed * 32, angle, 56 / half, (h.r * 1.6) / half, half, half)
+            LG.setBlendMode("alpha")
+        else
+            Draw.set_color(GOLD, 0.45)
+            LG.setLineWidth(h.r * 1.2)
+            LG.line(h.x - h.vx / speed * 70, y - h.vy / speed * 70, h.x, y)
+        end
     end
     Draw.glow(h.x, y, h.r * (h.style == "orb" and 4 or 3), color, h.reflected and 0.85 or 0.55)
     Draw.set_color(h.reflected and { 0.35, 0.22, 0.05 } or { 0.2, 0.05, 0.25 })
@@ -175,16 +221,23 @@ function PortalFigures.bullet(h, time)
     LG.circle("fill", h.x - 3, y - 3, h.r * 0.35 + math.sin(time * 20) * 0.6, 10)
 end
 
--- 공명 필살기 영체: 진열장 무기의 반투명 실루엣(점화 칸 = 짙은 황금 · 그 밖 = 영체 백청) + 빛, 날아가면 궤적. 무기 없으면 영체 망치
+-- 공명 필살기 영체: 진열장 무기의 반투명 실루엣(점화 칸 = 짙은 황금 · 그 밖 = 영체 백청) + 빛, 날아가면 혜성 궤적
 function PortalFigures.spirit(spirit, x, y, k, time)
     local color = spirit.lit and GOLD or SPIRIT
     local pulse = 0.5 + 0.5 * math.sin(time * 10 + spirit.slot)
+    local spark = ParticleBrushes.get("spark")
+    local half = ParticleBrushes.size() / 2
     LG.setBlendMode("add")
-    Draw.glow(x, y, spirit.lit and 64 or 46, color, (spirit.lit and 0.75 or 0.5) * (0.7 + 0.3 * pulse))
+    Draw.glow(x, y, spirit.lit and 66 or 48, color, (spirit.lit and 0.78 or 0.52) * (0.7 + 0.3 * pulse))
     if k > 0 then
-        Draw.set_color(color, 0.35)
-        LG.setLineWidth(spirit.lit and 7 or 4)
-        LG.line(x - 60 * k, y + 10 * k, x, y)
+        if spark ~= nil then
+            Draw.set_color(color, 0.68)
+            LG.draw(spark, x - 34 * k, y + 6 * k, math.atan2(-10, 60), (62 * k) / half, (spirit.lit and 16 or 11) / half, half, half)
+        else
+            Draw.set_color(color, 0.35)
+            LG.setLineWidth(spirit.lit and 7 or 4)
+            LG.line(x - 60 * k, y + 10 * k, x, y)
+        end
     end
     LG.setBlendMode("alpha")
     if spirit.item ~= nil then
@@ -196,12 +249,21 @@ end
 
 function PortalFigures.shot(shot, color)
     local y = shot.y - 70
-    Draw.glow(shot.x, y, 26, color, 0.6)
+    local spark = ParticleBrushes.get("spark")
+    local half = ParticleBrushes.size() / 2
+    Draw.glow(shot.x, y, 28, color, 0.65)
+    if spark ~= nil then
+        LG.setBlendMode("add")
+        Draw.set_color(color, 0.8)
+        LG.draw(spark, shot.x - shot.dir * 20, y, shot.dir > 0 and 0 or math.pi, 38 / half, 12 / half, half, half)
+        LG.setBlendMode("alpha")
+    else
+        Draw.set_color(color, 0.4)
+        LG.setLineWidth(6)
+        LG.line(shot.x - shot.dir * 40, y, shot.x, y)
+    end
     Draw.set_color(color)
     LG.circle("fill", shot.x, y, PORTAL.hero.ranged.radius, 14)
-    Draw.set_color(color, 0.4)
-    LG.setLineWidth(6)
-    LG.line(shot.x - shot.dir * 40, y, shot.x, y)
 end
 
 return PortalFigures

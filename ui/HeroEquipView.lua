@@ -1,7 +1,7 @@
 -- ui/HeroEquipView.lua
 -- 낮 화면 오른쪽 위 (예전 보관함 자리, LAYOUT.day.storage_section): 주인공 4부위 장비창 + 임시 거치대 3칸.
 --   왼쪽  : 주인공 장비 — 무기 · 투구 · 갑옷 · 신발 칸 (Inventory "hero" 1~4, systems/HeroEquip). 빈 칸에는 그 부위의
---           실루엣, 칸 아래에 부위 라벨, 그 아래 핵심 스탯 요약 줄 (HP / 공격력 / 방어력 / 이동속도 — systems/HeroStats)
+--           음각 실루엣(ui/SlotSilhouettes), 칸 아래에 부위 라벨, 그 아래 핵심 스탯 요약 줄 (HP / 공격력 / 방어력 / 이동속도 — systems/HeroStats)
 --   오른쪽: 임시 거치대 3칸 (Inventory "storage") — 방어구 교체 · 강화 대기 · 진열장 만석 때 잠시 두는 곳
 -- 칸 그리기(타일 · 유물 · 내구도 게이지 · 놓을 칸 강조)는 ui/GridView.draw_slot 을 그대로 쓴다. 좌표는 ui/Slots.
 -- 주인공 전용 툴팁(스탯 · 4부위 · 스킬)은 ui/HoverTooltip 의 "hero" 영역 (제목 줄 · 스탯 요약 줄).
@@ -20,6 +20,7 @@ local HeroText = require("ui.HeroText")
 local StatSymbols = require("ui.StatSymbols")
 local ItemShapes = require("ui.ItemShapes")
 local ItemShapesArmor = require("ui.ItemShapesArmor")
+local SlotSilhouettes = require("ui.SlotSilhouettes")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -36,8 +37,11 @@ local SILHOUETTE = {
 }
 local PALETTE = { primary = GHOST, accent = GHOST }
 
--- 빈 칸: 그 부위의 흐린 실루엣
+-- 빈 칸: 그 부위의 음각 실루엣 (ui/SlotSilhouettes — 캔버스를 못 만드는 환경이면 예전 유물 도형을 흐리게)
 local function draw_ghost(slot, x, y, w, h)
+    if SlotSilhouettes.draw(slot, x, y, w, h) then
+        return
+    end
     LG.push()
     LG.translate(x + w / 2, y + h / 2)
     LG.scale(w * 0.66)

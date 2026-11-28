@@ -7,7 +7,7 @@ return {
         full_only = "Full game",
         full_notice = "Full game contract",
         complete = "Demo complete",
-        full_line = "Full game · {list}",
+        full_line = "Full game: {list}",
         store = "Store page",
         features = {
             contracts = "5 contracts",

@@ -116,8 +116,8 @@ local function check_effects()
     local extra = 0
     EventBus.subscribe("combat:fired", function(p) extra = extra + (p.extra and 1 or 0) end, { owner = check })
     check(w:start_night(), "start the test night")
-    local first = w.combat:summon("goblin", 900, 450)
-    w.combat:summon("goblin", 1000, 470)
+    local first = w.combat:summon("goblin", 720, 450)                 -- 둘 다 사거리 한계선(레인 가운데 x 870) 안 (패치 D-2)
+    w.combat:summon("goblin", 800, 470)
     EventBus.emit("combat:fired", { item = sword, x = 300, y = 300, tx = first.x, ty = first.y, color = { 1, 1, 1 },
         combat = w.combat, target = first })
     twin.chance = chance

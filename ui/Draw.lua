@@ -8,6 +8,7 @@
 local Viewport = require("core.Viewport")
 local FontCache = require("ui.FontCache")
 local UiSkin = require("ui.UiSkin")
+local ParticleBrushes = require("ui.ParticleBrushes")
 local UI = require("data.ui")
 
 local utf8 = require("utf8")
@@ -49,12 +50,42 @@ function Draw.snap(x, y)
     return LG.inverseTransformPoint(math.floor(px * dpi + 0.5) / dpi, math.floor(py * dpi + 0.5) / dpi)
 end
 
+-- 한 줄 안의 정보 구분 "|" (로케일 " | "): 글자 대신 얇은 세로선 — 가운뎃점 대신 쓰는 한 줄짜리 구분선 (높이 비율 · 알파 곱)
+local DIVIDER_TOP, DIVIDER_BOTTOM, DIVIDER_ALPHA = 0.18, 0.86, 0.42
+
+local function divided(text)
+    return type(text) == "string" and text:find("|", 1, true) ~= nil
+end
+
+-- "|" 자리마다 세로선, 나머지 조각은 그대로 (위치는 렌더 글꼴 너비 — 줄 정렬과 같은 기준)
+local function print_divided(line, x, y, font)
+    local r, g, b, a = LG.getColor()
+    local bar_w, h = font:getWidth("|"), font:getHeight()
+    local cursor, first = x, true
+    for piece in (line .. "|"):gmatch("([^|]*)|") do
+        if not first then
+            LG.setColor(r, g, b, a * DIVIDER_ALPHA)
+            local sx, sy = Draw.snap(cursor + bar_w / 2, y + h * DIVIDER_TOP)
+            LG.rectangle("fill", sx - 0.5, sy, 1, h * (DIVIDER_BOTTOM - DIVIDER_TOP))
+            LG.setColor(r, g, b, a)
+            cursor = cursor + bar_w
+        end
+        first = false
+        if piece:find("%S") then
+            LG.print(piece, Draw.snap(cursor, y))
+        end
+        cursor = cursor + font:getWidth(piece)
+    end
+end
+
 -- 색은 그대로 두고 글자만 찍는다 (Lettering 등 색·셰이더를 직접 다루는 곳용).
 -- 줄바꿈·정렬은 레이아웃 글꼴로 정하고(배율과 무관하게 같은 줄), 글리프는 물리 해상도로 래스터화한 렌더 글꼴로 그린다.
+-- 한 줄 안의 "|" 는 얇은 세로 구분선으로 그린다 (가운뎃점 대신 — 여러 줄로 나눌 자리가 없는 버튼 · 칩 · 배지).
 function Draw.print_text(text, x, y, width, align, spec)
     local layout, render = FontCache.layout(spec), FontCache.render(spec)
     LG.setFont(render)
-    if render == layout or align == "justify" then
+    local has_divider = divided(text)
+    if (render == layout and not has_divider) or align == "justify" then
         local sx, sy = Draw.snap(x, y)
         LG.printf(text, sx, sy, width, align)
         return
@@ -68,7 +99,11 @@ function Draw.print_text(text, x, y, width, align, spec)
         elseif align == "right" then
             lx = x + width - render:getWidth(line)
         end
-        LG.print(line, Draw.snap(lx, y + (i - 1) * line_h))
+        if has_divider and line:find("|", 1, true) then
+            print_divided(line, lx, y + (i - 1) * line_h, render)
+        else
+            LG.print(line, Draw.snap(lx, y + (i - 1) * line_h))
+        end
     end
 end
 
@@ -157,16 +192,26 @@ function Draw.lerp_color(a, b, t)
     return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t }
 end
 
--- 부드러운 원형 빛 (가산 혼합, 바깥으로 갈수록 옅어지는 동심원)
+-- 부드러운 원형 빛 (가산 혼합 — 소프트 글로우 브러시 1회 드로우, 폴백 시 동심원)
 function Draw.glow(x, y, radius, color, alpha, rings)
-    rings = rings or 10
+    local prev = love.graphics.getBlendMode()
     love.graphics.setBlendMode("add")
+    local brush = ParticleBrushes.get("glow")
+    if brush ~= nil then
+        local half = ParticleBrushes.size() / 2
+        local scale = radius / half
+        Draw.set_color(color, (alpha or 1) * 0.85)
+        love.graphics.draw(brush, x, y, 0, scale, scale, half, half)
+        love.graphics.setBlendMode(prev)
+        return
+    end
+    rings = rings or 10
     for i = rings, 1, -1 do
         local k = i / rings
         Draw.set_color(color, alpha * (1 - k) * 2 / rings)
         love.graphics.circle("fill", x, y, radius * k, 48)
     end
-    love.graphics.setBlendMode("alpha")
+    love.graphics.setBlendMode(prev)
 end
 
 -- 초 → "m:ss" (올림)

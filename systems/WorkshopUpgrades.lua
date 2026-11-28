@@ -7,7 +7,8 @@
 --   can_buy(id) → ok, 사유 / buy(id) → "upgrades:purchased" { id, level, name, cost } (방벽 최대 내구도는 오른 만큼 바로 올린다)
 --   grid_stage() : 진열장 개방 단계 = conduit 단계 + 1
 --   after_restore(version) : 예전 저장을 지금 트리 단계로 옮긴다 (systems/RunSave 가 부른다) — 버전 5 이하 목록형 _levels →
---     13노드 트리 단계 → (버전 7 이하) 19노드 · 57단계 트리에서 같은 효과가 나는 단계 (V7_RANKS)
+--     13노드 트리 단계 → (버전 7 이하) 19노드 · 57단계 트리에서 같은 효과가 나는 단계 (V7_RANKS) → (버전 12 이하) 3x3 시작
+--     다섯 단계 진열장을 2x2 시작 네 단계로 (UPGRADES.legacy_conduit — 연 칸을 잃지 않는다)
 -- 진열장 시너지 · 과부하 마모 · 방벽 피격 같은 전투 수정자는 systems/UpgradeEffects 가 EventBus 로 건다.
 
 local Class = require("lib.classic")
@@ -30,7 +31,7 @@ local function resolve(id)
     return key
 end
 
--- start_grid_stage: 영구 스탯으로 정해지는 시작 그리드 단계 (1 = 3x3)
+-- start_grid_stage: 영구 스탯으로 정해지는 시작 그리드 단계 (1 = 2x2 · 2 = 3x3)
 function WorkshopUpgrades:new(workshop, start_grid_stage)
     self._workshop = workshop
     self._ranks = {}
@@ -185,6 +186,9 @@ function WorkshopUpgrades:after_restore(version)
             local rank = self._ranks[id] or 0
             self._ranks[id] = rank > 0 and (map[math.min(rank, #map)]) or 0
         end
+    end
+    if (version or 13) < 13 then                            -- 다섯 단계 진열장(3x3 시작) → 2x2 시작 네 단계 (연 칸은 그대로)
+        self._ranks.conduit = UPGRADES.legacy_conduit[self._ranks.conduit or 0] or #NODES.conduit.levels
     end
     for _, id in ipairs(UPGRADES.order) do
         self._ranks[id] = math.min(#NODES[id].levels, self._ranks[id] or 0)

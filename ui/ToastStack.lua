@@ -9,6 +9,7 @@
 
 local Draw = require("ui.Draw")
 local HudSymbols = require("ui.HudSymbols")
+local UiSheen = require("ui.UiSheen")
 local UI = require("data.ui")
 
 local ToastStack = {}
@@ -103,20 +104,29 @@ local function banner(w, h, kind, alpha, age)
             LG.circle("fill", rx - 0.4, ry - 0.4, 2.3, 10)
         end
     end
-    if age < SHINE then                                         -- 등장 빛줄기: 왼쪽 → 오른쪽
+    if age < SHINE then                                         -- 등장 빛줄기: 왼쪽 → 오른쪽 (셰이더 우선, 폴백 폴리곤)
         local t = age / SHINE
-        local sx = -w / 2 + (w - NOTCH) * t
-        LG.setBlendMode("add")
-        Draw.set_color({ 1, 0.92, 0.7 }, 0.22 * (1 - t) * alpha)
-        local half = h / 2 - 4
-        LG.polygon("fill", sx - 18, half, sx - 2, -half, sx + 16, -half, sx, half)
-        LG.setBlendMode("alpha")
+        local used = UiSheen.draw(-w / 2, -h / 2, w - NOTCH + 4, h, {
+            corner = 4, sweep = -0.25 + t * 1.55, band = 0.36 * (1 - t * 0.55), rim = 0.22 * (1 - t),
+            tint = KINDS[kind].band, alpha = alpha,
+        })
+        if not used then
+            local sx = -w / 2 + (w - NOTCH) * t
+            LG.setBlendMode("add")
+            Draw.set_color({ 1, 0.92, 0.7 }, 0.22 * (1 - t) * alpha)
+            local half = h / 2 - 4
+            LG.polygon("fill", sx - 18, half, sx - 2, -half, sx + 16, -half, sx, half)
+            LG.setBlendMode("alpha")
+        end
     end
 end
 
 -- 왼쪽 끝 메달: 황동 테 + 종류 색 원판 + 표식
-local function medal(kind, cx, alpha)
+local function medal(kind, cx, alpha, age)
     local spec = KINDS[kind]
+    if age < SHINE then
+        Draw.glow(cx, 0, MEDAL * 1.8, spec.band, 0.42 * (1 - age / SHINE) * alpha)
+    end
     LG.setColor(0, 0, 0, 0.4 * alpha)
     LG.circle("fill", cx + 2, 4, MEDAL + 3, 32)
     Draw.set_color(INK, alpha)
@@ -162,17 +172,17 @@ function ToastStack.draw(toasts, avoid)
     for _, toast in ipairs(toasts) do
         local age = toast.age or POP
         local kind = KINDS[toast.kind] and toast.kind or "info"
-        local alpha = math.min(1, toast.life / FADE)
-        local scale = age < POP and 1 + 0.12 * (1 - age / POP) or 1
+        local alpha = math.min(1, toast.life / FADE) * math.min(1, age / 0.08)
+        local scale = age < POP * 1.6 and (1 + 0.16 * math.exp(-age * 13) * math.cos(age * 24)) or 1
         local spec = text_spec(toast.text)
         local font = Draw.font(spec)
         local w = math.min(MAX_W, font:getWidth(toast.text) + TEXT_LEFT + PAD_RIGHT)
-        local lift = (1 - alpha) * 10
+        local lift = (1 - math.min(1, toast.life / FADE)) * 10
         LG.push()
         LG.translate(CENTER_X + MEDAL / 2, y + HEIGHT / 2 - lift)
         LG.scale(scale)
         banner(w, HEIGHT, kind, alpha, age)
-        medal(kind, -w / 2 + 2, alpha)
+        medal(kind, -w / 2 + 2, alpha, age)
         Draw.label_text(toast.text, -w / 2 + TEXT_LEFT, -font:getHeight() / 2, w - TEXT_LEFT - PAD_RIGHT, "left", spec,
             KINDS[kind].text, alpha)
         LG.pop()

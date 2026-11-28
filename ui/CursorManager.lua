@@ -15,23 +15,20 @@ local StateManager = require("core.StateManager")
 local Viewport = require("core.Viewport")
 local CursorShapes = require("ui.CursorShapes")
 local CursorHammer = require("ui.CursorHammer")
+local CursorFx = require("ui.CursorFx")
 local CURSORS = require("data.cursors")
 
 local CursorManager = {}
 
 local LG = love.graphics
 local HIDDEN = "hidden"
-local TWO_PI = math.pi * 2
-local GOLDEN_TURN = 2.39996
 
 local _installed = false
 local _request, _priority = nil, nil
 local _s = {
-    name = "default", x = nil, y = nil, move_x = 0, velocity = 0, tilt = 0, press = 0, held = false,
+    name = "default", x = nil, y = nil, move_x = 0, move_y = 0, velocity = 0, speed = 0, tilt = 0, press = 0, held = false,
     pop = 0, hover = 0, time = 0, focused = true, inside = true,
 }
-local _ripples = {}
-local _turn = 0
 
 local function clamp(v, lo, hi)
     return math.max(lo, math.min(hi, v))
@@ -107,18 +104,16 @@ end
 function CursorManager.snapshot()
     return {
         name = _s.name, x = _s.x, y = _s.y, tilt = _s.tilt, press = _s.press, pop = _s.pop, hover = _s.hover,
-        focused = _s.focused, inside = _s.inside, ripples = #_ripples, installed = _installed,
+        focused = _s.focused, inside = _s.inside, ripples = CursorFx.ripple_count(), particles = CursorFx.particle_count(),
+        installed = _installed,
     }
 end
 
 local function spawn_ripple(x, y)
     local spec = CURSORS.states[_s.name] or CURSORS.states.default
-    local ripple = CursorHammer.applies(_s.name) and CURSORS.hammer.ripple or spec.ripple     -- 망치: 작은 금빛·백색 타격 불티
-    _turn = _turn + GOLDEN_TURN
-    _ripples[#_ripples + 1] = { x = x, y = y, t = 0, spec = ripple, turn = _turn }
-    while #_ripples > CURSORS.ripple.max do
-        table.remove(_ripples, 1)
-    end
+    local is_hammer = CursorHammer.applies(_s.name)
+    local ripple = is_hammer and CURSORS.hammer.ripple or spec.ripple     -- 망치: 작은 금빛·백색 타격 불티
+    CursorFx.spawn_click(x, y, _s.name, ripple, is_hammer)
 end
 
 -- StateManager 가 전환 잠금보다 먼저 넘겨 준다 (포인터 콜백은 논리 좌표)
@@ -126,6 +121,7 @@ function CursorManager.input(callback, a, b)
     if callback == "mousemoved" then
         if _s.x ~= nil then
             _s.move_x = _s.move_x + (a - _s.x)
+            _s.move_y = _s.move_y + (b - _s.y)
         end
         _s.x, _s.y, _s.inside = a, b, true
     elseif callback == "mousepressed" then
@@ -158,9 +154,14 @@ function CursorManager.update(dt)
     local s, sway, press = _s, CURSORS.sway, CURSORS.press
     s.time = s.time + dt
     if dt > 0 then
-        s.velocity = s.velocity + (s.move_x / dt - s.velocity) * math.min(1, dt * sway.smooth)
+        local vx, vy = s.move_x / dt, s.move_y / dt
+        s.velocity = s.velocity + (vx - s.velocity) * math.min(1, dt * sway.smooth)
+        s.speed = math.sqrt(vx * vx + vy * vy)
     end
-    s.move_x = 0
+    s.move_x, s.move_y = 0, 0
+    if s.x ~= nil and CursorManager.is_visible() then
+        CursorFx.emit_trail(s.x, s.y, s.speed, s.name, dt)
+    end
     local target = clamp(-s.velocity * sway.per_speed, -sway.max, sway.max)    -- 끌려오는 쪽으로 기운다
     s.tilt = s.tilt + (target - s.tilt) * math.min(1, dt * sway.follow)
     if s.held then
@@ -170,34 +171,7 @@ function CursorManager.update(dt)
     end
     s.pop = s.pop * (1 - math.min(1, dt * CURSORS.switch_speed))
     s.hover = s.hover + ((s.name == "hover" and 1 or 0) - s.hover) * math.min(1, dt * CURSORS.hover_speed)
-    for i = #_ripples, 1, -1 do
-        local ripple = _ripples[i]
-        ripple.t = ripple.t + dt
-        if ripple.t >= CURSORS.ripple.life then
-            table.remove(_ripples, i)
-        end
-    end
-end
-
--- 클릭 파동: 잉크 고리가 금빛(상태별 색) 고리를 뒤따르며 퍼지고, 짧은 불티가 튄다
-local function draw_ripple(ripple)
-    local cfg, spec = CURSORS.ripple, ripple.spec
-    local p = ripple.t / cfg.life
-    local radius = spec.radius * (0.25 + 0.75 * (1 - (1 - p) ^ 3))
-    local alpha = 1 - p
-    LG.setColor(spec.ink[1], spec.ink[2], spec.ink[3], 0.6 * alpha)
-    LG.setLineWidth(cfg.width + 2)
-    LG.circle("line", ripple.x, ripple.y, radius * 0.8, 32)
-    LG.setColor(spec.color[1], spec.color[2], spec.color[3], alpha)
-    LG.setLineWidth(cfg.width * (1 - 0.6 * p))
-    LG.circle("line", ripple.x, ripple.y, radius, 32)
-    local inner, outer = radius * 1.05, radius * 1.05 + cfg.spark_len * (1 - p)
-    LG.setLineWidth(1.6)
-    for i = 1, spec.sparks do
-        local angle = ripple.turn + i / spec.sparks * TWO_PI
-        local cx, cy = math.cos(angle), math.sin(angle)
-        LG.line(ripple.x + cx * inner, ripple.y + cy * inner, ripple.x + cx * outer, ripple.y + cy * outer)
-    end
+    CursorFx.update(dt)
 end
 
 function CursorManager.draw()
@@ -211,9 +185,7 @@ function CursorManager.draw()
     local ox, oy = Viewport.to_window(0, 0)
     LG.translate(ox, oy)
     LG.scale(Viewport.scale())
-    for _, ripple in ipairs(_ripples) do
-        draw_ripple(ripple)
-    end
+    CursorFx.draw()
     if CursorManager.is_visible() then
         local spec = CURSORS.states[_s.name]
         local scale = spec.size / CURSORS.unit * spec.scale * (1 + CURSORS.switch_pop * _s.pop)

@@ -4,9 +4,12 @@
 --   예상 마릿수를 읽는다 — 생성자는 난수를 쓰지 않으므로 게임 난수 스트림 · 결정론과 무관하고, 표가 실제 밤과 100% 같다.
 --   today(workshop): 그날 낮의 제보 (일차 · 포탈 원정 여부로 캐시). 포탈 원정 밤(PortalExpedition.tonight)이면 nil.
 --   report = { day, total, duration, threat, counts, top = { { id, count, share } }, groups = { [특성] = 비중 | 마릿수 },
---              traits = { 주 특성, 부 특성? }, advice, headliner = { type, kind } | nil }
+--              traits = { 주 특성, 부 특성? }, advice, headliner = { type, kind } | nil,
+--              resists = { { kind, share } } (속성 저항 개체 비중 큰 순 — systems/MonsterResist.forecast),
+--              resist = 지배적 저항 속성 kind | nil (비중 INTEL.resist.share 이상) }
 
 local WaveSpawner = require("systems.WaveSpawner")
+local MonsterResist = require("systems.MonsterResist")
 local PortalExpedition = require("systems.PortalExpedition")
 local ENEMIES = require("data.enemies")
 local INTEL = require("data.wave_intel")
@@ -29,10 +32,13 @@ local function group_count(counts, id)
     return sum
 end
 
--- plan(WaveSpawner:plan()) → 특성 · 권장 · 상위 구성
-function WaveIntel.analyze(plan)
+-- plan(WaveSpawner:plan()) → 특성 · 권장 · 상위 구성 · 속성 저항 (resist_share: 그 밤 저항 개체 비중 — 생략하면 0)
+function WaveIntel.analyze(plan, resist_share)
     local total = math.max(plan.total, 1e-9)
     local report = { total = plan.total, counts = plan.counts, groups = {}, traits = {}, top = {}, headliner = plan.headliner }
+    report.resists = MonsterResist.forecast(plan.counts, resist_share or 0)
+    local lead = report.resists[1]
+    report.resist = lead ~= nil and lead.share >= INTEL.resist.share and lead.kind or nil
     for _, trait in ipairs(INTEL.traits) do
         local count = group_count(plan.counts, trait.id)
         local value = trait.count ~= nil and count or count / total
@@ -78,7 +84,7 @@ function WaveIntel.today(workshop)
         return cache.report
     end
     local spawner = WaveIntel.spawner(workshop)
-    local report = WaveIntel.analyze(spawner:plan())
+    local report = WaveIntel.analyze(spawner:plan(), spawner.resist_share)
     report.day, report.duration, report.threat = workshop.day, spawner.duration, spawner.threat.percent
     workshop._wave_intel = { day = workshop.day, report = report }
     return report

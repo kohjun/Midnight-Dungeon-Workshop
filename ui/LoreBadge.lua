@@ -1,7 +1,7 @@
 -- ui/LoreBadge.lua
 -- 새로 열린 '스승의 기록' 알림 (systems/RunResult 의 result.lore_new — 엔딩 화면 EndingState 오른쪽 위 배지 · 결과 화면 GameOverState 한 줄).
 --   corner(ids, right, y, alpha, time): 붉은 원판 +N · "스승의 기록 +N" (오른쪽 정렬)
---   line(ids, y, alpha, time): 가운데 한 줄 "스승의 기록 +N: 제목 · 제목" — 앞에 붉은 원판 배지 (도감 [스승의 기록] 탭 배지와 같은 색)
+--   line(ids, y, alpha, time): 가운데 한 줄 "스승의 기록 +N — 제목 | 제목" — 앞에 붉은 원판 배지 (도감 [스승의 기록] 탭 배지와 같은 색)
 
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
@@ -39,7 +39,7 @@ function LoreBadge.line(ids, y, alpha, time)
     for _, id in ipairs(ids) do
         titles[#titles + 1] = I18n.t("lore.entries." .. id .. ".title")
     end
-    local text = I18n.t("lore.result_line", { count = #ids, names = table.concat(titles, " · ") })
+    local text = I18n.t("lore.result_line", { count = #ids, names = table.concat(titles, " | ") })      -- "|" = 얇은 세로 구분선
     local size = Draw.fit_size(text, 860, { SIZE.body, SIZE.small, SIZE.tiny, 12 })
     local width = math.min(860, Draw.font(size):getWidth(text))
     local x = (Viewport.width() - width) / 2

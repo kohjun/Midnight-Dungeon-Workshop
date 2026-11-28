@@ -7,13 +7,15 @@
 --         3성에 처음 닿으면 item.evo_offer = true — 화면은 ui/EvolutionBranchModal 이 분기 2택1을 반드시 고르게 한다
 --         (헤드리스 시뮬은 tools/BalanceEvolve 가 고른다). choose_branch(item, "focus" | "spread").
 --   진화 촉매: catalysts = { mid, high } (포탈 결투 A / S · 고위 의뢰 · 경매) — use_catalyst(item) 가 중급부터 하나 쓴다.
---   이벤트: "evolution:absorbed" · "evolution:star_up" · "evolution:branch_offered" · "evolution:branch_chosen" ·
+--   환급: +1 이상 재료 = 기대 강화 비용 × refund_ratio 골드 (그 재료의 일반 판매가 이하 — refund(material), reason "evolution_refund").
+--   이벤트: "evolution:absorbed"(refund 포함) · "evolution:star_up" · "evolution:branch_offered" · "evolution:branch_chosen" ·
 --           "evolution:catalyst_gained" · "evolution:catalyst_used" · "evolution:changed"(ItemEffects 재구독 · 진열장 스탯 캐시)
 -- 저장: catalysts 는 하위 시스템 값, 성급 · 게이지 · 분기는 유물의 평범한 값 (예전 저장의 무기는 star 가 없어 1성 · 게이지 0).
 
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
 local I18n = require("systems.I18n")
+local ItemValuation = require("systems.ItemValuation")
 local EVOLUTION = require("data.weapon_evolution")
 
 local WeaponEvolution = Class:extend()
@@ -66,7 +68,17 @@ function WeaponEvolution:wants_absorb(item, from_area, target)
         and WeaponEvolution.material_points(item, target) ~= nil
 end
 
--- 재료를 없애고 기준 무기에 게이지를 더한다. 성공 여부 (거절이면 토스트)
+-- 강화된 재료의 환급 골드: 기대 강화 비용 × refund_ratio (그 재료의 일반 판매가 이하, +0 이면 0)
+function WeaponEvolution.refund(material)
+    local level = material.level or 0
+    if level <= 0 then
+        return 0
+    end
+    local refund = math.floor(ItemValuation.forge_expectation(level) * EVOLUTION.refund_ratio + 0.5)
+    return math.max(0, math.min(refund, ItemValuation.sale_value(material)))
+end
+
+-- 재료를 없애고 기준 무기에 게이지를 더한다 (+1 이상 재료면 강화 비용 일부를 골드로 환급). 성공 여부 (거절이면 토스트)
 function WeaponEvolution:absorb(material, target)
     local points, reason = WeaponEvolution.material_points(material, target)
     if points == nil then
@@ -76,8 +88,12 @@ function WeaponEvolution:absorb(material, target)
     elseif target:star_level() >= EVOLUTION.max_star then
         return reject("msg.evo_max")
     end
+    local refund = WeaponEvolution.refund(material)
     self._workshop.inventory:remove(material)
-    EventBus.emit("evolution:absorbed", { item = target, material = material, points = points })
+    if refund > 0 then
+        self._workshop:add_gold(refund, "evolution_refund")
+    end
+    EventBus.emit("evolution:absorbed", { item = target, material = material, points = points, refund = refund })
     self:gain(target, points)
     return true
 end

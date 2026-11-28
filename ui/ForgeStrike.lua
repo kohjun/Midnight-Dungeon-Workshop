@@ -56,15 +56,23 @@ function ForgeStrike:_impact(p)
     if p.success then
         local big = p.overclock or p.breakthrough
         fx:shake(p.breakthrough and STRIKE.shake_break or (big and STRIKE.shake_big or STRIKE.shake))
-        fx:burst(x, y, { count = math.floor(big and STRIKE.sparks_big or STRIKE.sparks), colors = SPARKS, speed_min = 140, speed_max = big and 560 or 380, shape = "spark",
-            angle = -math.pi / 2, spread = 2.4, gravity = 520, life_max = 0.9 })
-        fx:burst(x, y, { count = 18, colors = { FIRE, C.gold }, speed_max = 160, gravity = -90, angle = -math.pi / 2, spread = 1.0,
-            life_max = 0.7, size_max = 5 })
-        fx:ring(x, y, C.gold, { from = 8, to = big and 150 or 90, life = 0.4, width = 5 })
-        if p.breakthrough then
-            fx:flash({ 1, 1, 1 }, 0.5, 0.35)
-            fx:ring(x, y, { 1, 1, 1 }, { from = 20, to = 240, life = 0.6, width = 7 })
-            fx:ring(x, y, C.gold, { from = 10, to = 320, life = 0.8, width = 4 })
+        local played = fx.vfx ~= nil and fx:vfx("anvil_spark", x, y - 10, { scale = big and 1.25 or 0.95 })
+        if played then
+            if p.breakthrough then
+                fx:flash({ 1, 1, 1 }, 0.5, 0.35)
+                fx:vfx("parry_flash", x, y - 12, { scale = 1.3 })
+            end
+        else
+            fx:burst(x, y, { count = math.floor(big and STRIKE.sparks_big or STRIKE.sparks), colors = SPARKS, speed_min = 140, speed_max = big and 560 or 380, shape = "spark",
+                angle = -math.pi / 2, spread = 2.4, gravity = 520, life_max = 0.9 })
+            fx:burst(x, y, { count = 18, colors = { FIRE, C.gold }, speed_max = 160, gravity = -90, angle = -math.pi / 2, spread = 1.0,
+                life_max = 0.7, size_max = 5 })
+            fx:ring(x, y, C.gold, { from = 8, to = big and 150 or 90, life = 0.4, width = 5 })
+            if p.breakthrough then
+                fx:flash({ 1, 1, 1 }, 0.5, 0.35)
+                fx:ring(x, y, { 1, 1, 1 }, { from = 20, to = 240, life = 0.6, width = 7 })
+                fx:ring(x, y, C.gold, { from = 10, to = 320, life = 0.8, width = 4 })
+            end
         end
     elseif p.outcome ~= "destroyed" then          -- 유지 · 하락 (파괴는 ui/ForgeDrama 의 균열 연출)
         fx:shake(STRIKE.shake_fail)

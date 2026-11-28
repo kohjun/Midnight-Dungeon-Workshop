@@ -88,6 +88,10 @@ return {
         "icon_calendar", "icon_tribute",  -- 상단 HUD 칩 (tools/generate_hud_icons.py — 같은 결의 칠한 아이콘)
         "cursor_hammer", "ui_anvil",     -- hammer_anvil.png: 대장장이 망치 커서(data/cursors.lua 의 hammer) · 용광로 칸 바닥 모루
     },
+    -- 길드 상점 품목 그림 (사람이 그려 넣는 PNG — 규격 _research/guild_shop_art_spec.md, ui/ShopIcons): <dir><품목 id>.png
+    --   assets/ui/shop/water_barrel.png · uv_pack.png · repair_kit.png · tempering_stone.png (권장 256x256 · 투명 배경).
+    --   있으면 선반 칸 아이콘과 안내판 메달이 그 그림을(비율 유지 · 가운데 · 긴 변 = 아이콘 상자 × fit), 없거나 못 읽으면 벡터 아이콘
+    shop_icons = { dir = "assets/ui/shop/", fit = 1.0 },
     -- 용광로 칸의 모루 (ui_anvil): 칸 너비 대비 폭 · 바닥에서 띄우는 거리. 강화 중에는 그 위를 망치(cursor_hammer)가 두드린다
     -- face_top · face_cx · face_w: 원화 안 윗면(작업면)의 위끝 높이 · 가운데 x · 폭 (그림 크기 대비 — 뿔은 왼쪽, 작업면은 오른쪽으로 치우친다).
     -- 모루는 작업면 가운데가 칸 정중앙에 오도록 왼쪽으로 옮겨 놓고(뿔이 칸 밖으로 나가지 않게 폭을 줄인다 — ui/FurnaceView.anvil_box),

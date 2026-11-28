@@ -10,11 +10,12 @@
 --   bus = "bgm" 은 배경음 볼륨, 그 밖(앰비언스·입력 루프)은 효과음 볼륨을 따른다. 마스터·음소거는 전부 따른다
 
 return {
-    -- 손님 모험가 더빙 (systems/VoiceOver · tools/generate_voices.py): assets/voices/<언어>/<id>_<대사>.ogg|mp3|wav
-    --   delay: 문 종소리 뒤 초상이 자리 잡고 대사·더빙이 시작되는 시간(초, ui/AdventurerPortrait 도 같은 값으로 미끄러져 들어온다)
+    -- 손님 모험가 반응음 (systems/VoiceOver): 기존 더빙(assets/voices/) 참조를 제거하고 상용/CC0 짧은 반응 효과음 사용
+    --   delay: 문 종소리 뒤 초상이 자리 잡고 대사·반응음이 시작되는 시간(초, ui/AdventurerPortrait 도 같은 값으로 미끄러져 들어온다)
     --   footsteps_after_buy: 매입 동전 소리 뒤 손님 발걸음까지(초). 볼륨 = volume × 효과음 볼륨 × 마스터
-    voice = { dir = "assets/voices", volume = 0.95, delay = 0.62, footsteps_after_buy = 0.35,
-        keys = { "greet_1", "greet_2", "caught_forgery", "caught_curse", "caught_crack" } },
+    voice = { dir = "assets/sfx_custom", volume = 0.78, delay = 0.62, footsteps_after_buy = 0.35,
+        cues = { greet_1 = "guest_greet_1", greet_2 = "guest_greet_2", caught_forgery = "guest_caught",
+            caught_curse = "guest_caught", caught_crack = "guest_caught" } },
 
     custom = { dir = "assets/sfx_custom", extensions = { "ogg", "wav" } },
 
@@ -82,7 +83,38 @@ return {
         aegis_break = { file = "assets/sfx/aegis_break.wav", category = "impact", volume = 0.95, min_interval = 0.3, voices = 1 },
         -- 밤 연쇄 처치 폭발 (ui/ChainCounter 의 ui:chain_burst — tools/audio_feedback.py): 쿵 + 금속 아르페지오 + 동전 반짝임
         chain_burst = { file = "assets/sfx/chain_burst.wav", category = "coin", volume = 0.8, min_interval = 0.4, voices = 1 },
+        -- 밤 진열 무기 종류별 발사음 (weapon_sounds — 상용/CC0 원본을 변환한 파일이 assets/sfx_custom 에만 있다,
+        --   없으면 systems/AudioEvents 가 예전 공용 발사음 shoot_bullet / shoot_laser 로 조용히 대신한다)
+        shoot_blade = { file = "assets/sfx_custom/shoot_blade.ogg", category = "impact", volume = 0.32, min_interval = 0.06, voices = 4 },
+        shoot_thrust = { file = "assets/sfx_custom/shoot_thrust.ogg", category = "impact", volume = 0.32, min_interval = 0.06, voices = 4 },
+        shoot_bow = { file = "assets/sfx_custom/shoot_bow.ogg", category = "impact", volume = 0.32, min_interval = 0.06, voices = 4 },
+        shoot_gun = { file = "assets/sfx_custom/shoot_gun.ogg", category = "impact", volume = 0.28, min_interval = 0.07, voices = 4 },
+        shoot_spell = { file = "assets/sfx_custom/shoot_spell.ogg", category = "impact", volume = 0.3, min_interval = 0.07, voices = 4 },
+        shoot_blunt = { file = "assets/sfx_custom/shoot_blunt.ogg", category = "impact", volume = 0.3, min_interval = 0.06, voices = 4 },
+        -- [바로 매입] 정체 공개에 숨은 문제가 둘 이상(blind_reveal — 위조품 = 가짜 인장 + 낮은 진짜 등급): 낮은 이중 조종 + 꺼져 가는 잡음
+        blind_buy_multi_defect = { file = "assets/sfx_custom/blind_buy_multi_defect.ogg", category = "bell", volume = 0.85,
+            min_interval = 0.3, voices = 1 },
     },
+
+    -- 밤 진열 무기 발사음 (combat:fired → systems/AudioEvents.shot_for): 원형의 모양(shape) → 종류 → 소리.
+    --   모양에 종류가 없거나 그 소리 파일이 적재되지 않았으면 예전 공용 발사음 (projectile = "laser" → laser, 그 밖 default)
+    weapon_sounds = {
+        by_shape = {
+            sword = "blade", scythe = "blade",              -- 화염 검 · 저주 낫: 베기
+            dagger = "thrust",                              -- 저주받은 단검: 찌르기
+            crossbow = "bow",                               -- 서리 석궁: 시위 + 화살
+            musket = "gun",                                 -- 폭염 화승총: 화약 격발
+            orb = "spell", rod = "spell", tome = "spell",   -- 번개 오브 · 폭풍 피뢰침 · 사령술사의 금서: 주문
+            gauntlet = "blunt", golem = "blunt", hammer = "blunt",   -- 미다스의 건틀릿 · 동전 골렘 · 별똥별 단조 망치: 묵직한 타격
+        },
+        sounds = { blade = "shoot_blade", thrust = "shoot_thrust", bow = "shoot_bow", gun = "shoot_gun",
+            spell = "shoot_spell", blunt = "shoot_blunt" },
+        generic = { laser = "shoot_laser", default = "shoot_bullet" },
+    },
+
+    -- [바로 매입] 정체 공개음 (appraisal:identity_revealed → systems/AudioEvents.reveal_for): 숨은 문제 defects 가
+    --   multi_at 개 이상 = multi (없으면 single) · 숨은 문제 하나 = single (UV 적발음과 같다) · 깨끗하면 소리 없음
+    blind_reveal = { multi_at = 2, multi = "blind_buy_multi_defect", single = "uv_defect_reveal" },
 
     -- 누르고 있는 동안만 이어지는 입력 루프(UV · 세척)와 장면 배경음·앰비언스(scene = true — scenes 목록)
     loops = {

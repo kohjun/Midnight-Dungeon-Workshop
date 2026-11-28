@@ -2,8 +2,8 @@
 -- 새벽 방어 정산 결과창 (RunState 소유). 밤 웨이브를 다 소탕하면(Combat:time_to_dawn ~= nil) 셔터를 내리기 전에 띄운다:
 --   "N일차 밤 방어 성공" · 처치 수 · 처치 보상 골드 · 과부하 보너스 골드 · 방벽 무피해 보너스(Workshop:dawn_bonus) · 획득 연마석 · 총합.
 -- 열려 있는 동안 전투는 멈춘다(is_blocking). 넘기기는 [다음 날로] 버튼 · Space 뿐 — 창 바깥 · 배경 클릭은 아무 일도 하지 않는다.
--- [다음 날로] 위 [피해 그래프](막대 아이콘) = 그 밤의 유물 · 주인공별 피해 막대그래프(ui/DamageMeterView — systems/CombatMeter)를
--- 정산 위에 펼친다(다시 누르거나 Esc = 닫기, 열린 채 Space · [다음 날로]도 그대로 넘긴다). 넘기면 → 무피해 보너스 지급 → 상단 HUD 의
+-- [다음 날로] 위 [피해 그래프](막대 아이콘) = 그 밤의 분석판(ui/NightSummaryView — 요약 카드 · 순위 · 막대 · 피해 · 점유율 · 처치,
+-- systems/CombatMeter)을 정산 위에 펼친다(다시 누르거나 Esc = 닫기, 열린 채 Space · [다음 날로]도 그대로 넘긴다). 넘기면 → 무피해 보너스 지급 → 상단 HUD 의
 -- 골드·연마석이 밤이 시작될 때 값에서 지금 값까지 빠르게 카운트업(반짝임 + coin_tally) → 남은 고요한 시간을 건너뛰고(skip_to_dawn)
 -- dawn_candle 셔터 → 다음 날(또는 길드 상점). 화면이 없는 시뮬레이션은 DayCycle 이 보너스를 바로 지급한다.
 -- 개발 도구용 set_auto_confirm(초): 열린 뒤 그 시간이 지나면 저절로 확인 (스모크 테스트가 무한 대기하지 않게).
@@ -17,10 +17,11 @@ local Frame = require("ui.Frame")
 local Lettering = require("ui.Lettering")
 local CalendarText = require("ui.CalendarText")
 local ItemRenderer = require("ui.ItemRenderer")
-local DamageMeterView = require("ui.DamageMeterView")
+local NightSummaryView = require("ui.NightSummaryView")
 local SeasonBadge = require("ui.SeasonBadge")
 local Button = require("ui.Button")
 local TransitionManager = require("ui.TransitionManager")
+local UiSheen = require("ui.UiSheen")
 local Input = require("core.Input")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
@@ -191,18 +192,26 @@ function DawnSummary:keypressed(key)
     return self:is_blocking()
 end
 
-local function row(label, value, y, color, size)
-    Draw.label_text(label, P.x + 34, y, P.w - 68, "left", size or "button", C.text)
-    Draw.label_text(value, P.x + 34, y, P.w - 68, "right", size or "button", color)
+local function row(label, value, y, color, size, alpha, dx)
+    local a = alpha or 1
+    local ox = dx or 0
+    Draw.label_text(label, P.x + 34 + ox, y, P.w - 68, "left", size or "button", C.text, a)
+    Draw.label_text(value, P.x + 34 - ox, y, P.w - 68, "right", size or "button", color, a)
 end
 
 function DawnSummary:draw()
     if self.state ~= "open" and self.state ~= "tally" then
         return
     end
-    local alpha = self.state == "tally" and math.max(0, 1 - self._time / TALLY_TIME) or 1
+    local open_p = self.state == "open" and math.min(1, self._time / 0.20) or 1
+    local pop = self.state == "open" and (0.93 + 0.07 * (1 - (1 - open_p) ^ 3 + 0.12 * math.sin(open_p * math.pi))) or 1
+    local alpha = self.state == "tally" and math.max(0, 1 - self._time / TALLY_TIME) or open_p
     LG.setColor(0, 0, 0, 0.55 * alpha)
     LG.rectangle("fill", 0, LAYOUT.top_bar.h, LAYOUT.screen.w, LAYOUT.screen.h - LAYOUT.top_bar.h)   -- HUD 는 밝게 둔다
+    LG.push()
+    LG.translate(P.x + P.w / 2, P.y + P.h / 2)
+    LG.scale(pop)
+    LG.translate(-(P.x + P.w / 2), -(P.y + P.h / 2))
     Frame.panel(P.x, P.y, P.w, P.h, { style = "dark", texture = "stone", texture_alpha = 0.2, alpha = alpha })
     local s, w = self:stats(), self._workshop
     Lettering.draw(I18n.t("dawn.title", { date = CalendarText.date(w.day) }), P.x, P.y + 22, P.w, "center", "title", "gold", alpha)
@@ -211,7 +220,7 @@ function DawnSummary:draw()
     self:_draw_rows(s, w, alpha)
     if self.state == "open" then
         if self.graph_open then         -- 그 밤 유물 · 주인공별 피해 막대그래프 (정산 위에 펼친다)
-            DamageMeterView.draw(w.meter, P.detail, { rows = P.detail.rows, detail = true, time = self._time,
+            NightSummaryView.draw(w.meter, P.detail, { time = self._time,
                 title = I18n.t("meter.detail_title", { date = CalendarText.date(w.day) }) })
         end
         self._graph:draw()
@@ -219,10 +228,18 @@ function DawnSummary:draw()
         local blink = 0.45 + 0.35 * math.sin(self._time * 4)
         Draw.text(I18n.t("dawn.hint"), P.x, P.y + P.h + 8, P.w, "center", "label", C.text_dim, blink)
     end
+    LG.pop()
 end
 
--- 정산 줄: 계절 · 간섭 배지 · 최고 무기 · 처치 보상 · 과부하 · 무피해 · 연마석 · 총합
+-- 정산 줄: 계절 · 간섭 배지 · 최고 무기 · 처치 보상 · 과부하 · 무피해 · 연마석 · 총합 (순차 슬라이드 등장)
 function DawnSummary:_draw_rows(s, w, alpha)
+    local function reveal(index)
+        if self.state ~= "open" then
+            return alpha, 0
+        end
+        local k = math.max(0, math.min(1, (self._time - index * 0.035) / 0.14))
+        return alpha * k, (1 - k) * -10
+    end
     local y = P.y + 96
     local season, level = w:season(), w:interference()
     if season ~= nil then                -- 사계절 계약: 제목 아래 가운데 계절 배지, 정산 줄은 그만큼 내린다
@@ -233,31 +250,40 @@ function DawnSummary:_draw_rows(s, w, alpha)
             self._time)
         y = y + SEASON_OFFSET
     end
+    local a0, dx0 = reveal(0)
     local best, amount = self:best_weapon()          -- 최고 무기: 작은 그림 + "+N 이름 · 피해"
     if best ~= nil then
-        ItemRenderer.draw(best, P.x + 50, y + 12, 26, { time = self._time })
+        ItemRenderer.draw(best, P.x + 50 + dx0, y + 12, 26, { time = self._time })
         local name = (best.level > 0 and ("+" .. best.level .. " ") or "") .. I18n.item_name(best)
-        Draw.label_text(name, P.x + 70, y, P.w - 104, "left", "button", C.text)
-        Draw.label_text(tostring(math.floor(amount + 0.5)), P.x + 34, y, P.w - 68, "right", "button", C.overclock)
+        Draw.label_text(name, P.x + 70 + dx0, y, P.w - 104, "left", "button", C.text, a0)
+        Draw.label_text(tostring(math.floor(amount + 0.5)), P.x + 34 - dx0, y, P.w - 68, "right", "button", C.overclock, a0)
     else
-        row(I18n.t("dawn.best_weapon"), "—", y, C.text_dim)
+        row(I18n.t("dawn.best_weapon"), "—", y, C.text_dim, nil, a0, dx0)
     end
     y = y + ROW_H
     local base = math.floor(s.kill_gold - s.overclock_gold + 0.5)
     local overclock = math.floor(s.overclock_gold + 0.5)
-    row(I18n.t("dawn.kill_gold"), string.format("+%d G", base), y, C.gold)
-    row(I18n.t("dawn.overclock_gold"), string.format("+%d G", overclock), y + ROW_H, C.overclock)
+    local a1, dx1 = reveal(1)
+    row(I18n.t("dawn.kill_gold"), string.format("+%d G", base), y, C.gold, nil, a1, dx1)
+    local a2, dx2 = reveal(2)
+    row(I18n.t("dawn.overclock_gold"), string.format("+%d G", overclock), y + ROW_H, C.overclock, nil, a2, dx2)
+    local a3, dx3 = reveal(3)
     if self._bonus > 0 then
-        row(I18n.t("dawn.flawless"), string.format("+%d G", self._bonus), y + ROW_H * 2, C.good)
+        row(I18n.t("dawn.flawless"), string.format("+%d G", self._bonus), y + ROW_H * 2, C.good, nil, a3, dx3)
     else
-        row(I18n.t("dawn.flawless_none", { damage = math.ceil(w.night_damage or 0) }), "—", y + ROW_H * 2, C.text_dim)
+        row(I18n.t("dawn.flawless_none", { damage = math.ceil(w.night_damage or 0) }), "—", y + ROW_H * 2, C.text_dim, nil, a3, dx3)
     end
-    row(I18n.t("dawn.stones"), string.format("+%d", s.stones), y + ROW_H * 3, C.stone)
+    local a4, dx4 = reveal(4)
+    row(I18n.t("dawn.stones"), string.format("+%d", s.stones), y + ROW_H * 3, C.stone, nil, a4, dx4)
     Draw.set_color(UI.color.accent, 0.5 * alpha)
     LG.setLineWidth(1)
     LG.line(P.x + 30, y + ROW_H * 4 - 6, P.x + P.w - 30, y + ROW_H * 4 - 6)
+    local a5, dx5 = reveal(5)
+    if a5 > 0.5 then
+        UiSheen.draw(P.x + 28, y + ROW_H * 4 - 3, P.w - 56, 32, { corner = 6, band = 0.24, rim = 0.16, tint = C.gold, alpha = a5 })
+    end
     row(I18n.t("dawn.total"), I18n.t("dawn.total_value", { gold = base + overclock + self._bonus, stones = s.stones }),
-        y + ROW_H * 4, C.gold, "value_small")
+        y + ROW_H * 4, C.gold, "value_small", a5, dx5)
 end
 
 return DawnSummary

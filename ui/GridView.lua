@@ -20,6 +20,8 @@ local SpriteBank = require("ui.SpriteBank")
 local UiSkin = require("ui.UiSkin")
 local SynergyChips = require("ui.SynergyChips")
 local ConduitView = require("ui.ConduitView")
+local UiSheen = require("ui.UiSheen")
+local ParticleBrushes = require("ui.ParticleBrushes")
 local ART = require("data.art")
 local Grid = require("systems.Grid")
 local ITEMS = require("data.items")
@@ -63,9 +65,10 @@ function GridView.draw_slot(area, index, workshop, input, time, tint, layer)
     local target_area, target_index = input:drop_target()
     local hover_area, hover_index = input:hovered_slot()
     local item = workshop.inventory:get(area, index)
-    if target_area == area and target_index == index then     -- 놓을 칸: 금빛 채움 + 굵은 테두리 (타일 위에서도 또렷하게)
+    if target_area == area and target_index == index then     -- 놓을 칸: 금빛 채움 + 광택 + 굵은 테두리
         Draw.set_color(C.slot_hover, 0.22)
         LG.rectangle("fill", x + 2, y + 2, w - 4, h - 4, 6, 6)
+        UiSheen.draw(x, y, w, h, { corner = 6, band = 0.26, rim = 0.40, tint = C.slot_hover, time = time })
         Draw.set_color({ 0.03, 0.02, 0.02 })
         LG.setLineWidth(5)
         LG.rectangle("line", x - 1, y - 1, w + 2, h + 2, 7, 7)
@@ -80,6 +83,7 @@ function GridView.draw_slot(area, index, workshop, input, time, tint, layer)
         LG.setLineWidth(2.5)
         LG.rectangle("line", x + 1.5, y + 1.5, w - 3, h - 3, 6, 6)
     elseif input.drag == nil and hover_area == area and hover_index == index and item ~= nil then
+        UiSheen.draw(x, y, w, h, { corner = 6, band = 0.16, rim = 0.28, tint = C.accent, time = time })
         Draw.set_color(C.accent, 0.55)
         LG.setLineWidth(2)
         LG.rectangle("line", x, y, w, h, 6, 6)
@@ -117,6 +121,8 @@ local function draw_links(workshop, time)
         LG.setLineWidth(2)
         LG.rectangle("line", x + 1, y + 1, w - 2, h - 2, 7, 7)
     end
+    local spark = ParticleBrushes.get("spark")
+    local half = ParticleBrushes.size() / 2
     for i, link in ipairs(links) do
         local x1, y1 = Slots.center("grid", link.from)
         local x2, y2 = Slots.center("grid", link.to)
@@ -129,8 +135,17 @@ local function draw_links(workshop, time)
         LG.setLineWidth(2.5)
         LG.line(x1, y1, x2, y2)
         local t = (time * 0.9 + i * 0.37) % 1
-        Draw.set_color(color)
-        LG.circle("fill", x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 4, 12)
+        local px, py = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
+        Draw.glow(px, py, 14, color, 0.72)
+        if spark ~= nil then
+            LG.setBlendMode("add")
+            Draw.set_color({ 1, 1, 1 }, 0.95)
+            LG.draw(spark, px, py, math.atan2(y2 - y1, x2 - x1), 16 / half, 5.5 / half, half, half)
+            LG.setBlendMode("alpha")
+        else
+            Draw.set_color(color)
+            LG.circle("fill", px, py, 4, 12)
+        end
     end
 end
 

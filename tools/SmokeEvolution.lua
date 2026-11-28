@@ -40,7 +40,7 @@ local function check_defects(Workshop)
     local FLAWS = require("data.items").flaws
     local w = Workshop({ difficulty = "broker" })
     w.upgrades:buy("foundation")
-    for _ = 1, 4 do w.upgrades:buy("conduit") end
+    for _ = 1, 3 do w.upgrades:buy("conduit") end
     local center = weapon(w, "flame_sword", "grid", 13, { grade = "common", flaw = "crack" })
     local near, far = weapon(w, "flame_sword", "grid", 12), weapon(w, "flame_sword", "grid", 1)
     check(Wear.neighbor_mult(w.inventory, 12) == FLAWS.crack.neighbor_wear and Wear.neighbor_mult(w.inventory, 1) == 1,

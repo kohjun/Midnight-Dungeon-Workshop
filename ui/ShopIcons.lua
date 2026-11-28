@@ -2,13 +2,18 @@
 -- 길드 상점 품목 전용 벡터 아이콘 (ui/GuildShopTab 이 쓴다) — 굵은 먹 외곽선 + 금속 · 유리 · 돌 음영 + 은은한 빛. 규칙 계산 없음.
 --   ShopIcons.draw(id, cx, cy, size, time) — id = data/shop.lua 의 day_offers (uv_pack · water_barrel · repair_kit · tempering_stone)
 --   모르는 id 는 금화 심볼(ui/HudSymbols)로 그린다.
+-- 사람이 그려 넣은 그림(data/art.lua 의 shop_icons — assets/ui/shop/<id>.png)이 있으면 벡터 아이콘 대신 그 그림을 같은 자리 ·
+-- 같은 크기 상자에 비율을 지켜 그린다 (파일이 없거나 못 읽으면 아래 벡터 아이콘 그대로 — --missing-assets 도 같다).
+--   ShopIcons.image(id) · source(id)("image" | "vector") · path(id) · reload() — 한 번만 읽고 캐시, reload() 가 다시 찾는다
 
 local Draw = require("ui.Draw")
 local HudSymbols = require("ui.HudSymbols")
+local ART = require("data.art")
 
 local ShopIcons = {}
 
 local LG = love.graphics
+local _images = {}          -- id -> Image | false (없음 · 못 읽음)
 local INK = { 0.04, 0.03, 0.03 }
 local BRASS, BRASS_DARK = { 0.88, 0.68, 0.32 }, { 0.52, 0.36, 0.14 }
 local WHITE = { 1, 1, 1 }
@@ -132,11 +137,59 @@ function ICONS.tempering_stone(s, time)
     end
 end
 
+-- 그 품목 그림의 경로 (shop_icons.dir + <id>.png)
+function ShopIcons.path(id)
+    return ART.shop_icons.dir .. id .. ".png"
+end
+
+-- 사람이 그려 넣은 그림 (없거나 읽지 못하면 nil — 한 번만 시도하고, reload() 뒤에 다시 찾는다)
+function ShopIcons.image(id)
+    if type(id) ~= "string" or ART.shop_icons == nil then
+        return nil
+    end
+    local image = _images[id]
+    if image == nil then
+        image = false
+        local path = ShopIcons.path(id)
+        if love.filesystem.getInfo(path, "file") ~= nil then
+            local ok, loaded = pcall(LG.newImage, path, { mipmaps = true })
+            if ok then
+                loaded:setFilter("linear", "linear")
+                pcall(loaded.setMipmapFilter, loaded, "linear")      -- 2048px 원화를 90px 칸에 줄여도 계단 · 반짝임 없이
+                image = loaded
+            else
+                print("[ShopIcons] failed to load " .. path .. ": " .. tostring(loaded))
+            end
+        end
+        _images[id] = image
+    end
+    return image or nil
+end
+
+-- 지금 그리는 경로: "image"(그려 넣은 PNG) · "vector"(코드 아이콘)
+function ShopIcons.source(id)
+    return ShopIcons.image(id) ~= nil and "image" or "vector"
+end
+
+function ShopIcons.reload()
+    _images = {}
+end
+
+-- 원점 중심 size 상자 안에 비율을 지켜 (긴 변 = size × fit)
+local function draw_image(image, size)
+    local w, h = image:getDimensions()
+    local scale = size * (ART.shop_icons.fit or 1) / math.max(w, h)
+    LG.setColor(1, 1, 1, 1)
+    LG.draw(image, 0, 0, 0, scale, scale, w / 2, h / 2)
+end
+
 function ShopIcons.draw(id, cx, cy, size, time)
     LG.push("all")
     LG.translate(cx, cy)
-    local icon = ICONS[id]
-    if icon ~= nil then
+    local icon, image = ICONS[id], ShopIcons.image(id)
+    if image ~= nil then
+        draw_image(image, size)
+    elseif icon ~= nil then
         icon(size / 2, time)
     else
         HudSymbols.draw("coin", 0, 0, size, time)

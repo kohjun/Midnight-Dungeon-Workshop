@@ -16,6 +16,7 @@ local Lettering = require("ui.Lettering")
 local ItemRenderer = require("ui.ItemRenderer")
 local AwakenText = require("ui.AwakenText")
 local CursorManager = require("ui.CursorManager")
+local UiSheen = require("ui.UiSheen")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -104,10 +105,13 @@ local function draw_card(self, i, id)
     local tier = AwakenText.tier(id)
     local color = AwakenText.tier_color(tier)
     local hover = self._hover == i
-    local lift = hover and -6 or 0
+    local lift = hover and -7 or 0
     local pulse = 0.5 + 0.5 * math.sin(self._time * 3 + i)
+    local cx, cy = r.x + r.w / 2, r.y + r.h / 2
     LG.push()
-    LG.translate(0, lift + self._anim.rise * (1 + i * 0.3))
+    LG.translate(cx, cy + lift + self._anim.rise * (1 + i * 0.3))
+    LG.scale(hover and 1.03 or 1.0)
+    LG.translate(-cx, -cy)
     LG.setColor(0, 0, 0, 0.5)
     LG.rectangle("fill", r.x + 5, r.y + 8, r.w, r.h, 12, 12)
     Draw.set_color({ 0.06, 0.04, 0.05 })
@@ -116,8 +120,11 @@ local function draw_card(self, i, id)
     LG.rectangle("fill", r.x, r.y, r.w, r.h, 12, 12)
     Draw.set_color({ 0.20, 0.13, 0.14 }, 0.8)
     LG.rectangle("fill", r.x + 6, r.y + 6, r.w - 12, r.h * 0.42, 9, 9)
+    UiSheen.draw(r.x, r.y, r.w, r.h, {
+        corner = 12, tint = color, band = hover and 0.34 or 0.16, rim = hover and 0.42 or 0.24, time = self._time + i * 0.8,
+    })
     LG.setBlendMode("add")
-    Draw.glow(r.x + r.w / 2, r.y + 88, 90 + 10 * pulse, color, (hover and 0.42 or 0.24) + 0.1 * pulse)
+    Draw.glow(r.x + r.w / 2, r.y + 88, 90 + 10 * pulse, color, (hover and 0.44 or 0.24) + 0.1 * pulse)
     LG.setBlendMode("alpha")
     Draw.set_color(color, hover and 1 or 0.8)
     LG.setLineWidth(hover and 3 or 2)

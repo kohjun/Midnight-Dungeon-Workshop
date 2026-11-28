@@ -23,9 +23,14 @@ local function check_unlocks()
     local Progress = require("systems.Progress")
     local DIFFICULTIES = require("data.difficulties")
     local ContractCards = require("ui.ContractCards")
-    check(#DIFFICULTIES.order == 5 and DIFFICULTIES.rows[1] == 3 and DIFFICULTIES.rows[2] == 2, "five contracts in rows of 3 + 2")
-    local first, fourth = ContractCards.rect(1), ContractCards.rect(4)
-    check(fourth.y > first.y + first.h and ContractCards.rect(5).x > fourth.x, "bottom row sits below the top row")
+    check(#DIFFICULTIES.order == 5 and #DIFFICULTIES.rows == 1 and DIFFICULTIES.rows[1] == 5, "five contracts side by side in one row")
+    for i = 2, 5 do
+        local left, right = ContractCards.rect(i - 1), ContractCards.rect(i)
+        check(right.y == left.y and right.x >= left.x + left.w, "card " .. i .. " stands in its own column to the right")
+    end
+    local paper = require("data.layout").difficulty.parchment
+    check(ContractCards.rect(1).x >= paper.x and ContractCards.rect(5).x + ContractCards.rect(5).w <= paper.x + paper.w,
+        "the five columns fit on the parchment")
     Progress.use_memory_only()
     for _, id in ipairs({ "apprentice", "broker", "veteran" }) do
         check(Progress.is_unlocked(id), id .. " is open from the start")
@@ -196,18 +201,21 @@ local function check_render(shots)
     end
 end
 
--- 계약서 카드의 요약 줄은 가장 작은 글자 크기에서도 한 줄 (ko · en). 배포 글꼴이 있을 때만 (없으면 대체 글꼴 폭이 다르다)
+-- 계약서 카드의 특수 규칙은 항목마다 한 줄씩(길면 두 줄까지) 열 안에 들어간다 (ko · en), '·' 로 잇지 않는다.
+-- 배포 글꼴이 있을 때만 폭을 잰다 (없으면 대체 글꼴 폭이 다르다)
 local function check_card_text()
-    if love.filesystem.getInfo("assets/fonts/body.ttf") == nil then
-        return
-    end
     local I18n, Draw, ContractCards = require("systems.I18n"), require("ui.Draw"), require("ui.ContractCards")
-    local font, width = Draw.font(require("data.ui").font_size.tiny), ContractCards.inner_width()
+    local fonts = love.filesystem.getInfo("assets/fonts/body.ttf") ~= nil
+    local font, width = Draw.font(ContractCards.RULE_SIZE), ContractCards.rule_width()
     for _, code in ipairs(I18n.languages()) do
         local texts = require("data.locales." .. code .. ".game").difficulty
         for _, id in ipairs(require("data.difficulties").order) do
-            for _, line in ipairs(texts[id] and texts[id].summary or {}) do
-                check(font:getWidth("· " .. line) <= width, code .. ": difficulty." .. id .. " summary overflows the card: " .. line)
+            local rules = texts[id].rules
+            check(rules ~= nil and #rules >= 3 and texts[id].summary == nil, code .. ": difficulty." .. id .. " lists its rules one per line")
+            for _, line in ipairs(rules) do
+                check(not line:find("·", 1, true), code .. ": difficulty." .. id .. " rule joins items with '·': " .. line)
+                local _, wrapped = font:getWrap(line, width)
+                check(not fonts or #wrapped <= 2, code .. ": difficulty." .. id .. " rule needs more than two lines: " .. line)
             end
         end
     end
@@ -220,7 +228,7 @@ function SmokeContracts.run(log, shots)
     check_risks()
     check_energy()
     check_render(shots)
-    log("contracts ok (5 cards 3+2, abyss via any tier 1-3 clear, ??? sealed; 10-day months, 4 seasons, boss cycle; "
+    log("contracts ok (5 cards in 5 columns, abyss via any tier 1-3 clear, ??? sealed; 10-day months, 4 seasons, boss cycle; "
         .. "overclock wear x1/x1.8/x2.8 summer/x3.0 abyss spring/x3.597 abyss summer just under the x3.6 clamp; "
         .. "UV 16.2%%/s, water 5.4%% per 10%%, low warning once; kill gold x0.45)")
 end

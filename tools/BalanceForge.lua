@@ -171,7 +171,9 @@ function BalanceForge.plan_day(w, record)
             note_capped(w, record, item, touched)
             return
         end
-        if not touched[item] and affordable(w, item) and spare_stones(w, item) then
+        -- 성장 강화는 다음 결계 유지비 적립분(tools/BalanceGuild.savings)을 건드리지 않는다 (정비는 그대로)
+        local saved = w.gold - (w.forge:cost(item) or 0) >= require("tools.BalanceGuild").savings(w)
+        if not touched[item] and saved and affordable(w, item) and spare_stones(w, item) then
             touched[item] = true
             left = left - 1
             forge_cell(w, cell.index, record, "forge_grow")

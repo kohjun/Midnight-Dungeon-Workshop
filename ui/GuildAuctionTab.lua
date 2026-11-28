@@ -1,8 +1,10 @@
 -- ui/GuildAuctionTab.lua
 -- 길드 창 [경매장] 탭 (ui/GuildModalView 가 소유 — 규칙 systems/GuildAuction, 수치 data/auction.lua, 좌표 LAYOUT.guild.auction).
---   위 띠: 세션 전 = [경매 시작] + "오늘 n / 1" · 세션 중 = 남은 시간 막대 "32초" (창을 닫아도 흐른다 — [길드] 버튼 배지)
---   매물 줄(최대 5): 종류 태그(팝니다 금빛 · 삽니다 청록) · 그림 · 이름 "+N 이름 · 3성" · 값 "N G · 시세 x1.05" · 남은 수명 막대 ·
---   [구매 N G] / [판매 N G] (골드 부족 · 맞는 내 유물 없음이면 어둡게). 서술 문장 없음.
+--   세션 전 · 오늘 끝: 탭 정중앙 안내판(ui/GuildAuctionHero — 제목 · 남은 개최 배지 · 등장 매물 4줄 · 제한 시간) 안의 큰 금빛
+--     [경매 시작] (열 수 있으면 금빛 번짐 · 맥동 테두리, 오늘 끝이면 어둡게 + "오늘 경매 끝 / 아침 초기화")
+--   세션 중: 위 띠 = 남은 시간 막대 "32초" · 오늘 n / 1 · 보유 골드 (창을 닫아도 흐른다 — [길드] 버튼 배지)
+--   매물 줄(최대 5): 종류 태그(팝니다 금빛 · 삽니다 청록) · 그림 · 이름 "+N 이름 | 3성" · 값 "N G | 시세 x1.05" · 남은 수명 막대 ·
+--   [구매 N G] / [판매 N G] (골드 부족 · 맞는 내 유물 없음이면 어둡게). 서술 문장 없음, 한 줄 안의 구분은 "|" 세로선.
 --   좌표(스모크 테스트): GuildAuctionTab.start_rect() · row_rect(i) · button_rect(i)
 
 local Class = require("lib.classic")
@@ -13,6 +15,7 @@ local Frame = require("ui.Frame")
 local Icons = require("ui.Icons")
 local ItemRenderer = require("ui.ItemRenderer")
 local EvolutionText = require("ui.EvolutionText")
+local GuildAuctionHero = require("ui.GuildAuctionHero")
 local AUCTION = require("data.auction")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
@@ -43,7 +46,7 @@ function GuildAuctionTab:new(workshop, clerk)
     self._workshop, self._clerk = workshop, clerk
     local auction = workshop.auction
     self._start = Button(GuildAuctionTab.start_rect(), function() return I18n.t("auction.start") end, {
-        style = "accent", icon = "hourglass",
+        style = "accent", icon = "hourglass", text = { role = "ui", size = 20 }, hover_scale = 0.05,
         visible = function() return not auction.active end,
         enabled = function() return auction:block() == nil end,
         disabled_message = function() return I18n.t(auction:block() or "auction.used") end,
@@ -124,16 +127,23 @@ local function bar(x, y, w, h, ratio, color)
     LG.rectangle("fill", x, y, w * math.max(0, math.min(1, ratio)), h, h / 2, h / 2)
 end
 
+-- 세션 중 위 띠: 남은 시간 막대 · 오늘 n / 1 · 보유 골드
 function GuildAuctionTab:_top()
     local auction, t = self._workshop.auction, A.top
     Frame.inset(t.x, t.y, t.w, t.h, 8)
     local used = I18n.t("auction.today", { count = auction.used_today, max = AUCTION.per_day })
     Draw.text(used, t.x + t.w - 220, t.y + 10, 206, "right", SIZE.small, C.text_dim)
     Draw.text(I18n.t("auction.gold", { gold = self._workshop.gold }), t.x + t.w - 220, t.y + 34, 206, "right", SIZE.small, C.gold)
-    if auction.active then
-        local seconds = math.max(0, math.ceil(auction.time_left))
-        Draw.text(I18n.t("auction.time", { seconds = seconds }), t.x + 16, t.y + 8, 240, "left", "button", C.accent)
-        bar(t.x + 16, t.y + 42, t.w - 260, 12, auction.time_left / AUCTION.duration, seconds <= 10 and C.danger or C.gold)
+    local seconds = math.max(0, math.ceil(auction.time_left))
+    Draw.text(I18n.t("auction.time", { seconds = seconds }), t.x + 16, t.y + 8, 240, "left", "button", C.accent)
+    bar(t.x + 16, t.y + 42, t.w - 260, 12, auction.time_left / AUCTION.duration, seconds <= 10 and C.danger or C.gold)
+end
+
+-- 세션 전 · 오늘 끝: 정중앙 안내판 + 큰 [경매 시작]
+function GuildAuctionTab:_idle()
+    GuildAuctionHero.draw(self._workshop.auction)
+    if self._start:is_enabled() then
+        GuildAuctionHero.draw_button_glow(self._start.rect, self._start._anim.hover, love.timer.getTime())
     end
     self._start:draw()
 end
@@ -164,15 +174,19 @@ local function draw_listing(self, i, listing)
     end
     local text_x, text_w = r.x + 172, r.w - A.button_w - 196
     Draw.text(name, text_x, r.y + 10, text_w, "left", Draw.fit_size(name, text_w, { "item_name", SIZE.body, SIZE.small }), C.text)
-    Draw.text(detail .. " · " .. I18n.t("auction.ratio", { ratio = string.format("%.2f", listing.ratio or 1) }),
+    Draw.text(detail .. " | " .. I18n.t("auction.ratio", { ratio = string.format("%.2f", listing.ratio or 1) }),
         text_x, r.y + 38, text_w, "left", SIZE.small, C.gold)
     bar(text_x, r.y + r.h - 12, text_w, 5, listing.life / listing.max_life, color)
     self._rows[i]:draw()
 end
 
 function GuildAuctionTab:draw()
-    self:_top()
     local auction = self._workshop.auction
+    if not auction.active then
+        self:_idle()
+        return
+    end
+    self:_top()
     for i, listing in ipairs(auction.listings) do
         draw_listing(self, i, listing)
     end

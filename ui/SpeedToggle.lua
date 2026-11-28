@@ -1,6 +1,6 @@
 -- ui/SpeedToggle.lua
--- 밤 전투 배속 세그먼트 버튼 [x1 | x2 | x3] (ui/NightLayoutView 가 레인 오른쪽 위에 그린다 — 누르기는 ui/WorkshopButtons 의
--- 숨은 버튼 speed_1 · speed_2 · speed_3, Tab 순환은 숨은 버튼 speed). 규칙 계산 없음 — 값은 Settings 의 night_speed.
+-- 밤 전투 배속 세그먼트 버튼 [x1 | x2] (ui/NightLayoutView 가 레인 오른쪽 위에 그린다 — 누르기는 ui/WorkshopButtons 의
+-- 숨은 버튼 speed_1 · speed_2, Tab 순환은 숨은 버튼 speed). 규칙 계산 없음 — 값은 Settings 의 night_speed.
 --   어두운 철판 틀 + 황동 테두리 · 칸 사이 황동 구분선. 지금 배속 칸 = 황금 테두리 + 따뜻한 호박색 안쪽 하이라이트 + 금빛 글자,
 --   나머지 칸 = 양피지빛 흐린 글자 (호버하면 살짝 밝아진다). 틀 바로 왼쪽에 Tab 단축키 칩.
 
@@ -39,7 +39,7 @@ function SpeedToggle.draw(input, time)
     LG.rectangle("fill", group.x, group.y, group.w, group.h, CORNER, CORNER)
     Draw.set_color(RIM)
     LG.rectangle("fill", group.x + 2, group.y + 2, group.w - 4, group.h * 0.42, CORNER - 2, CORNER - 2)
-    for i = 1, 3 do
+    for i = 1, 2 do
         local r = SpeedToggle.segment_rect(i)
         local active = i == current
         if active then                                           -- 따뜻한 안쪽 하이라이트 + 황금 테두리

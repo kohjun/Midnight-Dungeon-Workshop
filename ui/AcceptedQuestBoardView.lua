@@ -29,7 +29,7 @@ local L = LAYOUT.quest_board
 local K, CARD = L.cork, L.card
 local C = UI.color
 local SIZE = UI.font_size
-local BUTTON_SPACE = 64
+local BUTTON_SPACE = 56          -- 카드 아래 [보상 수령] · [납품] 자리 (보상은 한 행에 하나 — ui/QuestPinCards)
 
 function AcceptedQuestBoardView.close_rect()
     return L.close

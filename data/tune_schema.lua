@@ -23,6 +23,15 @@ return {
             { path = "ui.chain.burst", label = "chain_burst", min = 4, max = 20, step = 1 },
             { path = "ui.chain.style", label = "chain_style", min = 1, max = 2, step = 1 },
         } },
+        { id = "motion", demo = "lane", items = {       -- 패치 D-2 몸놀림 (ui/LaneHeroMotion · ui/EntityMotion) · 격자 시트 (ui/SheetBodies)
+            { path = "animations.hero.motion.windup", label = "hero_windup", min = 0.04, max = 0.4, step = 0.01 },
+            { path = "animations.hero.motion.lunge", label = "hero_lunge", min = 0, max = 40, step = 1 },
+            { path = "animations.hero.motion.recover", label = "hero_recover", min = 0.06, max = 0.6, step = 0.01 },
+            { path = "animations.death.time", label = "death_time", min = 0.15, max = 1.2, step = 0.01 },
+            { path = "battle_anim.defaults.scale", label = "sheet_scale", min = 0.6, max = 1.8, step = 0.01 },
+            { path = "battle_anim.defaults.fps", label = "sheet_fps", min = 10, max = 60, step = 1 },
+            { path = "battle_anim.play.hurt_share", label = "hurt_share", min = 0.05, max = 1, step = 0.01 },
+        } },
         { id = "portal", demo = "portal", items = {
             { path = "portal_combat.hero.speed", label = "portal_speed", min = 120, max = 420, step = 5 },
             { path = "portal_combat.hero.roll.distance", label = "roll_distance", min = 60, max = 260, step = 5 },
@@ -34,15 +43,46 @@ return {
             { path = "portal_combat.feel.zoom.scale", label = "zoom", min = 1.0, max = 1.25, step = 0.005 },
             { path = "portal_combat.resonance.freeze", label = "freeze", min = 0, max = 0.8, step = 0.01 },
         } },
+        { id = "vfx", demo = "forge", items = {
+            { path = "ui.fx.particle_density", label = "particle_density", min = 0.25, max = 2.0, step = 0.05 },
+            { path = "ui.fx.shader_intensity", label = "shader_intensity", min = 0.2, max = 2.0, step = 0.05 },
+            { path = "ui.fx.ui_sheen", label = "ui_sheen", min = 0.0, max = 2.0, step = 0.05 },
+        } },
     },
     -- 효과음 탭: 소리마다 "audio.sfx.<이름>.volume" · "audio.sfx.<이름>.jitter"(분류 지터 폭 배율, 0 = 끔) — 루프는 "audio.loops.<이름>.volume"
     sfx = {
         volume = { min = 0, max = 1.5, step = 0.05 },
         jitter = { min = 0, max = 2, step = 0.25 },
     },
-    -- UI 탭: 스킨 슬롯 여백 "ui_skin.slots.<슬롯>.left|right|top|bottom" (원본 이미지 픽셀)
+    -- 후처리 탭(ui/TunePanelPostFx): master = 마스터 ON/OFF 경로, 그룹마다 toggle = 그 효과 ON/OFF 경로(true / false) ·
+    -- items = 슬라이더 (기본값은 data/post_fx.lua). 그룹 id = moonshine 효과 이름 (로케일 tune.postfx.groups.<id>)
+    post_fx = {
+        master = "post_fx.enabled",
+        groups = {
+            { id = "vignette", toggle = "post_fx.vignette.enabled", items = {
+                { path = "post_fx.vignette.opacity", label = "opacity", min = 0, max = 0.8, step = 0.01 },
+                { path = "post_fx.vignette.radius", label = "radius", min = 0.3, max = 1.6, step = 0.01 },
+                { path = "post_fx.vignette.softness", label = "softness", min = 0.05, max = 1.2, step = 0.01 },
+            } },
+            { id = "colorgradesimple", toggle = "post_fx.colorgradesimple.enabled", items = {
+                { path = "post_fx.colorgradesimple.factors.1", label = "r", min = 0.7, max = 1.3, step = 0.01 },
+                { path = "post_fx.colorgradesimple.factors.2", label = "g", min = 0.7, max = 1.3, step = 0.01 },
+                { path = "post_fx.colorgradesimple.factors.3", label = "b", min = 0.7, max = 1.3, step = 0.01 },
+            } },
+            { id = "glow", toggle = "post_fx.glow.enabled", items = {
+                { path = "post_fx.glow.strength", label = "strength", min = 0, max = 8, step = 1 },
+                { path = "post_fx.glow.min_luma", label = "min_luma", min = 0.5, max = 1.0, step = 0.01 },
+            } },
+            { id = "chromasep", toggle = "post_fx.chromasep.enabled", items = {
+                { path = "post_fx.chromasep.peak_radius", label = "peak_radius", min = 0, max = 12, step = 0.5 },
+                { path = "post_fx.chromasep.decay_sec", label = "decay_sec", min = 0.04, max = 0.6, step = 0.01 },
+            } },
+        },
+    },
+    -- UI 탭: 스킨 슬롯 여백 "ui_skin.slots.<슬롯>.left|right|top|bottom" · 배율 "scale"
     ui = {
         inset = { min = 0, max = 96, step = 1 },
+        scale = { min = 0.25, max = 1.5, step = 0.05 },
         sides = { "left", "right", "top", "bottom" },
     },
 }

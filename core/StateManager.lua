@@ -14,6 +14,8 @@
 -- 최상위 층(커스텀 커서, ui/CursorManager 가 등록): 오버레이보다 나중에 갱신하고, 레터박스 띠까지 덮도록 Viewport 밖에서
 -- 그린다. 입력은 잠금 검사 전에 먼저 받는다 (포인터 콜백은 논리 좌표). 종료가 확정되면 quit() 을 부른다.
 --   top = { update(dt), draw(), input(callback, ...), quit() }
+-- 후처리(ui/PostFx 가 등록): 게임 화면(상태 스택 · 화면 전환)만 감싸 그린다 — --tune 개발 도구 층과 커서는 그 바깥.
+--   post = { draw(render), resize(w, h) }  (없거나 실패하면 render 를 그대로 — 판단은 ui/PostFx)
 
 local Viewport = require("core.Viewport")
 
@@ -143,6 +145,12 @@ function StateManager.set_top_layer(layer)
     _top = layer
 end
 
+local _post = nil
+
+function StateManager.set_post_process(post)
+    _post = post
+end
+
 -- 개발 도구 층 (tools/DevTune 의 --tune 패널 — 배포 게임에서는 늘 nil): { update(dt), draw(), input(callback, ...) }
 -- 모든 상태 · 화면 전환 위(커서 아래)에 논리 좌표로 그리고, 입력을 상태보다 먼저 받는다 — input 이 true 면 그 입력을 먹는다
 local _dev = nil
@@ -193,8 +201,8 @@ function StateManager.update(dt)
     end
 end
 
--- 오버레이를 위해 스택 전체를 아래 → 위 순서로 그린다. 화면 전환 오버레이는 맨 위 (흔들림은 화면 전체에 건다).
-function StateManager.draw()
+-- 게임 화면: 스택 전체를 아래 → 위 순서로 그린다. 화면 전환 오버레이는 맨 위 (흔들림은 화면 전체에 건다).
+local function draw_screen()
     Viewport.push()
     if _overlay ~= nil then
         _overlay.push_transform()
@@ -206,10 +214,20 @@ function StateManager.draw()
         _overlay.pop_transform()
         _overlay.draw()
     end
-    if _dev ~= nil then
-        _dev.draw()
-    end
     Viewport.pop()
+end
+
+function StateManager.draw()
+    if _post ~= nil then
+        _post.draw(draw_screen)        -- 후처리 체인 (꺼짐 · 실패면 그대로)
+    else
+        draw_screen()
+    end
+    if _dev ~= nil then                -- --tune 패널: 후처리 바깥 (슬라이더 · 수치가 늘 선명하게)
+        Viewport.push()
+        _dev.draw()
+        Viewport.pop()
+    end
     if _top ~= nil then
         _top.draw()      -- 커스텀 커서: 모달 · 화면 전환 · 레터박스 띠보다 위
     end
@@ -244,6 +262,9 @@ function StateManager.dispatch(callback, ...)
         if consumed then
             return nil
         end
+    end
+    if callback == "resize" and _post ~= nil then
+        _post.resize(...)              -- 후처리 캔버스를 새 창 크기로
     end
     local entry = top_entry()
     if entry == nil then

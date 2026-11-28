@@ -13,6 +13,8 @@
 --              밤 레인에서 자동 시전, 포탈 공명 필살기 위력 x resonance[4]) · 5성 = 궁극: 두 분기 모두 + 스킬 위력 x ultimate.power ·
 --              쿨타임 x ultimate.cooldown · 공명 필살기 x resonance[5]
 --   late_stars : 후반(from_day 일부터) · 심연 무한 모드 손님 무기가 2성 · 3성 완제품으로 올 확률
+--   refund_ratio : +1 이상 강화된 재료를 흡수하면 그 단계까지의 기대 강화 비용(systems/ItemValuation.forge_expectation)의 이 몫을
+--                  골드로 돌려준다 — 그 재료의 일반 판매가(기준 가치 × sale_ratio)를 넘지 않는다, +0 재료는 0
 
 return {
     max_star = 5,
@@ -20,6 +22,7 @@ return {
     unit = { 100, 300, 900, 3600, 18000 },
     crack_ratio = 0.45,
     kin_ratio = 0.25,
+    refund_ratio = 0.45,
     catalysts = { mid = 300, high = 900 },
     catalyst_order = { "mid", "high" },
     attack_mult = { 1.8, 1.8, 2.2, 2.8, 3.8 },

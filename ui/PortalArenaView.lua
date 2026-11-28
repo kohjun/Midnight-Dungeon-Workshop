@@ -117,13 +117,21 @@ end
 local function draw_lane(h, time)
     local a, b = math.min(h.x1, h.x2), math.max(h.x1, h.x2)
     local k = math.min(1, h.t / h.warn)
+    local urgent = k > 0.72 and (0.5 + 0.5 * math.sin(time * 28)) or 0
     Draw.set_color(INK, 0.5)
     LG.rectangle("fill", a, h.y - h.half, b - a, h.half * 2)
     local fill_to = h.x1 + (h.x2 - h.x1) * k
-    Draw.set_color(CRIMSON, 0.34 + 0.12 * math.sin(time * 14))
+    Draw.set_color(CRIMSON, 0.34 + 0.12 * math.sin(time * 14) + 0.16 * urgent)
     LG.rectangle("fill", math.min(h.x1, fill_to), h.y - h.half, math.abs(fill_to - h.x1), h.half * 2)
-    Draw.set_color(CRIMSON, 0.85)
-    LG.setLineWidth(2)
+    if k > 0.05 and k < 1 then                         -- 충전 앞선 발광 띠
+        LG.setBlendMode("add")
+        Draw.set_color({ 1.0, 0.72, 0.55 }, 0.65 + 0.25 * urgent)
+        LG.setLineWidth(4)
+        LG.line(fill_to, h.y - h.half, fill_to, h.y + h.half)
+        LG.setBlendMode("alpha")
+    end
+    Draw.set_color(CRIMSON, 0.85 + 0.15 * urgent)
+    LG.setLineWidth(2 + urgent)
     LG.line(a, h.y - h.half, b, h.y - h.half)
     LG.line(a, h.y + h.half, b, h.y + h.half)
     if h.front ~= nil then                             -- 파동 앞머리
@@ -138,6 +146,7 @@ local function draw_circle(h, time)
     local ry = h.r * Physics.SQUASH
     if h.burst ~= nil and h.burst > 0 then             -- 터지는 순간
         local k = 1 - h.burst / 0.35
+        Draw.glow(h.x, h.y, h.r * (0.9 + k * 0.4), { 1, 0.55, 0.35 }, 0.55 * (1 - k))
         Draw.set_color({ 1, 0.55, 0.35 }, 0.7 * (1 - k))
         LG.setLineWidth(6)
         LG.ellipse("line", h.x, h.y, h.r * (1 + k * 0.3), ry * (1 + k * 0.3), 40)
@@ -146,13 +155,19 @@ local function draw_circle(h, time)
         return
     end
     local k = math.min(1, h.t / h.warn)
+    local urgent = k > 0.75 and (0.5 + 0.5 * math.sin(time * 30)) or 0
     Draw.set_color(INK, 0.45)
     LG.ellipse("fill", h.x, h.y, h.r, ry, 40)
-    Draw.set_color(CRIMSON, 0.3)
+    Draw.set_color(CRIMSON, 0.28 + 0.18 * urgent)
     LG.ellipse("fill", h.x, h.y, h.r * k, ry * k, 40)
+    LG.setBlendMode("add")
+    Draw.set_color({ 1.0, 0.65, 0.45 }, 0.35 + 0.45 * urgent)
+    LG.setLineWidth(2)
+    LG.ellipse("line", h.x, h.y, h.r * k, ry * k, 40)
+    LG.setBlendMode("alpha")
     local tracking = h.follow ~= nil and h.t <= h.track
-    Draw.set_color(CRIMSON, tracking and 0.5 + 0.4 * math.sin(time * 16) or 0.9)
-    LG.setLineWidth(tracking and 2 or 3)
+    Draw.set_color(CRIMSON, tracking and 0.5 + 0.4 * math.sin(time * 16) or (0.85 + 0.15 * urgent))
+    LG.setLineWidth((tracking and 2 or 3) + urgent)
     LG.ellipse("line", h.x, h.y, h.r, ry, 40)
 end
 

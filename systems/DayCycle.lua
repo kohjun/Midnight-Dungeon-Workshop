@@ -1,6 +1,7 @@
 -- systems/DayCycle.lua
--- 낮/밤/상점 전환 흐름: 밤 종료 → 일일 수익(수익이 큰 진열품 몇 점까지 전액, 나머지는 일부 — balance.economy) → 길드 의뢰 판정(보상 정산 · 기한 초과 위약금) → 결계 유지비(매달 말일, 미달 시 파산) →
--- (납부 성공 시) 길드 보급 상점 → 다음 날 아침(호출비 · 상점 하루 수량 초기화, 자원 보충,
+-- 낮/밤/상점 전환 흐름: 밤 종료 → 일일 수익(수익이 큰 진열품 몇 점까지 전액, 나머지는 일부 — balance.economy) → 길드 의뢰 판정(보상 정산 · 기한 초과 위약금) →
+-- (그날 낮에 결계 유지비를 낸 밤이면) 길드 보급 상점 → 다음 날 아침(호출비 · 상점 하루 수량 초기화, 자원 보충,
+-- 결계 유지비는 새벽이 아니라 징수일(D-0) 낮에 낸다 — Workshop:settle_tribute · 모자라면 evict(퇴거 확정) = 파산.
 -- 길드 의뢰 갱신(2 · 5 · 8 …일) · 사계절 계약이면 새 계절 알림 calendar:season_changed,
 -- '스승의 흔적' 캠페인이면 새 달 아침에 포탈 간섭 단계 상승 알림 calendar:interference_rose).
 
@@ -49,15 +50,6 @@ function DayCycle.finish_night(workshop)
     EventBus.emit("phase:night_ended", { day = workshop.day })
     workshop._pending_income = collect_income(workshop)
     workshop.quests:settle_night()
-    if workshop.tribute:is_due_day(workshop.day) then     -- 받을 의뢰 보상(그 밤 달성 포함)은 결계 유지비 징수 전에 먼저 정산
-        while workshop.quests:claim() do end
-    end
-
-    local paid = workshop.tribute:collect(workshop.day)
-    if paid == false then
-        workshop.result = "bankrupt"
-        return
-    end
     if workshop.result ~= nil then
         return
     end
@@ -65,13 +57,23 @@ function DayCycle.finish_night(workshop)
         workshop.result = "victory"
         return
     end
-    if paid == true then
+    if workshop.tribute:is_paid(workshop.day) then          -- 그날 낮에 결계 유지비를 낸 밤: 길드 보급 상점 → 다음 날
         workshop.phase = "shop"
         workshop.shop:open(workshop.day)
         EventBus.emit("phase:shop_opened", { day = workshop.day })
         return
     end
     DayCycle.start_next_day(workshop)
+end
+
+-- 결계 유지비 미납 확정 (퇴거 경고 창 [퇴거 확정] · 밸런스 시뮬): economy:tribute_missed → 즉시 퇴거(파산)
+function DayCycle.evict(workshop)
+    if workshop.result ~= nil or workshop.tribute:due_today(workshop.day) == nil then
+        return false
+    end
+    workshop.tribute:evict(workshop.day)
+    workshop.result = "bankrupt"
+    return true
 end
 
 function DayCycle.start_next_day(workshop)

@@ -34,13 +34,15 @@ function W.frame(rect, alpha)
     LG.rectangle("line", rect.x + 0.5, rect.y + 0.5, rect.w - 1, rect.h - 1, 6, 6)
 end
 
--- 버튼 (opts.active = 고른 탭 · 켜짐, opts.hot = 포인터가 올라감, opts.dim = 누를 수 없음)
+-- 버튼 (opts.ok = 적용 ON 녹색, opts.active = 선택 · 강조 금색, opts.hot = 호버, opts.dim = 비활성)
 function W.button(rect, label, opts)
     opts = opts or {}
-    local fill = opts.active and { 0.42, 0.32, 0.12 } or (opts.hot and { 0.24, 0.2, 0.26 } or { 0.14, 0.12, 0.16 })
+    local fill = opts.ok and { 0.14, 0.34, 0.2 } or (opts.active and { 0.42, 0.32, 0.12 }
+        or (opts.hot and { 0.24, 0.2, 0.26 } or { 0.14, 0.12, 0.16 }))
+    local border = opts.ok and C.good or (opts.active and C.gold or W.LINE)
     Draw.set_color(fill, opts.dim and 0.5 or 0.95)
     LG.rectangle("fill", rect.x, rect.y, rect.w, rect.h, 4, 4)
-    Draw.set_color(opts.active and C.gold or W.LINE, opts.dim and 0.4 or 0.9)
+    Draw.set_color(border, opts.dim and 0.4 or 0.9)
     LG.setLineWidth(1)
     LG.rectangle("line", rect.x + 0.5, rect.y + 0.5, rect.w - 1, rect.h - 1, 4, 4)
     local size = Draw.fit_size(label, rect.w - 8, { W.LABEL, { role = "ui", size = 12 }, { role = "ui", size = 11 } })

@@ -19,6 +19,10 @@ local IMMUNE_COLOR = { 0.75, 0.78, 0.9 }
 local IMMUNE_TEXT_GAP = 0.35    -- 같은 몬스터의 "면역" 글자 최소 간격(초)
 local RIFT = { 0.72, 0.36, 1.0 }
 
+local function vfx(fx, id, x, y, opts)
+    return fx.vfx ~= nil and fx:vfx(id, x, y, opts)
+end
+
 function FeedbackBoss.subscribe(feedback)
     local fx, hud = feedback._fx, feedback._hud
     local last_immune = setmetatable({}, { __mode = "k" })
@@ -36,7 +40,9 @@ function FeedbackBoss.subscribe(feedback)
         local color = MidBossView.aura_color(p.monster)
         fx:flash(color, 0.28, 0.45)
         fx:shake(0.35)
-        fx:ring(p.x, p.y, color, { from = 20, to = 160, life = 0.6, width = 6 })
+        if not vfx(fx, "boss_slam", p.x, p.y, { scale = 1.1 }) then
+            fx:ring(p.x, p.y, color, { from = 20, to = 160, life = 0.6, width = 6 })
+        end
         hud:toast(I18n.t("boss.hint_" .. p.monster.spec.pattern), "warn")
     end)
     on("combat:midboss_slain", function(p)
@@ -107,7 +113,9 @@ function FeedbackBoss.subscribe(feedback)
     on("combat:bolt_hit", function(p)
         local wall = LAYOUT.night.wall
         fx:flash_rect(wall.x, wall.y, wall.w + 30, wall.h, RIFT, 0.22)
-        fx:burst(p.x, p.y, { count = 18, color = RIFT, speed_max = 220, life_max = 0.45, shape = "spark" })
+        if not vfx(fx, "impact_void", p.x, p.y, { scale = 0.95 }) then
+            fx:burst(p.x, p.y, { count = 18, color = RIFT, speed_max = 220, life_max = 0.45, shape = "spark" })
+        end
         fx:float_text(p.x + 40, p.y - 20, I18n.t("boss.bolt_hit", { amount = p.damage }), RIFT, { size = SIZE.small })
         fx:shake(0.12)
     end)

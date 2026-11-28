@@ -42,8 +42,9 @@ function QuestText.goal(quest)
     return I18n.t("quests." .. quest.id .. ".goal", vars(quest))
 end
 
-local function join(parts)
-    return table.concat(parts, I18n.t("quest_ui.reward_join"))
+-- 카드 · 게시판의 보상은 한 줄에 하나씩 (quest_ui.reward_join = 줄바꿈), 한 줄짜리 토스트는 세로 구분선 " | "
+local function join(parts, inline)
+    return table.concat(parts, inline and " | " or I18n.t("quest_ui.reward_join"))
 end
 
 function QuestText.reward_text(reward)
@@ -78,7 +79,7 @@ function QuestText.payout_text(p)
     if (p.repair or 0) > 0 then
         parts[#parts + 1] = I18n.t("quest_ui.payout_repair", { amount = p.repair })
     end
-    return join(parts)
+    return join(parts, true)
 end
 
 -- 카드 한 줄 기한: "기한 27일 밤까지 (D-2)" — 아직 수락하지 않은 후보(보스 토벌 제외)는 "기한: 수락한 날부터 3일"

@@ -1,6 +1,6 @@
 -- tools/SmokeReadability.lua
 -- 2차 가독성 정비 검사 (SmokeTest 가 SmokeNightUI 다음에 실행 — 그리기는 SmokeTraceBattle 의 kit):
---   ① 인트로 건너뛰기 글자(ui/IntroSkipHint): 상자 없이 오른쪽 아래 · 알파가 0.30~0.95 사이를 사인파로 오간다 · 포인터를 올리면 가장 밝게 ·
+--   ① 인트로 건너뛰기 글자(ui/IntroSkipHint): 상자 없이 오른쪽 위 검은 띠 안 "ESC로 건너뛰기" · 알파가 0.30~0.95 사이를 사인파로 오간다 · 포인터를 올리면 가장 밝게 ·
 --      글자 영역 클릭 판정 · ko "SPACE / 클릭으로 건너뛰기" / en "PRESS SPACE OR CLICK TO SKIP"
 --   ② 일수 표기: CalendarText.full = "27일 / 60일" · "Day 27 / 60", date = "27일" · "Day 27" — ko·en 모든 문구에 {month} 자리표시자와
 --      개월 · 매달 · 월말 · 월 중순 / month 표기가 없다 (스승의 수기 본문 trace.journal.* 의 서사 문장만 예외)
@@ -42,10 +42,11 @@ local function check_skip_hint()
     check(IntroSkipHint.alpha(0, true) == spec.alpha_max, "hovering the skip text holds it at full brightness")
     each_language(function(code)
         local r = IntroSkipHint.hit_rect()
-        check(r.x > 640 and r.y > 600 and r.x + r.w <= 1280 and r.y + r.h <= 720, code .. ": the skip text sits bottom-right")
+        local bar = require("data.intro").letterbox
+        check(r.x > 640 and r.y >= 0 and r.x + r.w <= 1280 and r.y + r.h <= bar + 4, code .. ": the skip text sits top-right in the letterbox")
         check(IntroSkipHint.contains(r.x + r.w / 2, r.y + r.h / 2) and not IntroSkipHint.contains(r.x - 4, r.y), code .. ": skip hit box")
         local text = I18n.t("intro.skip")
-        check(text == (code == "ko" and "SPACE / 클릭으로 건너뛰기" or "PRESS SPACE OR CLICK TO SKIP"), code .. ": skip wording " .. text)
+        check(text == (code == "ko" and "ESC로 건너뛰기" or "PRESS ESC TO SKIP"), code .. ": skip wording " .. text)
     end)
 end
 
@@ -163,7 +164,7 @@ function SmokeReadability.run(log, shots)
     check_tooltips(shots)
     check_tutorial()
     check_narrow_lines()
-    log("readability ok (intro skip text blinks 0.30~0.95 bottom-right, day counts only in ko/en, tooltip blocks head/stats/effects/"
+    log("readability ok (intro ESC skip text blinks 0.30~0.95 top-right, day counts only in ko/en, tooltip blocks head/stats/effects/"
         .. "hint with dividers, tutorial steps line-broken with key/goal marks and fitting the banner, narrow lines fit)")
 end
 

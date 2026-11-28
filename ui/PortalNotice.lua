@@ -59,7 +59,7 @@ function PortalNotice.tooltip(workshop)
     local lines = {
         { I18n.t("portal.notice.body", { boss = boss }) },
         { I18n.t("portal.notice.gear", { hp = math.floor(stats.max_hp + 0.5), attack = string.format("%.1f", stats.attack),
-            reduction = math.floor(stats.reduction * 100 + 0.5) }), C.gold },
+            reduction = math.floor(stats.reduction * 100 + 0.5) }), C.gold, "stats" },        -- 주인공 스탯: 한 행에 하나 · 구분선
     }
     if expedition.elite ~= nil then            -- 심연 무한 모드 정예 결전: 강화 배율 · 보상 · 도전 여부
         lines[#lines + 1] = { I18n.t("endless.portal.scale", { index = expedition.elite, hp = string.format("%.2f", expedition.hp_mult),

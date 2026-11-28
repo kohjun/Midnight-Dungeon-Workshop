@@ -1,11 +1,11 @@
 -- data/locales/ko/intel.lua
--- 개편 패치 B 문구: 낮 웨이브 제보(intel) · 밤 딜미터기(meter) · 돌발 용사 매입(buyer). 로직 없음.
+-- 개편 패치 B 문구: 낮 웨이브 제보(intel) · 밤 딜미터기(meter) · 돌발 용사 매입(buyer) / 패치 C: 퇴거 경고 창(eviction). 로직 없음.
 -- 기능 UI 문구는 숫자 · 짧은 키워드만 (CLAUDE.md 마감 원칙 1).
 
 return {
     intel = {
         prefix = "오늘 밤 제보:",
-        title = "오늘 밤 제보 · {date}",
+        title = "오늘 밤 제보 | {date}",
         traits = { heavy = "중장갑 우세", swift = "빠른 소형 물량", artillery = "포격술사 출현", swarm = "슬라임 물량", mixed = "일반 혼성" },
         advice = {
             pierce = "관통/단일 권장", rapid = "연사/둔화 권장", intercept = "주인공 요격", area = "범위/연쇄 권장",
@@ -13,20 +13,41 @@ return {
         },
         boss = "대보스 {name}",
         midboss = "중간 보스 {name}",
-        stats = "예상 {count}마리 · 밤 {seconds}초 · 위협도 {threat}%",
+        stats = "예상 {count}마리\n밤 {seconds}초\n위협도 {threat}%",
         mix = "{name} {pct}%",
-        groups = "중장갑 {heavy}% · 고속 {swift}% · 포격 {artillery}",
+        groups = "중장갑 {heavy}%\n고속 {swift}%\n포격 {artillery}",
         advice_line = "권장: {advice}",
+        resist_tag = "{kind} 저항 우세",
+        resist_line = "저항 개체\n{list}",
+        resist_entry = "{kind} {pct}%",
     },
     meter = {
         button = "피해",
         title = "오늘 밤 피해",
         detail_title = "{date} 밤 피해",
-        total = "합계 {damage} · 처치 {kills}",
+        total = "합계 {damage} | 처치 {kills}",
         hero = "주인공",
+        sum_damage = "총 피해",
+        sum_kills = "처치",
+        mvp = "MVP",
+        share = "{pct}%",
+        others = "그 외 {count}",
+        col_rank = "#",
+        col_name = "이름",
+        col_damage = "피해",
+        col_share = "점유율",
+        col_kills = "처치",
         empty = "—",
         graph = "피해 그래프",
         back = "정산으로",
+    },
+    eviction = {
+        title = "결계 유지비 미납",
+        due = "유지비 {amount} G",
+        gold = "보유 {gold} G",
+        short = "부족 {shortfall} G",
+        raise = "자금 마련",
+        confirm = "퇴거 확정",
     },
     buyer = {
         title = "돌발 용사",
@@ -38,8 +59,8 @@ return {
         ratio = "x{ratio}",
         accept = "판매 수락 {price} G",
         decline = "거절",
-        hint = "Enter 수락 · Esc 거절",
-        arrived = "{name} · 진열장 매입 제안",
+        hint = "Enter 수락 | Esc 거절",
+        arrived = "{name}의 진열장 매입 제안",
         sold = "{item} 판매 +{price} G (x{ratio})",
         left = "{name} 떠남",
     },

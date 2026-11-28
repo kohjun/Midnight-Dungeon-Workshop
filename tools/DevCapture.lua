@@ -32,7 +32,7 @@ local function open_grid(w)
     if w.upgrades:rank("foundation") < 1 then
         w.upgrades:buy("foundation")
     end
-    while w.upgrades:grid_stage() < 5 and w.upgrades:buy("conduit") do
+    while w.upgrades:next_level("conduit") ~= nil and w.upgrades:buy("conduit") do
         -- 5x5 까지 연다
     end
 end

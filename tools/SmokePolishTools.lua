@@ -24,14 +24,15 @@ end
 
 local SKIN_DIR = "smoke_skin"
 local SKIN_FILES = { SKIN_DIR .. "/panel_frame.png", SKIN_DIR .. "/bar_frame.png" }
-local CUSTOM_SOUND = "assets/sfx_custom/ui_click.wav"
+local CUSTOM_DIR = "smoke_sfx_custom"
+local CUSTOM_SOUND = CUSTOM_DIR .. "/ui_click.wav"
 
 local function remove_temp()
     for _, path in ipairs(SKIN_FILES) do
         love.filesystem.remove(path)
     end
     love.filesystem.remove(CUSTOM_SOUND)
-    for _, dir in ipairs({ SKIN_DIR, "assets/sfx_custom", "assets" }) do
+    for _, dir in ipairs({ SKIN_DIR, CUSTOM_DIR }) do
         love.filesystem.remove(dir)             -- 세이브 폴더의 빈 폴더만 지워진다 (프로젝트 폴더는 건드릴 수 없다)
     end
 end
@@ -95,6 +96,10 @@ local function check_skin(shots)
     for _, side in ipairs({ "left", "right", "top", "bottom" }) do
         TuneOverrides.set("ui_skin.slots.panel_frame." .. side, 12)
     end
+    TuneOverrides.set("ui_skin.slots.panel_frame.scale", 1)
+    TuneOverrides.set("ui_skin.slots.bar_frame.left", 12)
+    TuneOverrides.set("ui_skin.slots.bar_frame.right", 12)
+    TuneOverrides.set("ui_skin.slots.bar_frame.scale", 1)
     UiSkin.reload()
     check(UiSkin.has("panel_frame") ~= nil and UiSkin.has("bar_frame") ~= nil and UiSkin.has("btn_normal") == nil,
         "a reload picks up the new slot images only")
@@ -193,11 +198,13 @@ end
 
 local function check_custom(missing_assets)
     local Audio, AudioBank, AUDIO = require("systems.Audio"), require("systems.AudioBank"), require("data.audio")
-    local loaded, bgm = Audio.stats().loaded, Audio.is_bgm_playing()
-    love.filesystem.createDirectory("assets/sfx_custom")
+    AudioBank.set_custom_dir(CUSTOM_DIR)
+    local base_stats = Audio.reload()
+    local loaded, bgm = base_stats.loaded, Audio.is_bgm_playing()
+    love.filesystem.createDirectory(CUSTOM_DIR)
     love.filesystem.write(CUSTOM_SOUND, wav_bytes(2000))
     local path, custom = AudioBank.path("ui_click", AUDIO.sfx.ui_click)
-    check(custom and path == CUSTOM_SOUND, "assets/sfx_custom/<name>.wav wins over the default file")
+    check(custom and path == CUSTOM_SOUND, "sfx_custom/<name>.wav wins over the default file")
     local stats = Audio.reload()
     if love.audio ~= nil then
         check(#stats.custom == 1 and stats.custom[1] == "ui_click", "Audio.reload lists the replacement")
@@ -208,6 +215,8 @@ local function check_custom(missing_assets)
     remove_temp()
     stats = Audio.reload()
     check(#stats.custom == 0 and stats.loaded == loaded, "deleting the replacement and reloading restores the default set")
+    AudioBank.set_custom_dir(nil)
+    Audio.reload()
     return #stats.missing
 end
 
@@ -219,6 +228,8 @@ function SmokePolishTools.run(log, shots, missing_assets)
     end)
     remove_temp()
     require("ui.UiSkin").set_dir(nil)
+    require("systems.AudioBank").set_custom_dir(nil)
+    require("systems.Audio").reload()
     require("systems.TuneOverrides").reset()
     if not ok then
         error(err, 0)

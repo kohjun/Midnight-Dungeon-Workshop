@@ -1,6 +1,7 @@
 -- tools/SmokeSfxDrafts.lua
 -- 효과음 시안 검사 (tools/generate_sfx_drafts.py 가 만든 tools/sfx_drafts/<a|b> — SmokeTest 가 SmokeNightFeedback 다음에 실행):
---   ① 모든 단발 효과음(루프 제외)에 시안 A · B 가 있고 소리로 읽힌다(길이 > 0) · 새 효과음 chain_burst 가 목록 · 이벤트에 있다
+--   ① 기본 파일(assets/sfx/)이 있는 단발 효과음(루프 제외)마다 시안 A · B 가 있고 소리로 읽힌다(길이 > 0) ·
+--      새 효과음 chain_burst 가 목록 · 이벤트에 있다
 --   ② --tune 효과음 탭: 소리 줄 → [A] = 시안 미리 듣기 · [이 소리에 적용] = 세이브 폴더의 assets/sfx_custom 으로 복사 →
 --      Audio.reload 가 그 교체 파일을 먼저 읽는다 · [기본으로] = 지우고 다시 기본 소리. 프로젝트 assets/sfx_custom 은 건드리지 않는다
 --   시안 폴더가 없으면(생성 전) 건너뛴다. --missing-assets 면 소리 장치 검사만 건너뛴다.
@@ -13,14 +14,17 @@ local function check(condition, message)
     end
 end
 
-local CUSTOM = "assets/sfx_custom"
+local CUSTOM = "smoke_sfx_drafts_custom"
+local PROJECT_CUSTOM = "assets/sfx_custom"
 
 local function check_files(missing_assets)
     local AUDIO, Sfx = require("data.audio"), require("ui.TunePanelSfx")
     check(AUDIO.sfx.chain_burst ~= nil and AUDIO.events["ui:chain_burst"] == "chain_burst", "chain_burst is wired to the burst event")
     local count = 0
     for name, spec in pairs(AUDIO.sfx) do
-        for _, draft in ipairs({ "a", "b" }) do
+        -- 시안은 생성된 기본 소리(assets/sfx/)를 가공한 것 — 팩 원본만 있는 소리(assets/sfx_custom/ — 무기 종류별 발사음 등)는 없다
+        local drafts = spec.file:find("^assets/sfx/") and { "a", "b" } or {}
+        for _, draft in ipairs(drafts) do
             local path = Sfx.draft_path(draft, name)
             check(love.filesystem.getInfo(path) ~= nil, "draft " .. draft .. " exists for " .. name)
             if love.audio ~= nil and not missing_assets then
@@ -40,14 +44,14 @@ local function remove_custom()
         love.filesystem.remove(CUSTOM .. "/" .. name)
     end
     love.filesystem.remove(CUSTOM)
-    love.filesystem.remove("assets")
 end
 
 local function check_panel()
     local StateManager, Audio, AudioBank, AUDIO = require("core.StateManager"), require("systems.Audio"),
         require("systems.AudioBank"), require("data.audio")
     local TunePanel, Sfx = require("ui.TunePanel"), require("ui.TunePanelSfx")
-    local project = love.filesystem.getRealDirectory(CUSTOM .. "/README.md")
+    local project = love.filesystem.getRealDirectory(PROJECT_CUSTOM .. "/README.md")
+    AudioBank.set_custom_dir(CUSTOM)
     love.filesystem.createDirectory(CUSTOM)
     local panel = require("tools.DevTune").panel(nil, love.filesystem.getSaveDirectory() .. "/" .. CUSTOM)
     panel.visible, panel.tab = true, "sfx"
@@ -85,7 +89,7 @@ local function check_panel()
     end
     click(body.x + body.w - 88 + 10, detail_y + 22 + 10)
     check(not select(2, AudioBank.path("coin_buy", AUDIO.sfx.coin_buy)), "[Default] removes the replacement")
-    check(love.filesystem.getRealDirectory(CUSTOM .. "/README.md") == project, "the project sfx_custom folder is untouched")
+    check(love.filesystem.getRealDirectory(PROJECT_CUSTOM .. "/README.md") == project, "the project sfx_custom folder is untouched")
     StateManager.set_dev_layer(nil)
 end
 
@@ -97,6 +101,7 @@ function SmokeSfxDrafts.run(log, shots, missing_assets)
     local count = check_files(missing_assets)
     local ok, err = pcall(check_panel)
     remove_custom()
+    require("systems.AudioBank").set_custom_dir(nil)
     require("systems.Audio").reload()
     if not ok then
         error(err, 0)

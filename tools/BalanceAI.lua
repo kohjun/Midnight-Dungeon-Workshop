@@ -203,7 +203,15 @@ local function raise_tribute(w, record)
         local weakest = weakest_on_grid(w, function(item) return not_weapon(item) and spare(item) end) or weakest_on_grid(w, spare)
             or weakest_on_grid(w)
         if weakest == nil or not sell(w, weakest, record) then
+            break
+        end
+    end
+    for slot = 4, 1, -1 do                              -- 마지막 수단: 주인공 장비 (신발 → 갑옷 → 투구 → 무기)
+        local item = w.inventory:get("hero", slot)
+        if w.gold >= amount then
             return
+        elseif item ~= nil then
+            sell(w, item, record)
         end
     end
 end
@@ -234,7 +242,10 @@ local function shed_tolls(w, record)
 end
 
 function BalanceAI.play_day(w, record)
-    BalanceHero.set_reserve(function(shop) return BalanceAI.due_soon(shop, 0) end)
+    w:settle_tribute()                                  -- D-0 아침: 낼 수 있으면 바로 낸다 (모자라면 낮 동안 마련 → 끝에 다시)
+    BalanceGrid.set_intel(w)                            -- 오늘 밤 제보의 속성 저항 → 진열 무기 속성 섞기 (tools/BalanceGrid)
+    BalanceGuild.open_showcase(w)                       -- 2x2 시작: 3x3 첫 확장은 아침에 바로
+    BalanceHero.set_reserve(function(shop) return math.max(BalanceAI.due_soon(shop, 0), BalanceGuild.savings(shop)) end)
     BalanceGuild.answer(w)
     BalanceGuild.buy_supplies(w)
     BalanceGuild.buy_stones(w)
@@ -264,6 +275,7 @@ function BalanceAI.play_day(w, record)
     BalanceGuild.deliver(w)
     BalanceBuyer.answer(w, record)                      -- 진열장이 늦게 차서 저녁에 온 용사
     raise_tribute(w, record)
+    w:settle_tribute()                                  -- 마련한 자금으로 D-0 결계 유지비 납부 (그래도 모자라면 BalanceSim 이 퇴거)
     BalanceGuild.buy_upgrades(w, UPGRADE_RESERVE)
 end
 

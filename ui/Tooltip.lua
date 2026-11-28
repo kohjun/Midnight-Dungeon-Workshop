@@ -24,6 +24,7 @@ local Tooltip = {}
 local C = UI.color
 local SEAL_COLOR = { 0.70, 0.84, 1.0 }      -- 스승의 은빛 인장 줄 (은청색)
 local SIZE = UI.font_size
+local FIT_MARGIN, COLUMN_GAP = 12, 8        -- 화면보다 긴 툴팁: 위아래 여백 · 두 상자 사이
 
 local function percent_bonus(mult)
     local percent = math.floor((mult - 1) * 100 + 0.5)
@@ -134,7 +135,7 @@ function Tooltip.lines(item, stat, workshop)
         lines[#lines + 1] = line
     end
     if item.silver_seal ~= nil and item.revealed.seal then        -- '스승의 흔적' 은빛 인장 (UV 로 찾은 것만)
-        add(lines, I18n.t("trace.seal.tag") .. " · " .. I18n.t(item.silver_seal.claimed and "trace.seal.claimed"
+        add(lines, I18n.t("trace.seal.tag") .. "\n" .. I18n.t(item.silver_seal.claimed and "trace.seal.claimed"
             or "trace.seal.tag_value"), SEAL_COLOR, nil, "stats")
     end
     price_line(lines, item, stat, workshop)
@@ -169,6 +170,64 @@ function Tooltip.draw(item, stat, pointer_x, pointer_y, workshop)
     Tooltip.draw_box(Tooltip.lines(item, stat, workshop), pointer_x, pointer_y, accent)
 end
 
+-- 화면 높이를 넘는 툴팁 (진열장 · 결함 · 시너지 · 봉인 슬롯 · 각성이 한꺼번에 붙은 유물) 대비:
+-- 영역 목록을 높이가 비슷한 두 묶음으로 나눠 나란히 두 상자로 그리고, 그래도 넘치면 한 항목씩 나눈 줄("\n")을
+-- 얇은 세로 구분선(" | ") 한 행으로 접는다 — 상자가 화면 밖으로 나가지 않게
+local function fold(sections)
+    local out = {}
+    for s, section in ipairs(sections) do
+        out[s] = {}
+        for i, line in ipairs(section) do
+            local copy = {}
+            for key, value in pairs(line) do
+                copy[key] = value
+            end
+            if type(copy.text) == "string" then
+                copy.text = (copy.text:gsub("\n", "  |  "))
+            end
+            out[s][i] = copy
+        end
+    end
+    return out
+end
+
+local function split(sections, width, pad)
+    local heights, total = {}, 0
+    for s, section in ipairs(sections) do
+        heights[s] = TooltipBox.measure({ section }, width, pad)
+        total = total + heights[s]
+    end
+    local best, best_k, run = math.huge, 1, 0
+    for k = 1, #sections - 1 do
+        run = run + heights[k]
+        if math.max(run, total - run) < best then
+            best, best_k = math.max(run, total - run), k
+        end
+    end
+    local left, right = {}, {}
+    for s, section in ipairs(sections) do
+        if s <= best_k then left[#left + 1] = section else right[#right + 1] = section end
+    end
+    return left, right
+end
+
+local function draw_columns(sections, pointer_x, pointer_y, accent, limit)
+    local layout = LAYOUT.tooltip
+    local width, pad, off = layout.width, layout.padding, layout.offset
+    local left, right = split(sections, width, pad)
+    local hl, hr = TooltipBox.measure(left, width, pad), TooltipBox.measure(right, width, pad)
+    if math.max(hl, hr) > limit then
+        left, right = fold(left), fold(right)
+        hl, hr = TooltipBox.measure(left, width, pad), TooltipBox.measure(right, width, pad)
+    end
+    local total, h = width * 2 + COLUMN_GAP, math.max(hl, hr)
+    local x, y = TooltipBox.place(pointer_x, pointer_y, total, h, off)
+    x, y = math.min(x, LAYOUT.screen.w - 9 - total), math.max(6, math.min(y, LAYOUT.screen.h - 7 - h))
+    TooltipBox.draw(left, x - off, y - off, width, pad, "ink", accent)            -- 커서 자리 = 상자 자리 - offset
+    TooltipBox.draw(right, x + width + COLUMN_GAP - off, y - off, width, pad, "ink", accent)
+    return x, y, total, h
+end
+
 -- 줄 목록 { text, color, size, section } 을 커서 옆 상자에 (accent = 위 띠·테두리 색, ui/TooltipBox). section 이 없는 줄 목록
 -- (빈 봉인 슬롯 · 중앙 코어 안내 · 포탈 HUD)은 첫 줄을 제목 영역, 나머지를 본문 영역으로 나눈다
 function Tooltip.draw_box(lines, pointer_x, pointer_y, accent)
@@ -178,7 +237,11 @@ function Tooltip.draw_box(lines, pointer_x, pointer_y, accent)
             line.section = i == 1 and "head" or (line.section or "body")
         end
     end
-    return TooltipBox.draw(TooltipBox.group(lines), pointer_x, pointer_y, layout.width, layout.padding, "ink", accent)
+    local sections, limit = TooltipBox.group(lines), LAYOUT.screen.h - FIT_MARGIN
+    if #sections > 1 and TooltipBox.measure(sections, layout.width, layout.padding) > limit then
+        return draw_columns(sections, pointer_x, pointer_y, accent, limit)
+    end
+    return TooltipBox.draw(sections, pointer_x, pointer_y, layout.width, layout.padding, "ink", accent)
 end
 
 -- 입력 컨트롤러가 가리키는 유물이 있으면 툴팁 표시 (빈 봉인 공명 슬롯이면 슬롯 안내 상자)

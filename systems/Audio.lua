@@ -2,6 +2,7 @@
 -- 효과음·루프·배경음 재생. 목록과 이벤트 매핑은 data/audio.lua, 파일은 tools/generate_audio.py 가 만든 .wav.
 --   Audio.init()               : 한 번만 로드 + EventBus 구독 + 배경음 시작 (타이틀 진입 시 호출, 여러 번 불러도 안전)
 --   Audio.play(name)           : 효과음 1회 — 재생할 때마다 분류별 미세 지터(음높이 · 음량, systems/AudioJitter — core/RNG 와 분리)
+--   Audio.has(name)            : 그 효과음 파일이 적재됐는지 (없으면 systems/AudioEvents 가 공용 소리로 대신한다)
 --   Audio.preview(name)        : --tune 효과음 탭 — 간격 제한 없이 지금 설정으로 한 번 (루프는 잠깐 맛보기)
 --   Audio.preview_file(name, path) : --tune 효과음 시안(tools/sfx_drafts/<id>/<name>.wav)을 그 소리의 볼륨 · 지터로 한 번
 --   Audio.reload()             : 모든 소스를 다시 읽는다 (assets/sfx_custom 교체 파일 포함 — systems/AudioBank), 장면 음악은 이어진다
@@ -93,6 +94,8 @@ function Audio.play(name)
     entry.last = now
     return start(name, entry, voice)
 end
+
+function Audio.has(name) return _sfx[name] ~= nil end
 
 function Audio.preview_file(name, path)
     local spec = AUDIO.sfx[name]

@@ -6,6 +6,7 @@
 --             그다음 맞는 하나(있으면)가 부 특성. advice = 권장 키워드 id. 아무것도 맞지 않으면 fallback
 --   headliner: 우두머리 밤 — 대보스 · 중간 보스 패턴별 권장 키워드 (data/enemies.lua 의 pattern)
 --   top     : 툴팁에 보이는 예상 구성 상위 몬스터 수
+--   resist  : 속성 저항 개체(systems/MonsterResist.forecast)의 한 속성 비중(전체 마릿수 대비)이 share 이상이면 배지에 "{속성} 저항 우세"
 
 return {
     groups = {
@@ -26,4 +27,5 @@ return {
         midboss = { vanguard = "pierce", dash = "rapid", hex = "burst", stalker = "area" },
     },
     top = 4,
+    resist = { share = 0.2 },
 }

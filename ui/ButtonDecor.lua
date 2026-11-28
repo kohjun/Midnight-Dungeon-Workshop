@@ -5,6 +5,7 @@
 local Draw = require("ui.Draw")
 local Icons = require("ui.Icons")
 local SpriteBank = require("ui.SpriteBank")
+local UiSheen = require("ui.UiSheen")
 local UI = require("data.ui")
 
 local ButtonDecor = {}
@@ -67,7 +68,7 @@ function ButtonDecor.icon(opts, cx, cy, size, color, alpha)
     end
 end
 
--- 핵심 진행 버튼(opts.emphasis): 황동 이중 테두리 + 은은한 맥동 빛 (다른 메뉴 버튼과 한눈에 구분)
+-- 핵심 진행 버튼(opts.emphasis): 황동 이중 테두리 + 은은한 맥동 빛 + 주기적 금속 광택 스윕
 function ButtonDecor.emphasis(r, enabled, corner)
     local glow = enabled and (0.55 + 0.25 * math.sin(love.timer.getTime() * 3)) or 0.25
     Draw.set_color(BRASS, 0.18 * glow)
@@ -81,6 +82,9 @@ function ButtonDecor.emphasis(r, enabled, corner)
     Draw.set_color({ 1, 0.9, 0.6 }, (enabled and 0.45 or 0.15) * glow)
     LG.setLineWidth(1)
     LG.rectangle("line", -r.w / 2 + 2.5, -r.h / 2 + 2.5, r.w - 5, r.h - 5, corner - 2, corner - 2)
+    if enabled then
+        UiSheen.draw(-r.w / 2, -r.h / 2, r.w, r.h, { corner = corner, tint = BRASS, band = 0.24, rim = 0.26 })
+    end
 end
 
 return ButtonDecor

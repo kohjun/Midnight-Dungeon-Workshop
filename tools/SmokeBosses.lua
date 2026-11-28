@@ -25,7 +25,8 @@ local function night_with_boss(day)
     local Workshop = require("systems.Workshop")
     local Item = require("entities.Item")
     local w = Workshop({ difficulty = "broker" })
-    w.day, w.gold = day, 1000
+    w.day = day
+    w.gold = 1000 + (w.tribute:due_today(day) or 0)         -- 보스 밤 = D-0 결계 유지비 (영업 마감 때 자동 납부 → 1000 G 남는다)
     w.max_hp, w.hp = 100000, 100000     -- 무기 없이 버티도록 (방벽이 무너지면 전투가 멈춘다)
     local crystal = Item("mana_crystal", {})
     crystal.owned = true

@@ -130,6 +130,7 @@ local function check_meter(Workshop, shots)
     if w.phase == "shop" then
         w:close_shop()
     end
+    w.gold = w.gold + 100000                                -- 10일 = D-0 결계 유지비 (영업 마감 때 자동 납부)
     check(w:start_night() and w.meter.total == 0 and next(w.meter.entries) == nil, "a new night starts a clean meter")
     ui.destroy()
     w:destroy()

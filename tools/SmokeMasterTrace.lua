@@ -175,6 +175,8 @@ local function check_resonance()
     local rec = recorder({ "master:seal_lit", "master:seal_dimmed", "master:array_complete" })
     local w = campaign()
     local trace = w.master_trace
+    w.gold = w.gold + 1000                                     -- 2x2 시작 → 3x3 (봉인 슬롯 네 칸이 모두 열린다)
+    check(w.upgrades:buy("foundation") and w.upgrades:buy("conduit") and w:is_cell_open(19), "the 3x3 showcase opens every seal slot")
     check(#MasterTrace.SLOTS == 4 and MasterTrace.slot_at(7).archetype == "fire" and MasterTrace.slot_at(9).archetype == "lightning"
         and MasterTrace.slot_at(17).archetype == "curse" and MasterTrace.slot_at(19).archetype == "gold", "slots at (2,2)(2,4)(4,2)(4,4)")
     local sword = ready("flame_sword", 5, w, 1)

@@ -27,7 +27,7 @@ local function check_tree_effects()
     for _, id in ipairs(UPGRADES.order) do
         ranks = ranks + #UPGRADES.nodes[id].levels
     end
-    check(#UPGRADES.order == 28 and ranks == 82, "the blueprint has 28 nodes / 82 ranks, got " .. #UPGRADES.order .. " / " .. ranks)
+    check(#UPGRADES.order == 29 and ranks == 84, "the blueprint has 29 nodes / 84 ranks, got " .. #UPGRADES.order .. " / " .. ranks)
     local w = Workshop({ difficulty = "broker" })
     w.gold = 100000
     local function max_out(id)

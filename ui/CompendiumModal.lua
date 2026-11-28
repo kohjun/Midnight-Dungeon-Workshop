@@ -257,7 +257,9 @@ function CompendiumModal:draw()
     love.graphics.scale(self._anim.scale)
     love.graphics.translate(-(L.x + L.w / 2), -(L.y + L.h / 2))
     Frame.panel(L.x, L.y, L.w, L.h, { style = "dark", texture = "stone", texture_alpha = 0.12 })
-    Lettering.draw(I18n.t("compendium.title"), L.x, L.y + 14, L.w, "center", "title", "gold")
+    local title, tabs = I18n.t("compendium.title"), CompendiumTabs.rect(#CompendiumTabs.IDS)     -- 긴 제목은 왼쪽 위 탭 오른쪽으로 비켜 선다
+    local title_w = Draw.font("title"):getWidth(title)
+    Lettering.draw(title, math.max(L.x + (L.w - title_w) / 2, tabs.x + tabs.w + 16), L.y + 14, title_w + 8, "left", "title", "gold")
     local endings = 0
     for _, id in ipairs(ENDINGS.order) do
         endings = endings + (MetaProgression.has_ending(id) and 1 or 0)

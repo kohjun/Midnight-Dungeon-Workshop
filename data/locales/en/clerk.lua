@@ -4,7 +4,7 @@
 return {
     clerk = {
         name = "Elina",
-        nameplate = "Elina · Guild Receptionist",
+        nameplate = "Elina | Guild Receptionist",
         greet_first = {
             "Welcome, {address}! This is the front desk of the Dungeon Wardens' Guild of Graven. Ask me anything.",
             "You took over your master's workshop? I'll look after you — leave the paperwork to me.",

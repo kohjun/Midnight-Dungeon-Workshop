@@ -5,6 +5,7 @@
 --   damage_hp / heal / raise_max_hp → "workshop:damaged" / "workshop:healed"
 --     밤의 저주 대가(reason "curse")는 한 밤에 BALANCE.curse.night_cap 까지만 (Workshop:start_night 가 curse_paid 를 0 으로)
 --   sale_price                  → "economy:sale_price" 구독자(상인의 저울·장물아비 의뢰)가 수정
+--   settle_tribute / tribute_shortfall : D-0 낮 결계 유지비 납부 (systems/Tribute — Workshop:start_night 가 밤 전에 부른다)
 
 local EventBus = require("core.EventBus")
 local ItemValuation = require("systems.ItemValuation")
@@ -116,6 +117,22 @@ function METHODS:claim_dawn_bonus()
         self:add_gold(amount, "dawn_bonus")
     end
     return amount
+end
+
+-- D-0 낮 결계 유지비 ([유지비 납부] · [영업 마감] 자동 납부): 받을 의뢰 보상부터 정산하고 낸다.
+-- 낼 것이 없거나 냈으면 true, 모자라면 false (밤을 시작할 수 없다 — 화면은 퇴거 경고 창 ui/EvictionModal)
+function METHODS:settle_tribute()
+    if self.tribute:due_today(self.day) == nil then
+        return true
+    end
+    while self.quests:claim() do end
+    return self.tribute:pay(self.day) == true
+end
+
+-- 오늘 결계 유지비가 밀려 있고 지금 골드(받을 의뢰 보상 제외)로 모자라는 액수 (없으면 0)
+function METHODS:tribute_shortfall()
+    local due = self.tribute:due_today(self.day)
+    return due ~= nil and math.max(0, due - self.gold) or 0
 end
 
 function WorkshopEconomy.install(class)
