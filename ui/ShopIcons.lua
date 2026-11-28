@@ -155,7 +155,7 @@ function ShopIcons.image(id)
             local ok, loaded = pcall(LG.newImage, path, { mipmaps = true })
             if ok then
                 loaded:setFilter("linear", "linear")
-                pcall(loaded.setMipmapFilter, loaded, "linear")      -- 2048px 원화를 90px 칸에 줄여도 계단 · 반짝임 없이
+                pcall(loaded.setMipmapFilter, loaded, "linear")      -- 512px 원화를 90px 칸에 줄여도 계단 · 반짝임 없이
                 image = loaded
             else
                 print("[ShopIcons] failed to load " .. path .. ": " .. tostring(loaded))

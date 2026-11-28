@@ -130,7 +130,7 @@ love . --portal master --tune      # 포탈 최종 결전 바로 열기와 함�
 
 ### 길드 상점 원화 — `assets/ui/shop/`
 
-`water_barrel.png` · `uv_pack.png` · `repair_kit.png` · `tempering_stone.png`(투명 배경, 그림에 맞게 여백을 잘라 둔다 — 칸에는 긴 변 기준으로 맞춘다)를 넣으면 길드 상점 선반과 안내판 메달이 그 그림을 씁니다. 없으면 지금의 벡터 아이콘 그대로입니다. 품목별 규격 · 여백 · 아트 방향은 [`_research/guild_shop_art_spec.md`](_research/guild_shop_art_spec.md).
+`water_barrel.png` · `uv_pack.png` · `repair_kit.png` · `tempering_stone.png`(512x512 정사각형 · 투명 배경 · 그림에 맞게 여백을 잘라 둔다 — 칸에는 긴 변 기준으로 맞춘다, 512 를 넘겨도 화면은 같고 빌드 용량만 커진다)를 넣으면 길드 상점 선반과 안내판 메달이 그 그림을 씁니다. 없으면 지금의 벡터 아이콘 그대로입니다. 품목별 규격 · 여백 · 아트 방향은 [`_research/guild_shop_art_spec.md`](_research/guild_shop_art_spec.md).
 
 ### 화면 후처리 — `lib/moonshine`
 
