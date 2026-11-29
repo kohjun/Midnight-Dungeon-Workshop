@@ -24,5 +24,6 @@ return {
     catalyst_chance = 0.15,
     catalyst_price = { mid = 420, high = 1200 },
     own_chance = 0.55,
-    grade_weights = { { grade = "common", weight = 50 }, { grade = "rare", weight = 35 }, { grade = "legendary", weight = 15 } },
+    grade_weights = { { grade = "common", weight = 45 }, { grade = "rare", weight = 32 }, { grade = "unique", weight = 15 },
+        { grade = "legendary", weight = 8 } },
 }

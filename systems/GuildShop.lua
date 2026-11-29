@@ -33,11 +33,15 @@ function GuildShop:new_day()
     self.bought_today = {}
 end
 
--- 오늘 더 살 수 있는 수량 (제한 없는 상품은 nil)
+-- 오늘 더 살 수 있는 수량 (제한 없는 상품은 nil). 연마석은 공방 개조 '연마석 조달'(stone_limit)만큼 더
 function GuildShop:remaining(id)
-    local limit = SHOP.offers[id].daily_limit
+    local offer, limit = SHOP.offers[id], SHOP.offers[id].daily_limit
     if limit == nil then
         return nil
+    end
+    local upgrades = self._workshop and self._workshop.upgrades
+    if offer.kind == "stone" and upgrades ~= nil then
+        limit = limit + upgrades:stat("stone_limit", 0)
     end
     return math.max(0, limit - (self.bought_today[id] or 0))
 end

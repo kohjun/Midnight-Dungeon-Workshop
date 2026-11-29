@@ -1,7 +1,7 @@
 -- tools/BalanceTrace.lua
 -- 밸런스 AI(tools/BalanceAI)의 '스승의 흔적' 캠페인 판단 (w.master_trace 가 있을 때만 — 다른 계약에서는 아무것도 바꾸지 않는다).
 --   은빛 인장 : UV 스윕으로 찾은 인장 유물은 마진과 상관없이 산다 (수기). 다가오는 결계 유지비의 SEAL_RESERVE 몫은 남긴다
---   봉인 후보 : 계열마다 하나 — 가진 그 계열 유물 중 강화 단계 · 분류(무기 > 증폭기 > 유물) · 값이 가장 높은 것 (저주 대가 유물 제외).
+--   봉인 후보 : 계열마다 하나 — 가진 그 계열 무기 중 강화 단계 · 값이 가장 높은 것 (유물은 강화할 수 없어 빠진다 · 저주 대가 제외).
 --               후보는 팔거나 밀어내지 않고(keeps) 일반 강화 계획(tools/BalanceForge)도 건드리지 않는다.
 --               후보가 없는 계열의 유물은 마진이 모자라도 산다 (wants). 일반 강화는 연마석을 stone_reserve 만큼 남긴다
 --   하루 계획(plan_day, BalanceForge 보다 먼저) — 점화(+5)한 유물은 슬롯에서 1.5배로 닳으므로 늦게 켜고 보관함에서 아낀다:
@@ -54,7 +54,8 @@ function BalanceTrace.candidates(w)
     for _, area in ipairs(AREAS) do
         for index = 1, w.inventory:size(area) do
             local item = w.inventory:get(area, index)
-            if item ~= nil and item.owned and BalanceGrid.toll(item) == 0 then
+            -- 유물은 강화할 수 없어(패치 G) +5 에 닿지 못한다 — 무기만 (예전 저장의 +5 유물은 그대로 후보)
+            if item ~= nil and item.owned and BalanceGrid.toll(item) == 0 and (item:is_weapon() or item.level >= min_level()) then
                 local archetype, value = item.proto.archetype, rank(item)
                 if archetype ~= nil and (score[archetype] == nil or value > score[archetype]) then
                     best[archetype], score[archetype] = item, value

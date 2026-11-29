@@ -47,10 +47,10 @@ function SmokeDayNightScenario.build(S, ctx, env)
                 and w.appraisal:summon_cost() == S0.base_cost and w.appraisal:visits_left() == S0.daily_cap - 1
         end), S.check("customers are named adventurers",
         function() return workshop().appraisal:bench_item().adventurer ~= nil end), S.wait(5), S.shot("day_layout"))
-    add(S.call("this walkthrough needs a showcase relic: swap an armor guest's item for a weapon", function()
-        local w = workshop()                         -- 방어구(20%)가 나오면 아래의 진열장 배치 흐름을 탈 수 없다
+    add(S.call("this walkthrough needs a showcase weapon: swap an armor or relic guest's item for a weapon", function()
+        local w = workshop()                         -- 방어구는 진열장에 못 놓고, 유물은 용광로에 못 올린다 (아래 흐름은 무기로)
         local item = w.appraisal:bench_item()
-        if item:is_armor() then
+        if not item:is_weapon() then
             w.inventory:remove(item)
             w.inventory:place(require("entities.Item")("frost_crossbow", { grade = "rare", claimed_grade = "rare", contamination = 45,
                 grime = { { x = 0.05, y = -0.1, r = 0.15 }, { x = -0.12, y = 0.2, r = 0.12 } }, adventurer = item.adventurer,

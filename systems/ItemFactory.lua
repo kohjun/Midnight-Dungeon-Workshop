@@ -72,6 +72,17 @@ function ItemFactory.available(id, unlocked)
 end
 
 -- 감정·세척이 끝난 보유 유물 한 점 (시작 지급품 등)
+-- 그 성급을 담을 수 있는 가장 낮은 등급 (grade 이상 — 등급 상한 data/items.lua 의 grades[].max_star)
+function ItemFactory.grade_for_star(grade, star)
+    for _, id in ipairs(ITEMS.grade_order) do
+        local spec = ITEMS.grades[id]
+        if spec.rank >= ITEMS.grades[grade].rank and (spec.max_star or 5) >= star then
+            return id
+        end
+    end
+    return ITEMS.grade_order[#ITEMS.grade_order]
+end
+
 function ItemFactory.make_ready(id, grade, level)
     local item = Item(id, { grade = grade, contamination = 0 })
     item.owned = true

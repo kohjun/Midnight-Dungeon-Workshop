@@ -103,9 +103,9 @@ function RunState:enter(params)
     self._hover = HoverTooltip(workshop)                    -- 상단 HUD · 공방 도구 호버 설명
     self._dawn = DawnSummary(workshop, self._hud)           -- 밤 소탕 → 새벽 정산창 → 카운트업 → dawn_candle
     self._morning = MorningGuild(workshop)                  -- 아침에 고를 의뢰 · 받을 보상이 있으면 길드 [의뢰] 탭을 스스로 연다
-    Slots.set_mode_provider(function()        -- 화면 모드: 밤 / 낮 (보관함 · 진열장 · 작업대가 함께 보인다)
+    Slots.set_mode_provider(function()        -- 화면 모드: 밤 / 낮 · 임시 거치대 칸 수 (공방 개조 '임시 거치대 확장')
         return workshop.phase == "night" and "night" or "day"
-    end)
+    end, function() return workshop.inventory:size("storage") end)
     self._time = 0
     self._end_timer = nil
     self._ended = false

@@ -83,8 +83,9 @@ local function check_upgrade(shots, mid)
         check(w.upgrades:buy(id), "buy " .. id)
     end
     local limit = CombatRange.limit_x(w)
-    check(w.upgrades:rank("range") == 3 and limit > mid + 0.4 * CombatRange.span() and limit < CombatRange.PORTAL_X,
-        string.format("rank 3 pushes the line up to just before the portal (%.0f)", limit))
+    local bonus = require("data.upgrades").nodes.range.levels[3].range_bonus
+    check(w.upgrades:rank("range") == 3 and limit > mid + (bonus - 0.02) * CombatRange.span() and limit < CombatRange.PORTAL_X,
+        string.format("rank 3 pushes the line toward the portal (%.0f)", limit))
     local combat = night(w)
     check(combat.range_x == limit, "the next night uses the wider line")
     local far = spawn(combat, "goblin", mid + 60)

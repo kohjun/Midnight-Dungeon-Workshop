@@ -7,8 +7,8 @@
 --   단조 납품: 조건(+강화 · 등급 — 브로커 희귀 +4) 미달이면 [납품] 불가 사유 → 후보 목록 · 고른 유물을 넘기면(후보가 아닌 유물은
 --   거절) 사라지고 수령하면 다음 결계 유지비 할인
 --   정화 납품: 지정 속성 · 오염도 0% · 과부하 시험: 새벽에 그 밤 과부하 유지 시간 판정 · 보스 토벌: 보스 처치 → 수령하면 긴급 수리
---   기한 초과: 실패(quest:failed) — 위약금 = 보상 골드 × penalty_ratio 즉시, 모자라면 다음 결계 유지비에 가산, 징수일 새벽이면
---   그날 유지비 몫은 남긴다 → 칸이 바로 비고 다음 아침 목록에서 사라짐 · 이어하기(RunSave) 뒤에도 적발 구독
+--   기한 초과: 실패(quest:failed) — 위약금 = 그 순간 보유 골드 × penalty_share 즉시, 징수일 새벽이면 그날 유지비 몫은 남기고
+--   나머지를 다음 결계 유지비에 가산 → 칸이 바로 비고 다음 아침 목록에서 사라짐 · 이어하기(RunSave) 뒤에도 적발 구독
 --   (길드 창 화면 · 아침 자동 오픈 · 엘리나는 tools/SmokeGuildOverhaul)
 
 local SmokeQuests = {}
@@ -60,8 +60,10 @@ local function check_offers()
         "accepting one closes the other two")
     check(q.board[1].posted == 3 and (q.board[1].kind == "boss" or q.board[1].deadline == math.min(w.max_days, 3 + days - 1)),
         "the deadline counts from the day you accept, not the day it was posted")
-    check(q.board[1].penalty == math.floor(q.board[1].reward.gold * QUESTS.penalty_ratio + 0.5) and q.board[1].penalty > 0,
-        "every request carries an overdue fine (reward gold x penalty_ratio)")
+    local QuestRules = require("systems.QuestRules")
+    w.gold = 1000
+    check(QuestRules.penalty_for(w) == math.floor(1000 * QUESTS.penalty_share + 0.5) and QuestRules.penalty_for(w) > 0,
+        "the overdue fine is a share of the gold you hold (gold x penalty_share)")
     check(not q:accept(1) and q:pick_block() == "closed" and q:selectable_count() == 0, "only one pick per refresh")
     check(w:start_night() and #q.offers == 3, "offers stay up through the night until the next refresh")
     w.day, w.phase = 4, "day"
@@ -81,19 +83,23 @@ end
 
 local function check_expose(Item)
     local w = require("systems.Workshop")({ difficulty = "broker" })
-    local expose = take(w, "expose_fraud", 3)
-    check(expose.target == 3 and expose.deadline == 5 and expose.category == "appraisal", "broker sting: 3 exposures within 3 days")
+    local expose, SPEC = take(w, "expose_fraud", 3), require("data.quests").quests.expose_fraud
+    check(expose.target == SPEC.targets[2] and expose.target >= 2 and expose.deadline == 3 + SPEC.days - 1 and expose.category == "appraisal",
+        "broker sting: " .. SPEC.targets[2] .. " exposures within " .. SPEC.days .. " days")
     local gold, stones = w.gold, w.tempering_stones
-    emit("appraisal:forgery_revealed", { item = Item("flame_sword", { claimed_grade = "rare" }), x = 0, y = 0 })
-    emit("appraisal:flaw_revealed", { item = Item("cursed_dagger", { flaw = "curse" }), x = 0, y = 0 })
     emit("appraisal:flaw_revealed", { item = Item("flame_sword", { flaw = "crack" }), x = 0, y = 0 })
     local mine = Item("cursed_dagger", { flaw = "curse" })
     mine.owned = true
     emit("appraisal:flaw_revealed", { item = mine, x = 0, y = 0 })
-    check(expose.progress == 2 and expose.state == "accepted", "only customer forgeries and hidden curses count (no cracks, no own relics)")
+    check(expose.progress == 0, "cracks and own relics do not count")
+    emit("appraisal:forgery_revealed", { item = Item("flame_sword", { claimed_grade = "rare" }), x = 0, y = 0 })
+    for _ = 2, expose.target - 1 do
+        emit("appraisal:flaw_revealed", { item = Item("cursed_dagger", { flaw = "curse" }), x = 0, y = 0 })
+    end
+    check(expose.progress == expose.target - 1 and expose.state == "accepted", "customer forgeries and hidden curses count")
     emit("appraisal:forgery_revealed", { item = Item("storm_rod", { claimed_grade = "legendary" }), x = 0, y = 0 })
     check(expose.state == "done" and w.gold == gold and w.quests:claimable_count() == 1 and w.quests:wants_attention(),
-        "the third exposure completes the request; the reward waits for [Collect]")
+        "the last exposure completes the request; the reward waits for [Collect]")
     check(w.quests:claim() and expose.state == "claimed" and w.gold == gold + expose.reward.gold
         and w.tempering_stones == stones + expose.reward.stones, "[Collect] pays gold and stones")
     w.quests:roll(4)
@@ -165,23 +171,32 @@ local function check_penalty()
     local quest = take(w, "expose_fraud", 3)
     local failed = nil
     local token = EventBus.subscribe("quest:failed", function(p) failed = p end)
-    w.day, w.gold = quest.deadline, quest.penalty + 30
+    local QUESTS = require("data.quests")
+    w.day, w.gold = quest.deadline, 1000
+    local fine = math.floor(math.max(1000 * QUESTS.penalty_share, quest.reward.gold * QUESTS.penalty_reward_share) + 0.5)
     w.quests:settle_night()
-    check(quest.state == "failed" and failed ~= nil and failed.fine == quest.penalty and failed.paid == quest.penalty
-        and failed.surcharge == 0 and w.gold == 30, "overdue: the request fails and the fine is paid at once")
+    check(quest.state == "failed" and failed ~= nil and failed.fine == fine and quest.penalty == fine and failed.paid == fine
+        and failed.surcharge == 0 and w.gold == 1000 - fine, "overdue: the request fails and the larger of gold share / reward share is paid")
     check(w.quests:active_count() == 0 and w.quests:pick_block() == nil, "a failed request frees its slot at once")
-    local second = take(w, "expose_fraud", 6)
+    local second = take(w, "expose_fraud", 4)
+    second.deadline = 6                                       -- 징수일(10일) 전 — 모자란 몫은 그 유지비에 얹힌다
     w.day, w.gold = second.deadline, 10
     local before = w.tribute:amount_for(10)
+    local floor_fine = math.floor(second.reward.gold * QUESTS.penalty_reward_share + 0.5)
     w.quests:settle_night()
-    check(second.state == "failed" and failed.paid == 10 and w.gold == 0 and w.tribute:amount_for(10) == before + second.penalty - 10,
-        "short of gold: the rest of the fine goes onto the next upkeep")
+    check(second.state == "failed" and second.penalty == floor_fine and failed.paid == 10 and w.gold == 0
+        and w.tribute:amount_for(10) == before + floor_fine - 10,
+        "little gold: the reward-share fine takes what you have, the rest goes onto the next upkeep")
+    local early = require("systems.QuestRules").reward_gold(QUESTS.quests.forge_delivery, w, 2)
+    local late = require("systems.QuestRules").reward_gold(QUESTS.quests.forge_delivery, w, 52)
+    check(late > early * 3, "quest rewards grow with the upkeep (" .. early .. " G on day 2, " .. late .. " G on day 52)")
     local third = take(w, "expose_fraud", 9)
     local due = w.tribute:amount_for(10)
     w.day, w.gold = 9, due + 5                                -- 징수일(D-0) 전날 밤의 새벽: 다음 날 낮 유지비 몫은 남기고 위약금을 받는다
     third.deadline = 9
     w.quests:settle_night()
-    check(third.state == "failed" and w.gold == due and failed.paid == 5, "the dawn before an upkeep day never eats the upkeep money")
+    check(third.state == "failed" and w.gold == due and failed.paid == 5 and failed.surcharge == third.penalty - 5 and failed.surcharge > 0,
+        "the dawn before an upkeep day never eats the upkeep money (the rest of the fine goes onto the next upkeep)")
     EventBus.unsubscribe(token)
     w.day = 11
     w.quests:morning(11)

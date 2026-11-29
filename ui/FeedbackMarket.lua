@@ -54,6 +54,15 @@ function FeedbackMarket.subscribe(feedback)
             hud:toast(text, "good")
         end
     end)
+    on("evolution:mended", function(p)                     -- 같은 유물 흡수: 내구도 수선
+        local x, y = slot_center(workshop, p.item)
+        if x ~= nil then
+            fx:burst(x, y, { count = 14, colors = { C.link_boost, { 1, 1, 1 } }, speed_max = 160 })
+            fx:ring(x, y, C.link_boost, { to = 54, life = 0.35 })
+            fx:float_text(x, y - 40, I18n.t("fx.relic_mended", { amount = math.floor(p.amount + 0.5) }), C.link_boost,
+                { size = SIZE.body, life = 1.1 })
+        end
+    end)
     on("evolution:star_up", function(p)
         local x, y = slot_center(workshop, p.item)
         local color = p.star >= EVOLUTION.max_star and ULTIMATE or STAR

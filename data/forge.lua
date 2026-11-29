@@ -26,6 +26,8 @@ return {
         { gold = 1120, stones = 5, chance = 0.14, fail = "risk", destroy = 0.30 },
         { gold = 1560, stones = 6, chance = 0.08, fail = "risk", destroy = 0.35 },
     },
+    -- 유물 등급별 골드 비용 배율 (연마석은 그대로) — 좋은 등급일수록 강화가 비싸다 (systems/Forge:cost · ItemValuation 의 기대 강화 비용)
+    grade_cost = { common = 1.0, rare = 1.2, unique = 1.35, legendary = 1.5 },
     power = { 1.17, 1.37, 1.60, 1.87, 2.19, 2.56, 3.00, 3.51, 4.10, 4.80 },
 
     anticipation = 0.22,        -- +1 기본 제련: 망치를 들어 올린 짧은 정적 뒤 내려찍는다 (ui/ForgeStrike)

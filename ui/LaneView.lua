@@ -211,11 +211,12 @@ local function draw_monster(monster, time, motion)
     ThreatLook.draw_glow(monster, px, y, r, time)    -- 날마다 강해지는 마물: 발밑 붉은 기운
     Draw.set_color({ 0, 0, 0 }, 0.3)
     LG.ellipse("fill", px, y + r * 0.95, r * (pose and pose.sx or 1), r * 0.3, 16)
+    BuffIcons.telegraph_ground(monster, px, y + r * 0.95, r, time)    -- 패치 F: 시전 예고 = 발밑 먹선 결계 문양 (몸보다 먼저)
     if boss then
         Draw.set_color(C.danger, 0.14 + 0.08 * math.sin(time * 4))
         LG.circle("fill", px, y, r * 1.6, 28)
     end
-    if monster:is_midboss() then                      -- 중간 보스: 붉은/보라 잉크 오라 (ui/MidBossView)
+    if monster:is_midboss() or monster.spec.lord then -- 중간 보스 · 분기 군주: 붉은/보라/초록 잉크 오라 (ui/MidBossView)
         MidBossView.aura(monster, px, y, r, time)
     end
     if pose and pose.glow_alpha > 0.01 then           -- 방벽 공격 예비 동작: 붉은 기운
@@ -230,7 +231,8 @@ local function draw_monster(monster, time, motion)
     elseif monster.hp < monster.max_hp then
         Draw.bar(x - r, bar_y, r * 2, 4, monster.hp / monster.max_hp, C.danger)
     end
-    BuffIcons.telegraph(monster, x, BuffIcons.icons(monster, x, bar_y - 1, time), time)    -- 체력 막대 위 아이콘 · 시전 링
+    BuffIcons.icons(monster, x, bar_y - 1, time)                       -- 체력 막대 위 버프 아이콘
+    BuffIcons.telegraph(monster, px, y, r, time)                       -- 시전 예고: 몸 둘레 파편이 안쪽으로 빨려 든다
 end
 
 -- 방벽에 부딪힌 몬스터의 잔상: 타격 스쿼시 → 물러나며 사라진다
@@ -265,8 +267,8 @@ function LaneView.draw(workshop, time, motion, ambient)
     for _, monster in ipairs(combat.monsters) do
         draw_monster(monster, time, motion)
     end
-    for _, monster in ipairs(combat.monsters) do        -- 버프 시전 빛줄기 (시전자 → 대상)
-        BuffIcons.links(monster, time)
+    for _, monster in ipairs(combat.monsters) do        -- 버프 시전 먹선 리본 (시전자 → 대상)
+        BuffIcons.links(monster, time, monster.radius * NIGHT.sprite_scale * ThreatLook.scale(monster))
     end
     MidRoleView.draw(combat, time)                      -- 포격술사 보라 충전 예고 · 날아가는 균열탄
     if hero then hero:draw(time) end                    -- 주인공은 돌길 맨 앞줄 — 몬스터 위에

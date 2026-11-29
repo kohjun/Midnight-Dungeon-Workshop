@@ -5,11 +5,14 @@
 --         위조 재료 = 흡수 불가(거절 토스트) · 다른 계열이면 흡수가 아니라 평소처럼 맞바꾼다. 기준 무기의 +강화 · 각성 · 내구도는 그대로.
 --   골라 흡수 (ui/AbsorbSelect — 우클릭 [흡수] · 진열장/장비창 무기 끌어 놓기): can_target(item) · candidates(target) = 작업대 · 거치대 ·
 --         진열장 · 장비창 · 용광로의 흡수 재료 목록 · preview(target, points) = 그만큼 채운 뒤의 성급 · 게이지 · absorb_owned(재료, 기준).
---   gain(item, points): 게이지가 need[성급] 을 넘으면 성급이 오르고 남은 몫은 이어진다 (5성이면 게이지 0).
+--   gain(item, points): 게이지가 need[성급] 을 넘으면 성급이 오르고 남은 몫은 이어진다 (등급 상한 — Item:max_star, 일반 1 · 희귀 2 ·
+--         유니크 3 · 전설 5성 — 에 닿으면 게이지 0, 상한인 무기는 흡수 · 촉매의 기준이 될 수 없다).
 --         3성에 처음 닿으면 item.evo_offer = true — 화면은 ui/EvolutionBranchModal 이 분기 2택1을 반드시 고르게 한다
 --         (헤드리스 시뮬은 tools/BalanceEvolve 가 고른다). choose_branch(item, "focus" | "spread").
 --   진화 촉매: catalysts = { mid, high } (포탈 결투 A / S · 고위 의뢰 · 경매) — use_catalyst(item) 가 중급부터 하나 쓴다.
 --   환급: +1 이상 재료 = 기대 강화 비용 × refund_ratio 골드 (그 재료의 일반 판매가 이하 — refund(material), reason "evolution_refund").
+--   유물 수선: 유물은 강화하지 않는다 — 작업대 · 거치대의 같은 원형 유물을 내 유물 위에 놓으면 재료의 내구도만큼(100% 까지) 되살린다
+--         (mend_amount · wants_mend · mend → "evolution:mended" { item, material, amount, durability }).
 --   이벤트: "evolution:absorbed"(refund 포함) · "evolution:star_up" · "evolution:branch_offered" · "evolution:branch_chosen" ·
 --           "evolution:catalyst_gained" · "evolution:catalyst_used" · "evolution:changed"(ItemEffects 재구독 · 진열장 스탯 캐시)
 -- 저장: catalysts 는 하위 시스템 값, 성급 · 게이지 · 분기는 유물의 평범한 값 (예전 저장의 무기는 star 가 없어 1성 · 게이지 0).
@@ -60,9 +63,10 @@ function WeaponEvolution.material_points(material, target)
     return math.ceil(points - 1e-9)
 end
 
--- 지금 성급에서 다음 성급까지 필요한 게이지 (5성이면 nil)
+-- 지금 성급에서 다음 성급까지 필요한 게이지 (등급 상한 — 일반 1 · 희귀 2 · 유니크 3 · 전설 5성 — 에 닿았으면 nil)
 function WeaponEvolution.need(item)
-    return EVOLUTION.need[item:star_level()]
+    local star = item:star_level()
+    return star < item:max_star() and EVOLUTION.need[star] or nil
 end
 
 -- move_item 이 흡수로 처리해야 하는가: 작업대 · 거치대의 내 무기를 같은 계열의 내 무기 위에 놓았다
@@ -71,9 +75,39 @@ function WeaponEvolution:wants_absorb(item, from_area, target)
         and WeaponEvolution.material_points(item, target) ~= nil
 end
 
--- 흡수의 기준이 될 수 있는가: 내 무기 · 5성 미만 · 용광로 작업 중이 아님
+-- 유물 수선: 같은 원형의 유물(재료)이 기준 유물에 채워 주는 내구도 %p (재료의 내구도, 100% 까지 — 수선할 사이가 아니면 nil)
+function WeaponEvolution.mend_amount(material, target)
+    if material == nil or target == nil or material == target or material.category ~= "relic" or target.category ~= "relic"
+        or material.proto_id ~= target.proto_id then
+        return nil
+    end
+    return math.max(0, math.min(target.max_durability - target.durability, material.durability))
+end
+
+-- move_item 이 수선으로 처리해야 하는가: 작업대 · 거치대의 내 유물을 같은 원형의 내 유물 위에 놓았다
+function WeaponEvolution:wants_mend(item, from_area, target)
+    return SOURCES[from_area] == true and target ~= nil and target.owned and item.owned
+        and WeaponEvolution.mend_amount(item, target) ~= nil
+end
+
+-- 재료 유물을 없애고 기준 유물의 내구도를 그만큼 되살린다 (가득 · 불멸이면 거절). 성공 여부
+function WeaponEvolution:mend(material, target)
+    local amount = WeaponEvolution.mend_amount(material, target)
+    if amount == nil then
+        return false
+    elseif target:is_immortal() or amount <= 0 then
+        return reject("msg.relic_mend_full")
+    end
+    self._workshop.inventory:remove(material)
+    target.durability = target.durability + amount
+    EventBus.emit("evolution:mended", { item = target, material = material, amount = amount, durability = target.durability })
+    EventBus.emit("evolution:changed", { item = target, star = target:star_level() })      -- 0% 에서 살아나면 효과 다시 구독
+    return true
+end
+
+-- 흡수의 기준이 될 수 있는가: 내 무기 · 등급 상한 미만 · 용광로 작업 중이 아님
 function WeaponEvolution:can_target(item)
-    return item ~= nil and item.owned == true and item:is_weapon() and item:star_level() < EVOLUTION.max_star
+    return item ~= nil and item.owned == true and item:is_weapon() and item:star_level() < item:max_star()
         and not self._workshop.forge:is_locked(item)
 end
 
@@ -94,13 +128,14 @@ function WeaponEvolution:candidates(target)
     return list
 end
 
--- 게이지를 points 만큼 채운 뒤의 성급 · 게이지 · 다음 성급까지 필요한 게이지(5성이면 nil) — 유물은 바꾸지 않는다
+-- 게이지를 points 만큼 채운 뒤의 성급 · 게이지 · 다음 성급까지 필요한 게이지(등급 상한이면 nil) — 유물은 바꾸지 않는다
 function WeaponEvolution.preview(item, points)
+    local cap = item:max_star()
     local star, gauge = item:star_level(), (item.evo_gauge or 0) + (points or 0)
-    while star < EVOLUTION.max_star and gauge >= EVOLUTION.need[star] do
+    while star < cap and gauge >= EVOLUTION.need[star] do
         gauge, star = gauge - EVOLUTION.need[star], star + 1
     end
-    return star, star >= EVOLUTION.max_star and 0 or gauge, EVOLUTION.need[star]
+    return star, star >= cap and 0 or gauge, star < cap and EVOLUTION.need[star] or nil
 end
 
 -- 화면에서 고른 재료 하나를 흡수 (낮 · 둘 다 아직 칸에 있는 내 무기 · 어느 칸이든). 성공 여부
@@ -119,7 +154,7 @@ function WeaponEvolution.refund(material)
     if level <= 0 then
         return 0
     end
-    local refund = math.floor(ItemValuation.forge_expectation(level) * EVOLUTION.refund_ratio + 0.5)
+    local refund = math.floor(ItemValuation.forge_expectation(level, material.grade) * EVOLUTION.refund_ratio + 0.5)
     return math.max(0, math.min(refund, ItemValuation.sale_value(material)))
 end
 
@@ -130,8 +165,8 @@ function WeaponEvolution:absorb(material, target)
         return false
     elseif reason ~= nil then
         return reject(reason)
-    elseif target:star_level() >= EVOLUTION.max_star then
-        return reject("msg.evo_max")
+    elseif target:star_level() >= target:max_star() then
+        return reject("msg.evo_max", { max = target:max_star() })
     end
     local refund = WeaponEvolution.refund(material)
     self._workshop.inventory:remove(material)
@@ -145,8 +180,8 @@ end
 
 function WeaponEvolution:gain(item, points)
     item.star, item.evo_gauge = item:star_level(), (item.evo_gauge or 0) + points
-    local rose = false
-    while item.star < EVOLUTION.max_star and item.evo_gauge >= EVOLUTION.need[item.star] do
+    local rose, cap = false, item:max_star()
+    while item.star < cap and item.evo_gauge >= EVOLUTION.need[item.star] do
         item.evo_gauge = item.evo_gauge - EVOLUTION.need[item.star]
         item.star = item.star + 1
         rose = true
@@ -156,8 +191,11 @@ function WeaponEvolution:gain(item, points)
             EventBus.emit("evolution:branch_offered", { item = item })
         end
     end
-    if item.star >= EVOLUTION.max_star then
-        item.evo_gauge, item.evo_offer = 0, nil
+    if item.star >= cap then                                -- 등급 상한: 게이지는 더 차지 않는다 (유니크 3성은 분기 제안이 그대로 남는다)
+        item.evo_gauge = 0
+    end
+    if item.star >= EVOLUTION.max_star then                 -- 5성은 두 분기 모두 — 고를 것이 없다
+        item.evo_offer = nil
     end
     EventBus.emit("evolution:changed", { item = item, star = item.star, rose = rose })
 end
@@ -206,8 +244,8 @@ end
 function WeaponEvolution:use_catalyst(item)
     if item == nil or not item.owned or not item:is_weapon() then
         return false
-    elseif item:star_level() >= EVOLUTION.max_star then
-        return reject("msg.evo_max")
+    elseif item:star_level() >= item:max_star() then
+        return reject("msg.evo_max", { max = item:max_star() })
     end
     for _, kind in ipairs(EVOLUTION.catalyst_order) do
         if self.catalysts[kind] > 0 then

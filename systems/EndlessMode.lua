@@ -24,7 +24,10 @@ local ENDLESS = require("data.endless")
 local EndlessMode = Class:extend()
 
 local OWNED_AREAS = { "hero", "grid", "storage", "bench", "furnace" }
-local GRADE_ORDER = { common = 1, rare = 2, legendary = 3 }
+local GRADE_ORDER = {}                                     -- 등급 순위 (data/items.lua 의 rank — 일반 · 희귀 · 유니크 · 전설)
+for id, grade in pairs(require("data.items").grades) do
+    GRADE_ORDER[id] = grade.rank
+end
 
 function EndlessMode:new(workshop)
     self._workshop = workshop

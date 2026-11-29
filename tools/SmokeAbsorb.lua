@@ -20,7 +20,7 @@ local function check(condition, message)
 end
 
 local function weapon(w, id, area, index, spec)
-    local item = require("entities.Item")(id, spec or { grade = "common" })
+    local item = require("entities.Item")(id, spec or { grade = "legendary" })      -- 전설 = 5성까지 (등급 상한)
     item.owned, item.cleaned, item.contamination = true, true, 0
     item.revealed.grade, item.revealed.flaw, item.revealed.complete = true, true, true
     w.inventory:place(item, area, index)
@@ -239,7 +239,7 @@ local function check_drag(K, shots)
     check(not absorb:is_busy() and w.inventory:locate(spare) == "storage" and base.evo_gauge == 125, "the --tune preview absorbs nothing")
     local Settings = require("systems.Settings")
     Settings.set("language", "en")                             -- 영문: 가장 긴 이름 · 성급 상승 · 환급이 함께 있어도 판 안
-    weapon(w, "flame_sword", "storage", 2, { grade = "common", star = 2 })
+    weapon(w, "flame_sword", "storage", 2, { grade = "legendary", star = 2 })
     check(absorb:open(base, spare) and absorb:toggle(w.inventory:get("storage", 2)), "open in English")
     K.render("smoke_absorb_select_en.png", shots, s.draw)
     absorb:cancel()

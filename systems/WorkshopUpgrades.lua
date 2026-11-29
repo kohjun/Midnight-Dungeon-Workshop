@@ -10,12 +10,14 @@
 --     13노드 트리 단계 → (버전 7 이하) 19노드 · 57단계 트리에서 같은 효과가 나는 단계 (V7_RANKS) → (버전 12 이하) 3x3 시작
 --     다섯 단계 진열장을 2x2 시작 네 단계로 (UPGRADES.legacy_conduit — 연 칸을 잃지 않는다)
 -- 진열장 시너지 · 과부하 마모 · 방벽 피격 같은 전투 수정자는 systems/UpgradeEffects 가 EventBus 로 건다.
+--   apply() : 공방 수치에 바로 거는 효과 — 과부하 연사 배율(overclock_rate_bonus) · 임시 거치대 칸 수(storage_bonus). 구매 · 이어 하기 뒤
 
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
 local I18n = require("systems.I18n")
 local UpgradeEffects = require("systems.UpgradeEffects")
 local UPGRADES = require("data.upgrades")
+local BALANCE = require("data.balance")
 
 local WorkshopUpgrades = Class:extend()
 
@@ -59,10 +61,21 @@ end
 
 WorkshopUpgrades.max_level = WorkshopUpgrades.max_rank
 
--- 다음 단계 정의 (최대면 nil)
+-- level 단계가 되는 실제 비용: data 의 단계 비용 × (1 + cost_step × (level − 1)) — 높은 단계일수록 더 가파르게
+function WorkshopUpgrades.level_cost(id, level)
+    local spec = NODES[resolve(id)].levels[level]
+    return spec ~= nil and math.floor(spec.cost * (1 + (UPGRADES.cost_step or 0) * (level - 1)) + 0.5) or nil
+end
+
+-- 다음 단계 정의 (최대면 nil) — cost 는 실제 비용(level_cost), 나머지 효과는 data 그대로
 function WorkshopUpgrades:next_level(id)
     local key = resolve(id)
-    return NODES[key].levels[self:rank(key) + 1]
+    local level = self:rank(key) + 1
+    local spec = NODES[key].levels[level]
+    if spec == nil then
+        return nil
+    end
+    return setmetatable({ cost = WorkshopUpgrades.level_cost(key, level) }, { __index = spec })
 end
 
 function WorkshopUpgrades:is_owned(id)
@@ -160,10 +173,23 @@ function WorkshopUpgrades:buy(id)
     if hp_gain > 0 then
         workshop:raise_max_hp(hp_gain)
     end
+    self:apply()
     EventBus.emit("upgrades:purchased", {
         id = key, level = self._ranks[key], name = I18n.t("upgrades." .. key .. ".name"), cost = nxt.cost,
     })
     return true
+end
+
+-- 공방 수치에 바로 거는 효과: 과부하 연사 배율 = 계약 기본값 + overclock_rate_bonus · 임시 거치대 = 기본 칸 + storage_bonus (줄지 않는다)
+function WorkshopUpgrades:apply()
+    local w = self._workshop
+    if w.overclock_rules ~= nil then
+        w._overclock_base = w._overclock_base or w.overclock_rules.rate_mult
+        w.overclock_rules.rate_mult = w._overclock_base + self:stat("overclock_rate_bonus", 0)
+    end
+    if w.inventory ~= nil then
+        w.inventory:resize("storage", BALANCE.workshop.storage_slots + self:stat("storage_bonus", 0))
+    end
 end
 
 -- 예전 저장: 목록형 _levels { grid, lens, brush, furnace, wall } → 13노드 트리 단계 → (버전 7 이하) 지금 트리의 같은 효과 단계.
@@ -211,6 +237,7 @@ function WorkshopUpgrades:after_restore(version)
     if hp_gain > 0 then
         self._workshop:raise_max_hp(hp_gain)
     end
+    self:apply()                                            -- 유물을 칸에 놓기 전에 (systems/RunSave) — 늘어난 거치대 칸 포함
 end
 
 return WorkshopUpgrades

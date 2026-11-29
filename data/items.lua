@@ -7,11 +7,14 @@
 -- damage_type: "physical" | "fire" | "lightning" | "frost" (균열 군주 면역·DamageRules 판정)
 
 return {
-    grade_order = { "common", "rare", "legendary" },
+    -- 등급 4단 (rank 순서). mult = 가치 · 화력 배율 · weight + weight_per_day × (일차-1) = 손님 등장 가중치 ·
+    -- max_star = 무기가 흡수 진화로 오를 수 있는 최고 성급 (일반 1 · 희귀 2 · 유니크 3 · 전설 5 — systems/WeaponEvolution)
+    grade_order = { "common", "rare", "unique", "legendary" },
     grades = {
-        common = { rank = 1, mult = 1.0, weight = 62, weight_per_day = -1.2, color = { 0.80, 0.82, 0.86 } },
-        rare = { rank = 2, mult = 1.5, weight = 30, weight_per_day = 0.8, color = { 0.36, 0.62, 1.00 } },
-        legendary = { rank = 3, mult = 2.2, weight = 8, weight_per_day = 0.6, color = { 1.00, 0.62, 0.18 } },
+        common = { rank = 1, mult = 1.0, weight = 56, weight_per_day = -1.2, max_star = 1, color = { 0.80, 0.82, 0.86 } },
+        rare = { rank = 2, mult = 1.5, weight = 28, weight_per_day = 0.6, max_star = 2, color = { 0.36, 0.62, 1.00 } },
+        unique = { rank = 3, mult = 1.85, weight = 11, weight_per_day = 0.45, max_star = 3, color = { 0.78, 0.45, 1.00 } },
+        legendary = { rank = 4, mult = 2.2, weight = 5, weight_per_day = 0.35, max_star = 5, color = { 1.00, 0.62, 0.18 } },
     },
 
     -- 3분류 (category): weapon = 5x5 진열장 + 주인공 무기 슬롯 / armor = 주인공 전용 (data/armors.lua) /
@@ -84,7 +87,7 @@ return {
             value = 45, weight = 12,
             color = { 0.55, 0.40, 0.95 }, accent = { 0.85, 0.75, 1.00 },
             effects = { {
-                type = "adjacent_boost", target = "weapon", attack_mult = 1.5, rate_mult = 1.5,
+                type = "adjacent_boost", target = "weapon", attack_mult = 1.42, rate_mult = 1.42,      -- 1.5 · 1.5 → 1.42 · 1.42
                 label_key = "items.mana_crystal.label",
             } },
         },
@@ -92,14 +95,14 @@ return {
             archetype = "lightning", category = "relic", subtype = "amplifier", element = "arcane", shape = "fork",
             value = 40, weight = 10,
             color = { 0.40, 0.85, 0.75 }, accent = { 0.75, 1.00, 0.90 },
-            effects = { { type = "adjacent_boost", target = "weapon", rate_mult = 1.8, label_key = "items.tuning_fork.label" } },
+            effects = { { type = "adjacent_boost", target = "weapon", rate_mult = 1.68, label_key = "items.tuning_fork.label" } },   -- 1.8 → 1.68
         },
         rune_tablet = {
             archetype = "gold", category = "relic", subtype = "amplifier", element = "ancient", shape = "tablet",
             value = 50, weight = 8,
             color = { 0.52, 0.50, 0.46 }, accent = { 0.40, 0.95, 0.80 },
             effects = { {
-                type = "adjacent_boost", target = "any", attack_mult = 1.25, income_mult = 1.5,
+                type = "adjacent_boost", target = "any", attack_mult = 1.21, income_mult = 1.2,     -- 공격 1.25 → 1.21 · 수익 1.5 → 1.2
                 label_key = "items.rune_tablet.label",
             } },
         },
@@ -107,7 +110,7 @@ return {
             archetype = "gold", category = "relic", element = "ancient", shape = "chalice",
             value = 90, weight = 6,
             color = { 0.95, 0.75, 0.25 }, accent = { 0.85, 0.20, 0.25 },
-            effects = { { type = "income_aura", income_mult = 1.3, label_key = "items.golden_chalice.label" } },
+            effects = { { type = "income_aura", income_mult = 1.12, label_key = "items.golden_chalice.label" } },   -- 1.3 → 1.12
         },
         guardian_crest = {
             archetype = "gold", category = "relic", element = "ancient", shape = "crest",
@@ -119,7 +122,7 @@ return {
             archetype = "gold", category = "relic", element = "fire", shape = "pouch",
             value = 50, weight = 9,
             color = { 0.62, 0.36, 0.20 }, accent = { 0.95, 0.80, 0.30 },
-            effects = { { type = "gold_bonus", gold_mult = 1.5 } },
+            effects = { { type = "gold_bonus", gold_mult = 1.2 } },                                   -- 1.5 → 1.2
         },
         -- ── 확장 14종 ─────────────────────────────────────────
         inferno_musket = {
@@ -135,7 +138,7 @@ return {
             archetype = "fire", category = "relic", subtype = "amplifier", element = "fire", shape = "brazier",
             value = 50, weight = 8, color = { 0.35, 0.30, 0.30 }, accent = { 1.00, 0.45, 0.10 },
             effects = {
-                { type = "adjacent_boost", target = "weapon", attack_mult = 1.2, label_key = "items.ember_brazier.label" },
+                { type = "adjacent_boost", target = "weapon", attack_mult = 1.17, label_key = "items.ember_brazier.label" },  -- 1.2 → 1.17
                 { type = "grant_burn", dps = 2, duration = 2 },
             },
         },
@@ -161,7 +164,7 @@ return {
         overdrive_coil = {
             archetype = "lightning", category = "relic", subtype = "amplifier", element = "arcane", shape = "coil",
             value = 55, weight = 8, color = { 0.80, 0.55, 0.25 }, accent = { 0.55, 0.85, 1.00 },
-            effects = { { type = "adjacent_boost", target = "weapon", rate_mult = 1.35, attack_mult = 1.1, label_key = "items.overdrive_coil.label" } },
+            effects = { { type = "adjacent_boost", target = "weapon", rate_mult = 1.3, attack_mult = 1.08, label_key = "items.overdrive_coil.label" } },   -- 1.35 · 1.1 → 1.3 · 1.08
         },
         cooling_fins = {
             archetype = "lightning", category = "relic", element = "arcane", shape = "fins",
@@ -183,12 +186,12 @@ return {
         grave_lantern = {
             archetype = "curse", category = "relic", subtype = "amplifier", element = "ancient", shape = "lantern",
             value = 45, weight = 6, innate_flaw = "curse", color = { 0.25, 0.28, 0.25 }, accent = { 0.55, 1.00, 0.60 },
-            effects = { { type = "adjacent_boost", target = "weapon", attack_mult = 1.8, label_key = "items.grave_lantern.label" } },
+            effects = { { type = "adjacent_boost", target = "weapon", attack_mult = 1.4, label_key = "items.grave_lantern.label" } },   -- 저주 인접 +80% → +40%
         },
         blood_pact_scroll = {
             archetype = "curse", category = "relic", element = "ancient", shape = "scroll",
             value = 40, weight = 6, color = { 0.85, 0.78, 0.62 }, accent = { 0.70, 0.08, 0.10 },
-            effects = { { type = "hp_for_gold", hp_cost = 2, gold = 30 } },
+            effects = { { type = "hp_for_gold", hp_cost = 2, gold = 12 } },                          -- 30 → 12 G
         },
         midas_gauntlet = {
             archetype = "gold", category = "weapon", element = "ancient", shape = "gauntlet",
@@ -199,13 +202,13 @@ return {
         merchant_scale = {
             archetype = "gold", category = "relic", element = "ancient", shape = "scale",
             value = 60, weight = 7, color = { 0.80, 0.65, 0.35 }, accent = { 0.95, 0.85, 0.50 },
-            effects = { { type = "sale_bonus", mult = 1.15 } },
+            effects = { { type = "sale_bonus", mult = 1.06 } },                                      -- 1.15 → 1.06
         },
         coin_golem = {
             archetype = "gold", category = "weapon", element = "ancient", shape = "golem",
             attack = 11, fire_rate = 1.1, value = 50, weight = 8, projectile = "bullet", damage_type = "physical",
             color = { 0.70, 0.55, 0.30 }, accent = { 1.00, 0.85, 0.35 },
-            effects = { { type = "kill_gold_flat", gold = 3 }, { type = "knockback", distance = 24 } },
+            effects = { { type = "kill_gold_flat", gold = 1 }, { type = "knockback", distance = 24 } },   -- 처치 골드 3 → 1
         },
         -- ── 특수 유물 8종 (special = true: 업적으로 영구 해금되기 전에는 손님·상점에 나오지 않는다, data/achievements.lua) ──
         starforge_hammer = {
@@ -220,13 +223,13 @@ return {
         bloodmoon_chalice = {
             archetype = "curse", category = "relic", element = "ancient", shape = "goblet", special = true,
             value = 95, weight = 5, color = { 0.55, 0.12, 0.16 }, accent = { 0.95, 0.25, 0.25 },
-            effects = { { type = "curse_count_mult", per_curse = 1.15 }, { type = "hp_for_gold", hp_cost = 1, gold = 30 } },
+            effects = { { type = "curse_count_mult", per_curse = 1.15 }, { type = "hp_for_gold", hp_cost = 1, gold = 12 } },   -- 30 → 12 G
         },
         abyss_crown = {
             archetype = "curse", category = "relic", subtype = "amplifier", element = "ancient", shape = "crown", special = true,
             value = 100, weight = 5, innate_flaw = "curse", color = { 0.32, 0.22, 0.40 }, accent = { 0.85, 0.30, 0.95 },
             effects = { {
-                type = "adjacent_boost", target = "weapon", attack_mult = 2.2, rate_mult = 1.15,
+                type = "adjacent_boost", target = "weapon", attack_mult = 1.6, rate_mult = 1.1,       -- 저주 인접 +120% · 15% → +60% · 10%
                 label_key = "items.abyss_crown.label",
             } },
         },
@@ -235,13 +238,13 @@ return {
             value = 90, weight = 5, color = { 0.55, 0.50, 0.44 }, accent = { 0.45, 0.95, 0.80 },
             effects = {
                 { type = "wall_guard", reduction = 0.35 },
-                { type = "income_aura", income_mult = 1.15, label_key = "items.golem_heart.label" },
+                { type = "income_aura", income_mult = 1.06, label_key = "items.golem_heart.label" },     -- 1.15 → 1.06
             },
         },
         raider_sack = {
             archetype = "gold", category = "relic", element = "ancient", shape = "sack", special = true,
             value = 85, weight = 5, color = { 0.50, 0.40, 0.25 }, accent = { 0.30, 0.75, 0.35 },
-            effects = { { type = "gold_bonus", gold_mult = 1.8 }, { type = "sale_bonus", mult = 1.1 } },
+            effects = { { type = "gold_bonus", gold_mult = 1.32 }, { type = "sale_bonus", mult = 1.04 } },   -- 1.8 · 1.1 → 1.32 · 1.04
         },
         necro_codex = {
             archetype = "curse", category = "weapon", element = "ancient", shape = "tome", special = true,
@@ -257,7 +260,7 @@ return {
             archetype = "lightning", category = "relic", subtype = "amplifier", element = "arcane", shape = "prism", special = true,
             value = 100, weight = 5, color = { 0.30, 0.20, 0.55 }, accent = { 0.65, 0.90, 1.00 },
             effects = {
-                { type = "adjacent_boost", target = "weapon", attack_mult = 1.35, rate_mult = 1.35, label_key = "items.rift_prism.label" },
+                { type = "adjacent_boost", target = "weapon", attack_mult = 1.3, rate_mult = 1.3, label_key = "items.rift_prism.label" },  -- 1.35 → 1.3
                 { type = "overheat_guard", mult = 0.6 },
             },
         },
@@ -265,8 +268,8 @@ return {
             archetype = "gold", category = "relic", element = "ancient", shape = "ledger", special = true,
             value = 120, weight = 5, color = { 0.35, 0.18, 0.15 }, accent = { 0.95, 0.80, 0.35 },
             effects = {
-                { type = "income_aura", income_mult = 1.4, label_key = "items.tycoon_ledger.label" },
-                { type = "sale_bonus", mult = 1.12 },
+                { type = "income_aura", income_mult = 1.16, label_key = "items.tycoon_ledger.label" },  -- 1.4 → 1.16
+                { type = "sale_bonus", mult = 1.05 },                                                    -- 1.12 → 1.05
             },
         },
     },

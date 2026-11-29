@@ -18,6 +18,8 @@ return {
         star = "{star}-Star",
         gauge = "Gauge {gauge} / {need}",
         max = "Ultimate",
+        capped = "Grade cap",
+        relic_mend = "Absorb the same relic = mend",
         locked = "Traits locked\n2-Star",
         offer_pending = "3-Star branch pending",
         no_absorb = "No absorb",

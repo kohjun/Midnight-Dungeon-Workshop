@@ -227,7 +227,7 @@ function Feedback:_subscribe_combat()
             gravity = 200, life_max = 0.9, size_max = 6, shape = "square" })
         fx:shake(0.3)
         fx:float_text(p.x, p.y - 30, I18n.t("fx.worn_out"), C.danger, { size = SIZE.body })
-        hud:toast(I18n.t("fx.item_worn_out", { item = I18n.item_name(p.item) }), "bad")
+        if not (self._workshop and self._workshop.rules.wear_destroys) then hud:toast(I18n.t("fx.item_worn_out", { item = I18n.item_name(p.item) }), "bad") end
     end)
     self:_on("combat:overclock_changed", function(p)
         if p.enabled then

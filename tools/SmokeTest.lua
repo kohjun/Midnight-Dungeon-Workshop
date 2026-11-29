@@ -257,7 +257,7 @@ function SmokeTest.install_if_requested(raw_args)
         require("tools.SmokeBuild").run(log, _context.shots, _context.missing_assets)        -- 버전 · Windows 빌드 매니페스트
         require("tools.SmokeLocaleAudit").run(log, _context.shots)                           -- 영문 로케일 전수 감사 · 영문 화면
         require("tools.SmokePolishTools").run(log, _context.shots, _context.missing_assets)   -- 9-슬라이스 스킨 · 효과음 지터 · 교체 소리
-        require("tools.SmokeVfx").run(log, _context.shots, _context.missing_assets)           -- 2D 전투 VFX 시트 · 11슬롯 스킨 · 폴백
+        require("tools.SmokeVfx").run(log, _context.shots, _context.missing_assets)           -- 2D 전투 VFX 시트 · 11슬롯 스킨 · 먹선 VFX
         require("tools.SmokePolishPanel").run(log, _context.shots)                           -- --tune 패널 · 메모리 세이브 · 오버라이드
         require("tools.SmokePostFx").run(log, _context.shots)                                -- 화면 후처리(moonshine) · 폴백 · 색수차 · [후처리] 탭
         require("tools.SmokePatchD").run(log, _context.shots)                                -- 패치 D-1: 가운뎃점 · 계약서 5열 · 빈 칸 실루엣 · 경매장 · 정산 분석판

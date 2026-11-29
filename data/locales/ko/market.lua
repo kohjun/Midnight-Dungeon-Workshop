@@ -18,6 +18,8 @@ return {
         star = "{star}성",
         gauge = "게이지 {gauge} / {need}",
         max = "궁극",
+        capped = "등급 상한",
+        relic_mend = "같은 유물 흡수 = 내구도 회복",
         locked = "특성 잠김\n2성 해금",
         offer_pending = "3성 분기 선택 대기",
         no_absorb = "흡수 불가",

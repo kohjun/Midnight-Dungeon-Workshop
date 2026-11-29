@@ -45,6 +45,28 @@ function FeedbackBoss.subscribe(feedback)
         end
         hud:toast(I18n.t("boss.hint_" .. p.monster.spec.pattern), "warn")
     end)
+    on("boss:lord_enraged", function(p)                       -- 분기 군주 체력 50%: 격노
+        fx:flash(C.danger, 0.3, 0.5)
+        fx:shake(0.45)
+        fx:float_text(p.x, p.y - 80, I18n.t("boss.lord_enraged"), C.danger, { size = SIZE.large, life = 1.4 })
+        hud:toast(I18n.t("boss.lord_enraged_toast", { name = I18n.t("monsters." .. p.monster.type_id) }), "bad")
+    end)
+    on("boss:lord_ability", function(p)
+        if p.kind == "aura" then
+            fx:ring(p.x, p.y, MidBossView.aura_color(p.monster), { from = 20, to = 200, life = 0.6, width = 5 })
+            fx:float_text(p.x, p.y - 64, I18n.t("buffs.names." .. p.buff), C.danger, { size = SIZE.body })
+        elseif p.kind == "regen" then
+            fx:float_text(p.x, p.y - 64, I18n.t("boss.lord_regen"), C.good, { size = SIZE.body })
+        end
+    end)
+    on("combat:lord_slain", function(p)
+        feedback:_coins(p.x, p.y, 30)
+        fx:flash(C.gold, 0.35, 0.6)
+        fx:shake(0.5)
+        fx:burst(p.x, p.y, { count = 70, colors = { C.stone, C.gold, MidBossView.aura_color(p.monster) }, speed_max = 380, shape = "spark" })
+        fx:float_text(p.x, p.y - 80, I18n.t("boss.lord_reward", { gold = p.gold, stones = p.stones }), C.gold, { size = SIZE.large, life = 2 })
+        hud:toast(I18n.t("boss.lord_slain", { name = I18n.t("monsters." .. p.monster.type_id) }), "good")
+    end)
     on("combat:midboss_slain", function(p)
         feedback:_coins(p.x, p.y, 16)
         fx:burst(p.x, p.y, { count = 40, colors = { C.stone, C.gold, MidBossView.aura_color(p.monster) }, speed_max = 320, shape = "spark" })

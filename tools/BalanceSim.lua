@@ -106,7 +106,17 @@ function BalanceSim.run_one(difficulty, seed)
     return record
 end
 
+-- 개발용 일괄 실험: BALANCE_SET="difficulties.modes.apprentice.pace=0.3;waves.lord.hp_mult=1.4" — data 숫자를 그 값으로 (여러 값을
+-- 동시에 돌려 보려고 파일 대신 환경 변수로, systems/TuneOverrides.set 경로 규칙)
+local function apply_env_overrides()
+    for path, value in (os.getenv("BALANCE_SET") or ""):gmatch("([%w_%.]+)=([%-%d%.]+)") do
+        local ok = require("systems.TuneOverrides").set(path, tonumber(value))
+        log("override %s = %s%s", path, value, ok and "" or " (ignored)")
+    end
+end
+
 function BalanceSim.run(runs, only)
+    apply_env_overrides()
     local DIFFICULTIES = require("data.difficulties")
     local BalanceReport = require("tools.BalanceReport")
     local started = love.timer.getTime()

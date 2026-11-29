@@ -54,6 +54,13 @@ local function check_valuation()
     end
     local top = ItemFactory.make_ready("flame_sword", "rare", 10)
     local star_base = top.proto.value * E.value_scale * ITEMS.grades.rare.mult * BALANCE.appraisal.clean_mult
+    expected = 0                                       -- 희귀 등급: 골드 몫에 grade_cost 배율 (좋은 등급일수록 강화가 비싸다)
+    for level = 1, FORGE.max_level do
+        local spec = FORGE.levels[level]
+        expected = expected + (spec.gold * FORGE.grade_cost.rare + spec.stones * E.stone_gold) / spec.chance
+    end
+    check(FORGE.grade_cost.common < FORGE.grade_cost.rare and FORGE.grade_cost.rare < FORGE.grade_cost.unique
+        and FORGE.grade_cost.unique < FORGE.grade_cost.legendary, "better grades cost more to forge")
     check(near(ItemValuation.base_value(top), star_base + expected), "base value = star base + expected forge cost")
     check(ItemValuation.sale_value(top) == math.floor((star_base + expected) * E.sale_ratio + 0.5) and E.sale_ratio == 0.5,
         "a general sale pays 50% of the base value")
@@ -62,10 +69,11 @@ local function check_valuation()
     w:destroy()
     top.star = 3
     check(near(ItemValuation.star_base(top), star_base * EVOLUTION.value_mult[3]), "star base scales with the star (x9 at 3-Star)")
-    local cost = FORGE.levels[1].gold                -- 되팔려고 +1 하면 언제나 손해 (일반 판매는 기대 비용의 절반만)
+    local cost = FORGE.levels[1].gold * FORGE.grade_cost.legendary   -- 되팔려고 +1 하면 언제나 손해 (일반 판매는 기대 비용의 절반만)
     for _, id in ipairs(ItemFactory.prototype_ids()) do
         local base, raised = ItemFactory.make_ready(id, "legendary", 0), ItemFactory.make_ready(id, "legendary", 1)
-        check(ItemValuation.sale_value(raised) - ItemValuation.sale_value(base) < cost, id .. ": forging +1 for resale never pays")
+        check(not base:can_forge() or ItemValuation.sale_value(raised) - ItemValuation.sale_value(base) < cost,
+            id .. ": forging +1 for resale never pays")
     end
 end
 
@@ -98,14 +106,16 @@ local function check_table()
     local plain, best = ItemFactory.make_ready("flame_sword", "common", 0), ItemFactory.make_ready("flame_sword", "common", 10)
     check(near(best:attack() / plain:attack(), 4.8, 1e-3), "+10 weapons hit x4.8 harder")
     check_valuation()
-    -- 증폭기 시너지: 보너스 몫이 강화 배율만큼 커진다 (마나 수정 +50% → +10 이면 +240%)
+    -- 증폭기 시너지: 보너스 몫이 강화 배율만큼 커진다 (유물은 이제 강화할 수 없다 — 예전 저장의 +10 증폭기만)
+    local bonus = require("data.items").prototypes.mana_crystal.effects[1].attack_mult - 1
     local crystal = ItemFactory.make_ready("mana_crystal", "common", 0)
     w.inventory:place(plain, "grid", 13)
     w.inventory:place(crystal, "grid", 12)
     local base = w:grid_stats().stats[plain].attack_mult
     crystal.level = 10
     w._grid_stats = nil
-    check(near(base, 1.5) and near(w:grid_stats().stats[plain].attack_mult, 1 + 0.5 * 4.8), "a +10 amplifier boosts x3.4")
+    check(not crystal:can_forge() and near(base, 1 + bonus) and near(w:grid_stats().stats[plain].attack_mult, 1 + bonus * 4.8),
+        "an old +10 amplifier still scales its bonus x4.8 (relics cannot be forged now)")
     w:destroy()
 end
 

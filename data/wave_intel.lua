@@ -23,7 +23,7 @@ return {
     },
     fallback = { id = "mixed", advice = "balanced" },
     headliner = {
-        boss = { web = "web", greed = "burst", necro = "area", rift = "mixed_damage" },
+        boss = { web = "web", greed = "burst", necro = "area", rift = "mixed_damage", lord = "burst" },
         midboss = { vanguard = "pierce", dash = "rapid", hex = "burst", stalker = "area" },
     },
     top = 4,

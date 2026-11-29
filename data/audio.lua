@@ -196,6 +196,9 @@ return {
         ["ui:chain_burst"] = "chain_burst",                   -- 밤 연쇄 처치 폭발 (ui/ChainCounter)
         ["ui:absorb_pull"] = "absorb_pull",                   -- 흡수 재료가 빨려 들기 시작 (ui/AbsorbSelect)
         ["evolution:absorbed"] = "absorb_land",               -- 재료 하나가 기준 무기에 흡수됨
+        ["evolution:mended"] = "absorb_land",                 -- 같은 유물 흡수 → 내구도 수선
+        ["monster:hex_thrown"] = "buff_cast",                 -- 등급 몬스터의 진열장 끈끈이 · 저주 낙인 투척
+        ["item:shattered"] = "forge_shatter",                 -- 어려움 이상: 내구도 0% 유물 · 장비가 부서짐
         ["monster:skill_cast"] = "buff_cast",                 -- 몬스터 버프 스킬 시전 (systems/MonsterBuffs)
         ["monster:shield_broken"] = "shield_break",           -- 1회 방어막이 타격을 막고 깨짐
         ["monster:buff_dispelled"] = "shield_break",          -- 저스트 가드로 보스 버프 해제

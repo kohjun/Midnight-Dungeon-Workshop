@@ -60,7 +60,8 @@ function HeroEquipView.draw(workshop, input, time)
     Frame.inset(section.x, section.y, section.w, section.h, 10, SECTION_FILL)
     local hero, rack = DAY.hero_slots, DAY.storage_slots
     local hero_w = #HeroEquip.SLOTS * (hero.size + hero.gap) - hero.gap
-    local rack_w = Slots.storage_count() * (rack.size + rack.gap) - rack.gap
+    local last_x, _, last_w = Slots.rect("storage", Slots.storage_count())     -- 칸 수가 늘면 칸이 작아진다 (공방 개조)
+    local rack_w = last_x + last_w - rack.x
     Draw.text(I18n.t("hero.panel_title"), hero.x, section.y + 5, hero_w, "left", "item_name", C.text)
     local rack_title = I18n.t("hero.rack_title", { count = workshop.inventory:count("storage"), max = Slots.storage_count() })
     Draw.text(rack_title, rack.x, section.y + 8, rack_w, "left", Draw.fit_size(rack_title, rack_w, { SIZE.small, SIZE.tiny }), C.text_dim)

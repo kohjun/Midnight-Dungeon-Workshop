@@ -11,7 +11,8 @@
 --   대기      : protagonist_idle + 미세한 호흡. 장착한 무기(장비창 무기 칸) — 없으면 공명 회로 중앙 코어(systems/Grid.CORE)의
 --               유물, 그것도 비었으면 진열장 최고 강화 유물 — 의 속성 색으로 망치 끝과 건틀릿에 오라가 감돈다 (focus)
 --   근접 내려찍기 : combat:hero_strike — 주인공이 장착 무기로 방벽 앞 마물을 실제로 칠 때 protagonist_attack 으로
---               그 마물에게 망치 궤적 호를 긋는다 (반격은 방어 포즈를 유지한 채 궤적만)
+--               그 마물에게 먹선 타격을 남긴다 (패치 F — 붓터치 궤적 · 짧은 먹선 임팩트 균열 · 각진 파편 · 잉크 비말,
+--               ui/InkRecipes.hero_strike — 반격은 방어 포즈를 유지한 채 타격만)
 --   방어      : combat:wall_hit 이면 protagonist_block + 황금 룬 방패 파동
 -- 원화가 없으면 코드 실루엣으로 같은 포즈·효과가 그대로 돈다. 격자 스프라이트 시트(assets/anim 의 hero_* — ui/SheetBodies)가
 -- 있으면 몸은 그 클립으로 그린다 (선딜에 맞춰 hero_attack 의 hit 프레임이 실제 타격 순간에 온다).
@@ -34,7 +35,6 @@ local SPEC = ANIM.hero
 local HERO = ART.hero
 local NIGHT = LAYOUT.night
 local WALL_X = NIGHT.wall.x + NIGHT.wall.w
-local SPARKS = { { 1.0, 0.9, 0.55 }, { 1.0, 0.72, 0.3 }, { 1, 1, 1 } }
 
 -- 발 중심 x, 발바닥 y, 키, facing(1 = 오른쪽). workshop 을 주면 지금 돌길 위 위치 (systems/LaneHeroAI), 없으면 방벽 앞 대기 지점
 function LaneHero.anchor(workshop)
@@ -121,14 +121,10 @@ function LaneHero:_struck(p)
     end
     local size = monster.radius * NIGHT.sprite_scale
     local color, fx = self:color(), self._fx
-    local played = fx ~= nil and fx.vfx ~= nil and fx:vfx("slash", monster.x, monster.y, { scale = 0.72, tint = color })
-    self.smashes[#self.smashes + 1] = { x = monster.x, y = monster.y, size = size, life = SPEC.melee.arc_time, color = color,
-        sprite = played }
-    if played then
-        fx:vfx("hit_spark", monster.x, monster.y, { scale = 0.8 })
-    else
-        fx:burst(monster.x, monster.y + size * 0.4, { count = 6, colors = SPARKS, speed_min = 60, speed_max = 190,
-            angle = -math.pi / 2, spread = 1.3, gravity = 320, life_max = 0.4, size_max = 3.5 })
+    local _, _, _, facing = LaneHero.anchor(self._workshop)
+    self.smashes[#self.smashes + 1] = { x = monster.x, y = monster.y, size = size, life = SPEC.melee.arc_time, color = color }
+    if fx ~= nil and fx.ink_fx ~= nil then           -- 패치 F: 붓터치 궤적 · 먹선 임팩트 · 각진 파편 · 잉크 비말 (ui/InkRecipes)
+        fx:ink_fx("hero_strike", monster.x, monster.y, { size = size, facing = facing, color = color, crit = p.crit })
     end
 end
 
@@ -198,7 +194,7 @@ function LaneHero:draw(time)
     love.graphics.pop()
 end
 
--- 몬스터 위에 그린다: 마력 파동 · 망치 궤적 · 룬 방패
+-- 몬스터 위에 그린다: 마력 파동 · 룬 방패 (타격 먹선 이펙트는 ui/Effects 의 fx.ink)
 function LaneHero:draw_effects(time)
     local x, ground_y, height, facing = LaneHero.anchor(self._workshop)
     local gx, gy = LaneHeroArt.point("attack", "gauntlet", x, ground_y, height, facing)
@@ -208,11 +204,6 @@ function LaneHero:draw_effects(time)
         love.graphics.scale(facing, 1)
         LaneHeroArt.wave(0, 0, 1 - wave.life / SPEC.cast.wave_time, wave.color, SPEC.cast.wave_reach)
         love.graphics.pop()
-    end
-    for _, smash in ipairs(self.smashes) do
-        if not smash.sprite then
-            LaneHeroArt.smash(smash.x, smash.y, smash.size, 1 - smash.life / SPEC.melee.arc_time, smash.color)
-        end
     end
     for _, shield in ipairs(self.shields) do
         LaneHeroArt.shield(x + height * 0.2 * facing, ground_y - height * 0.55, 1 - shield.life / SPEC.block.shield_time,

@@ -1,13 +1,15 @@
 -- ui/FeedbackPortal.lua
 -- 포탈 결투 이벤트 → 연출 (states/PortalBattleState 가 소유 — 이벤트는 systems/Portal*, 효과음은 data/audio.lua 의 events).
---   portal:hit (보스)   : 타격 스파크 · 피해 숫자(치명타 크게) · 보스 흰 번쩍임 · 짧은 히트스톱(on_hitstop)
+--   portal:hit (보스)   : 주인공 공격 · 스킬 = 먹선 타격(붓터치 · 임팩트 균열 · 각진 파편 — ui/InkRecipes, 패치 F) · 그 밖 = 파편 ·
+--                        피해 숫자(치명타 크게) · 보스 흰 번쩍임 · 짧은 히트스톱(on_hitstop)
 --   portal:hero_hit    : 맞음 = 붉은 번쩍임 · 흔들림 · 피해 숫자 / 막음 = 강철 불티 / 피함 = 먹칠 고리
 --   portal:just_guard  : 황금 충격파 고리 · "저스트 가드!" · 금빛 플래시 · 히트스톱
 --   portal:roll · skill: 발밑 먹칠 · 스킬 키 색 고리와 불티
 --   portal:aegis_*     : 보랏빛 섬광 / 결정 파편 · 흔들림 · "아이기스 파훼! 그로기"
 --   portal:gear_*      : 장비 마모 경고 · 완전 마모 토스트 (ui/PortalHudView)
 --   portal:boss_down · hero_down : 큰 폭발 · 섬광
---   monster:* (portal)  : 보스 버프 시전 고리 · 1회 방어막 파괴 "방어" · 저스트 가드로 버프 해제 (패치 E — ui/BuffIcons 색)
+--   monster:* (portal)  : 보스 버프 시전 = 바닥 먹선 결계 문양 · 1회 방어막 파괴 "방어" = 각진 결계 파편 · 저스트 가드로 버프 해제
+--                        (패치 E · F — ui/BuffIcons 색, ui/InkRecipes)
 
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
@@ -31,13 +33,15 @@ function FeedbackPortal:new(fx, hud, arena, on_hitstop)
     local function on(event, handler)
         EventBus.subscribe(event, handler, { owner = self, priority = -100 })
     end
+    local facing = 1
+    on("portal:hero_attack", function(p) facing = p.facing or facing end)
     on("portal:hit", function(p)
         if p.target ~= "boss" then return end
         arena:flash_boss()
-        if p.source == "attack" or p.source == "skill" then
-            vfx(fx, "slash", p.x, p.y, { scale = p.crit and 1.0 or 0.78, angle = p.crit and -0.4 or -0.75 })
-        end
-        if not vfx(fx, p.aegis and "impact_void" or "hit_spark", p.x, p.y, { scale = p.crit and 1.2 or 0.9 }) then
+        if p.source == "attack" or p.source == "skill" then     -- 패치 F: 주인공 타격 = 먹선 붓터치 · 임팩트 균열 · 각진 파편
+            fx:ink_fx("hero_strike", p.x, p.y, { size = p.crit and 60 or 48, facing = facing, color = p.aegis and VIOLET or GOLD,
+                crit = p.crit })
+        elseif not vfx(fx, p.aegis and "impact_void" or "hit_spark", p.x, p.y, { scale = p.crit and 1.2 or 0.9 }) then
             fx:burst(p.x, p.y, { count = p.crit and 18 or 9, colors = { GOLD, C.text, p.aegis and VIOLET or GOLD }, speed_min = 80,
                 speed_max = 280, life_max = 0.4, size_max = 4, shape = "spark" })
         end
@@ -165,19 +169,18 @@ function FeedbackPortal:new(fx, hud, arena, on_hitstop)
     on("monster:skill_cast", function(p)
         if not p.portal then return end
         local color = BuffIcons.color(p.buff)
-        fx:ring(p.x, p.y - 90, color, { from = 30, to = 150, life = 0.45, width = 6 })
+        fx:ink_fx("sigil_burst", p.x, p.y, { size = 90, color = color })      -- 패치 F: 바닥에 번지는 먹선 결계 문양
         fx:float_text(p.x, p.y - 250, I18n.t("buffs.names." .. p.buff), color, { size = SIZE.body })
     end)
     on("monster:shield_broken", function(p)
         if not p.portal then return end
         local color = BuffIcons.color("shield_1hit")
-        fx:ring(p.x, p.y, color, { from = 20, to = 120, life = 0.4, width = 6 })
-        fx:burst(p.x, p.y, { count = 22, colors = { color, C.text }, speed_min = 120, speed_max = 360, life_max = 0.5, shape = "shard" })
+        fx:ink_fx("shield_break", p.x, p.y, { size = 56, color = color })
         fx:float_text(p.x, p.y - 40, I18n.t("buffs.block"), color, { size = SIZE.large, style = "crit" })
     end)
     on("monster:buff_dispelled", function(p)
         if not p.portal then return end
-        fx:ring(p.x, p.y, GOLD, { from = 10, to = 140, life = 0.4, width = 7 })
+        fx:ink_fx("shield_break", p.x, p.y, { size = 60, color = GOLD })
         fx:float_text(p.x, p.y - 70, I18n.t("buffs.dispelled", { name = I18n.t("buffs.names." .. p.buff) }), GOLD, { size = SIZE.large })
     end)
 end

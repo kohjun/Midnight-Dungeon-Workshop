@@ -67,9 +67,9 @@ end
 local function summon_content(w)
     local S = BALANCE.workshop.summon
     return I18n.t("hover.summon.title", { cost = w.appraisal:summon_cost() }),
-        { { I18n.t("hover.summon.body", { cap = S.daily_cap, free = S.free_visits }) },
+        { { I18n.t("hover.summon.body", { cap = w.appraisal:daily_cap(), free = S.free_visits }) },
         { I18n.t("hover.summon.rule", { step = S.step_cost, base = w.appraisal:summon_cost(S.free_visits) }), C.gold },
-        { I18n.t("hover.summon.today", { count = w.summons_today, cap = S.daily_cap }), nil, "hint" } }
+        { I18n.t("hover.summon.today", { count = w.summons_today, cap = w.appraisal:daily_cap() }), nil, "hint" } }
 end
 
 -- UV 배터리 · 정화수 보충 경로: 기본은 [길드] 상점뿐 · 공방 개조(보급 창고 · 전리품 수습)가 연 아침 보충 · 처치 드랍 (실제 값)

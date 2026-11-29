@@ -21,9 +21,15 @@ local function message(key, vars, kind)
     EventBus.emit("ui:message", { text = I18n.t(key, vars), kind = kind or "warn" })
 end
 
+-- 하루 정규 손님 상한 = daily_cap + 공방 개조 '손님 유입' (summon_cap)
+function METHODS:daily_cap()
+    local upgrades = self._workshop.upgrades
+    return BALANCE.workshop.summon.daily_cap + (upgrades ~= nil and upgrades:stat("summon_cap", 0) or 0)
+end
+
 -- 오늘 남은 정규 손님 수
 function METHODS:visits_left()
-    return math.max(0, BALANCE.workshop.summon.daily_cap - self._workshop.summons_today)
+    return math.max(0, self:daily_cap() - self._workshop.summons_today)
 end
 
 -- [손님 호출] 비용. count = 오늘 이미 온 정규 손님 수 (생략 = 지금). 무료 몫이 남았으면 0
@@ -52,7 +58,7 @@ end
 function METHODS:summon_customer()
     local workshop = self._workshop
     if self:visits_left() <= 0 then
-        message("msg.summon_cap", { cap = BALANCE.workshop.summon.daily_cap })
+        message("msg.summon_cap", { cap = self:daily_cap() })
         return false
     end
     local cost = self:summon_cost()

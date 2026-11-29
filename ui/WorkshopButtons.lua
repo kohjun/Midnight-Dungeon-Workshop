@@ -81,7 +81,7 @@ local function build_blocks(w)
     function blocks.summon()
         if not w:is_day() then return "disabled.day_only" end
         if not w:allows("new_customer") then return "disabled.finish_customer" end
-        if appraisal:visits_left() <= 0 then return "disabled.summon_cap", { cap = BALANCE.workshop.summon.daily_cap } end
+        if appraisal:visits_left() <= 0 then return "disabled.summon_cap", { cap = appraisal:daily_cap() } end
         local cost = appraisal:summon_cost()
         if w.gold < cost then return "disabled.cannot_summon", { cost = cost } end
     end
@@ -128,7 +128,7 @@ local function build_blocks(w)
         if not w:is_day() then return "disabled.day_only" end
         if forge.forging ~= nil then return "disabled.forge_busy" end
         if item == nil or not item.owned then return "disabled.furnace_empty" end
-        if not item:can_forge() then return "disabled.forge_max" end
+        if not item:can_forge() then return item:forge_block() or "disabled.forge_max" end
         if not w:allows("forge") then return "disabled.tutorial_locked" end
         return forge:cost_block(item)         -- 골드 / 연마석(+2 부터)이 모자라면
     end
@@ -156,10 +156,9 @@ function WorkshopButtons.build(input, w)
         return function() return I18n.t(key, vars_fn and vars_fn() or nil) end
     end
 
-    local cap = BALANCE.workshop.summon.daily_cap
     local specs = {
-        { "summon", function()          -- 하루 손님 5명: "손님 호출 100G · 2/5" · 무료 몫 "무료 손님 · 1/5" · 상한 "5/5 마감"
-            local count = w.summons_today
+        { "summon", function()          -- 하루 손님 5명(공방 개조 '손님 유입'으로 늘어난다): "손님 호출 100G · 2/5" · "5/5 마감"
+            local count, cap = w.summons_today, appraisal:daily_cap()
             if appraisal:visits_left() <= 0 then
                 return I18n.t("buttons.summon_closed", { count = count, cap = cap })
             end

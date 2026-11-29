@@ -110,6 +110,16 @@ local function check_worn_out()
     check(fired == 0, "a worn-out weapon never fires")
     EventBus.unsubscribe_owner(probe)
     w:destroy()
+    -- 어려움 이상(rules.wear_destroys): 0% 가 되는 순간 부서져 사라진다 ("item:shattered" · 잃은 유물 +1)
+    local hard = require("systems.Workshop")({ difficulty = "veteran" })
+    local blade = ready("flame_sword", 0, 13, hard)
+    local shattered = nil
+    EventBus.subscribe("item:shattered", function(p) shattered = p.item end, { owner = probe })
+    blade.durability = 0.1
+    Wear(hard):update(1, false)
+    check(shattered == blade and hard.inventory:locate(blade) == nil and hard.stats.items_lost == 1, "hard contracts shatter a relic at 0%")
+    EventBus.unsubscribe_owner(probe)
+    hard:destroy()
 end
 
 local function check_forge_and_immortal()

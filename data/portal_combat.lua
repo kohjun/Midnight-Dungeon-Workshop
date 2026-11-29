@@ -99,7 +99,7 @@ return {
     bosses = {
         warden = {
             sprite = "gatekeeper_golem", shape = "golem", color = { 0.42, 0.34, 0.60 }, tint = { 0.78, 0.66, 1.0 },
-            hp = 3200, speed = 72, width = 96, height = 176, gap = { 1.0, 1.7 }, keep = 210,
+            hp = 2600, speed = 72, width = 96, height = 176, gap = { 1.0, 1.7 }, keep = 210,
             patterns = {
                 { id = "charge", weight = 3, telegraph = 0.9, half = 40, speed = 900, damage = 36 },
                 { id = "slam", weight = 3, telegraph = 0.75, radius = 170, damage = 40, recover = 0.8 },
@@ -109,13 +109,13 @@ return {
         },
         master = {
             sprite = "boss_master", shape = "master", color = { 0.46, 0.34, 0.66 }, tint = { 1, 1, 1 },
-            hp = 10000, speed = 80, width = 104, height = 196, gap = { 0.9, 1.5 }, keep = 230,
+            hp = 8000, speed = 80, width = 104, height = 196, gap = { 0.9, 1.5 }, keep = 230,
             patterns = {
-                { id = "wave", weight = 3, telegraph = 1.0, half = 70, speed = 520, damage = 61 },
-                { id = "leap", weight = 3, track = 1.0, lock = 0.4, radius = 150, damage = 74, recover = 1.3 },
-                { id = "eruption", weight = 2, count = 3, interval = 0.6, telegraph = 0.7, radius = 80, damage = 62, erosion = true },
+                { id = "wave", weight = 3, telegraph = 1.0, half = 70, speed = 520, damage = 52 },    -- 패치 G: 공격 x0.85 (주인공 장비 경제가 얇아져 HP 300 → 190)
+                { id = "leap", weight = 3, track = 1.0, lock = 0.4, radius = 150, damage = 63, recover = 1.3 },
+                { id = "eruption", weight = 2, count = 3, interval = 0.6, telegraph = 0.7, radius = 80, damage = 53, erosion = true },
                 -- 보랏빛 균열 구체 연사: 주인공을 노린 구체가 interval 초마다 — 막을 수 있고 저스트 가드로 되받아칠 수 있다
-                { id = "volley", weight = 2, telegraph = 0.55, count = 3, interval = 0.4, speed = 300, damage = 72, radius = 17,
+                { id = "volley", weight = 2, telegraph = 0.55, count = 3, interval = 0.4, speed = 300, damage = 61, radius = 17,
                     reflectable = true },
             },
             aegis = { at = 0.5, reduction = 0.75, groggy = 4, groggy_mult = 1.5, phase2_gap = 0.75,

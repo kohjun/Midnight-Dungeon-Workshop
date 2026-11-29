@@ -130,9 +130,10 @@ local function check_waves()
     end
     check(broker._phase == #WAVES.phases and broker:is_done(), "the night walks through all phases")
     check(seen.rush and seen.rush.mid_rusher and seen.siege and seen.siege.mid_tank, "rush brings rift stalkers, siege brings crushers")
-    for name, list in pairs(speeds) do
+    for _, name in ipairs({ "apprentice", "abyss" }) do
+        local list, _ = speeds[name], require("core.RNG").set_seed(4242)      -- 앞선 검사의 난수 소비와 무관하게 같은 표본
         local s = spawner(name, 20)
-        for _ = 1, 60 * 30 do
+        for _ = 1, 60 * 50 do
             for _, monster in ipairs(s:update(DT) or {}) do
                 if monster.type_id == "slime" then
                     list[#list + 1] = monster.speed
@@ -141,13 +142,12 @@ local function check_waves()
         end
     end
     local function spread(list)
-        local low, high = math.huge, -math.huge
-        for _, v in ipairs(list) do
-            low, high = math.min(low, v), math.max(high, v)
-        end
+        local low, high = math.min(unpack(list)), math.max(unpack(list))
         return (high - low) / math.max(1e-9, low)
     end
-    check(#speeds.abyss > 5 and spread(speeds.abyss) > spread(speeds.apprentice), "nightmare spreads speed more than apprentice")
+    check(#speeds.abyss > 5 and spread(speeds.abyss) > spread(speeds.apprentice), string.format(
+        "nightmare spreads speed more than apprentice (%d: %.3f vs %d: %.3f)", #speeds.abyss, spread(speeds.abyss), #speeds.apprentice,
+        spread(speeds.apprentice)))
 end
 
 -- 진열장이 빈 공방의 밤: 웨이브 스폰 없이 몬스터 · 역할 · 주인공만 돌린다

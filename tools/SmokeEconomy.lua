@@ -146,7 +146,8 @@ local function check_upgrades()
     check(w.upgrades:buy("grid") and w:is_cell_open(9) and not w:is_cell_open(11), "grid expansion (conduit node) opens 3x3")
     check(w:move_item("storage", 1, "grid", 9), "newly opened cell accepts items")
     local hp = w.max_hp
-    check(w.upgrades:buy("wall") and w.max_hp == hp + 12 and w.hp == w.max_hp, "wall upgrade raises max HP")
+    check(w.upgrades:buy("wall") and w.max_hp == hp + require("data.upgrades").nodes.wall.levels[1].max_hp_bonus and w.hp == w.max_hp,
+        "wall upgrade raises max HP")
     check(w.upgrades:buy("lens_tune") and w.upgrades:buy("precision") and w.upgrades:buy("precision"),
         "the appraisal branch: lens tune -> precision rank 2")
     local cursed = Item("flame_sword", { flaw = "crack" })
@@ -242,12 +243,13 @@ local function check_drops()
     for _, id in ipairs({ "foundation", "lens_tune", "supply_cache", "supply_cache", "supply_cache", "salvage", "salvage", "salvage" }) do
         check(w.upgrades:buy(id), "buy " .. id)
     end
+    local SALVAGE, CACHE = require("data.upgrades").nodes.salvage.levels[3], require("data.upgrades").nodes.supply_cache.levels[3]
     EventBus.emit("combat:monster_killed", { monster = Monster("gatekeeper_golem", 0, 0), gold = 0, x = 0, y = 0 })
-    check(w.supplies.uv == 35 and w.supplies.water == 35, "salvage rank 3 refills +35% each from a boss")
+    check(w.supplies.uv == SALVAGE.boss_supply and w.supplies.water == SALVAGE.boss_supply, "salvage rank 3 refills each supply from a boss")
     w.supplies:spend("uv", 100)
     w.supplies:spend("water", 100)
     w.supplies:morning_refill()
-    check(w.supplies.uv == 28 and w.supplies.water == 28, "supply cache rank 3 refills +28% each morning")
+    check(w.supplies.uv == CACHE.refill_bonus and w.supplies.water == CACHE.refill_bonus, "supply cache rank 3 refills each morning")
     w.supplies:spend("uv", 100)
     w.supplies:spend("water", 100)
     local drops, amount = 0, nil
@@ -266,7 +268,8 @@ local function check_drops()
     EventBus.unsubscribe_owner(probe)
     w:destroy()
     check(amount == BALANCE.supplies.drop_amount, "a drop restores balance.supplies.drop_amount %")
-    check(drops > kills * 0.16 and drops < kills * 0.24, "salvage drop chance should be about 20%, got " .. drops .. " / " .. kills)
+    check(drops > kills * (SALVAGE.supply_drop - 0.04) and drops < kills * (SALVAGE.supply_drop + 0.04),
+        "salvage drop chance should be about " .. SALVAGE.supply_drop .. ", got " .. drops .. " / " .. kills)
     return drops / kills
 end
 

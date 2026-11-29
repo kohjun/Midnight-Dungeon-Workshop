@@ -73,9 +73,10 @@ local function check_calendar()
     for i = 1, 5 do
         bosses[i], mids[i] = WaveSpawner.boss_for(i * 10), WaveSpawner.midboss_for(i * 10 - 5)
     end
-    check(bosses[1] == "gatekeeper_golem" and bosses[4] == "rift_lord" and bosses[5] == "gatekeeper_golem"
+    check(bosses[1] == "gatekeeper_golem" and bosses[2] == "greed_raider" and bosses[3] == "thorn_queen"
+        and bosses[4] == "abyss_necromancer" and bosses[5] == "rift_lord"
         and WaveSpawner.boss_for(5) == nil and WaveSpawner.midboss_for(10) == nil,
-        "month-end bosses cycle the four big bosses")
+        "month-end bosses cycle the four big bosses (lord days skip the rotation)")
     check(mids[1] == "mid_vanguard" and mids[2] == "mid_raider" and mids[3] == "mid_hexer" and mids[4] == "mid_stalker"
         and mids[5] == "mid_vanguard" and select(2, WaveSpawner.headliner(15)) == "midboss", "mid-month mid-bosses cycle the four")
     check(WaveSpawner.intensity(1) == 1 and WaveSpawner.intensity(111) > WaveSpawner.intensity(51), "gimmicks escalate by month")

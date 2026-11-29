@@ -20,6 +20,7 @@ local SpriteBank = require("ui.SpriteBank")
 local UiSkin = require("ui.UiSkin")
 local SynergyChips = require("ui.SynergyChips")
 local ConduitView = require("ui.ConduitView")
+local GridHexView = require("ui.GridHexView")
 local UiSheen = require("ui.UiSheen")
 local ParticleBrushes = require("ui.ParticleBrushes")
 local ART = require("data.art")
@@ -216,6 +217,7 @@ function GridView.draw_grid(workshop, input, time)
     for index, left in pairs(workshop.combat.webs) do
         draw_web(index, left, time)
     end
+    GridHexView.draw(workshop, time)                     -- 등급 몬스터의 끈끈이 · 저주 낙인 투척 (밤)
     if overclock then
         local x, y, w, h = Slots.grid_bounds()
         Draw.set_color(C.overclock, 0.5 + 0.4 * math.sin(time * 14))

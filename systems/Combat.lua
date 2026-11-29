@@ -210,13 +210,13 @@ function Combat:_update_weapons(dt)
         local item = inventory:get("grid", index)
         local stat = item and grid_stats.stats[item]
         if stat ~= nil and item:is_weapon() and stat.fire_rate > 0 and not self:is_locked(index) then
-            local rate = stat.fire_rate * rate_mult
+            local rate = stat.fire_rate * rate_mult * self.buffs.hexes:rate(index)      -- 끈끈이 투척 (systems/GridHexes)
             local cooldown = (self._cooldowns[item] or self._rng:float(0, 1 / rate)) - dt
             if cooldown <= 0 then
                 local x, y = Grid.cell_center(index)
                 local target = self:nearest_monster(x, y)
                 if target ~= nil then
-                    self:_fire(item, x, y, target, stat.attack)
+                    self:_fire(item, x, y, target, stat.attack * self.buffs.hexes:attack(index))     -- 저주 낙인
                     self._wear:shot(item, index)
                     cooldown = math.max(cooldown + 1 / rate, 0)
                 else

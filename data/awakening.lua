@@ -32,7 +32,7 @@ return {
         -- 무기: 진열장 사격 + 주인공이 들었을 때
         keen_edge = { category = "weapon", tier = 1, effects = { { type = "self_boost", attack_mult = 1.12 } },
             hero = { attack_mult = 1.12 } },
-        gold_burst = { category = "weapon", tier = 1, effects = { { type = "kill_gold_burst", mult = 1.6 } } },
+        gold_burst = { category = "weapon", tier = 1, effects = { { type = "kill_gold_burst", mult = 1.25 } } },   -- 골드 효과 하향 1.6 → 1.25
         quickening = { category = "weapon", tier = 1,
             effects = { { type = "awaken_adjacent", rate_mult = 1.1, target = "weapon", label_key = "awaken.labels.quickening" } } },
         cinder_touch = { category = "weapon", tier = 1, effects = { { type = "chance_burn", chance = 0.3, dps = 4, duration = 3 } },
@@ -62,7 +62,7 @@ return {
         -- 유물: 진열장 공명 회로 · 경제
         resonant_amp = { category = "relic", tier = 1,
             effects = { { type = "awaken_adjacent", attack_mult = 1.1, target = "weapon", label_key = "awaken.labels.resonant_amp" } } },
-        merchant_glow = { category = "relic", tier = 1, effects = { { type = "self_boost", income_mult = 1.5 } } },
+        merchant_glow = { category = "relic", tier = 1, effects = { { type = "self_boost", income_mult = 1.2 } } },     -- 1.5 → 1.2
         cool_core = { category = "relic", tier = 1, effects = { { type = "overheat_guard", mult = 0.8 } } },
         ward_sigil = { category = "relic", tier = 1, effects = { { type = "wall_guard", reduction = 0.04 } } },
         swift_resonance = { category = "relic", tier = 2,

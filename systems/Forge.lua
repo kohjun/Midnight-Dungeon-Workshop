@@ -47,14 +47,14 @@ function Forge:is_locked(item)
     return self.forging ~= nil and self.forging.item == item
 end
 
--- 다음 단계 비용: 골드, 연마석 (+10 이면 nil)
+-- 다음 단계 비용: 골드, 연마석 (+10 이면 nil) — 골드는 유물 등급 배율(data/forge.lua 의 grade_cost)을 곱한다
 function Forge:cost(item)
     local spec = item:next_forge()
     if spec == nil then
         return nil
     end
     local mult = self._workshop.upgrades:stat("forge_cost_mult", 1)        -- 공방 개조: 숙련 제련 비용 절감
-    return math.floor(spec.gold * mult + 0.5), spec.stones
+    return math.floor(spec.gold * ItemValuation.grade_cost(item.grade) * mult + 0.5), spec.stones
 end
 
 -- 파괴 확률 배율 (공방 개조: 보호 부적 — 줄어든 몫은 하락으로)
@@ -74,7 +74,7 @@ function Forge:cost_block(item)
     local gold, stones = self:cost(item)
     local workshop = self._workshop
     if gold == nil then
-        return "disabled.forge_max"
+        return item:forge_block() or "disabled.forge_max"
     elseif workshop.gold < gold then
         return "disabled.forge_no_gold", { cost = gold }
     elseif workshop.tempering_stones < stones then
@@ -142,7 +142,7 @@ function Forge:start(force)
     if not self:can_forge() then
         local item = self:furnace_item()
         if item ~= nil and not item:can_forge() then
-            message("msg.forge_max")
+            message(item.category == "relic" and "msg.relic_no_forge" or "msg.forge_max")
         elseif not self._workshop:allows("forge") then
             message("msg.tutorial_finish_cleaning")
         elseif item ~= nil and item.owned and self.forging == nil and self:cost_block(item) ~= nil then

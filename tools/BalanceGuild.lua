@@ -67,14 +67,14 @@ local function score(quest)
 end
 
 -- 길드 [길드 의뢰] 탭: 받을 보상은 모두 받고, 이번 후보 3개 중 원하는 것(조건이 맞는 것) 가운데 점수가 가장 높은 하나를 수락 —
--- 원하는 것이 없으면 위약금이 가장 작은 것 (갱신일 아침 창은 하나를 골라야 닫힌다)
+-- 원하는 것이 없으면 그중 점수가 가장 높은 것 (위약금은 모두 보유 골드의 같은 몫 — 갱신일 아침 창은 하나를 골라야 닫힌다)
 function BalanceGuild.answer(w)
     while w.quests:claim() do end
     if w.quests:pick_block() == nil then
         local best, best_score = nil, -math.huge
         for index, quest in ipairs(w.quests.offers) do
             if quest.state == "offer" then
-                local value = wants(w, quest) and score(quest) or -1e6 - (quest.penalty or 0)
+                local value = wants(w, quest) and score(quest) or -1e6 + score(quest)
                 if value > best_score then
                     best, best_score = index, value
                 end

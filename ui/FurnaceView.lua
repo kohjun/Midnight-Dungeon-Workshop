@@ -161,7 +161,13 @@ local function draw_item_panel(workshop, forge, item, info)
     Draw.label_text(I18n.t("bench.forge_durability", { pct = math.floor(item.durability + 0.5) }), info.x, info.y + 3, info.w,
         "right", "label", ItemStatus.gauge_color(item))
     local odds = forge:odds(item)
-    if odds == nil then                                     -- +10 불멸 각인
+    if odds == nil and item.category == "relic" then        -- 유물은 강화하지 않는다 (같은 유물 흡수로 내구도 회복)
+        local title = I18n.t("bench.forge_relic")
+        Draw.label_text(title, info.x, info.y + 34, info.w, "left",
+            Draw.fit_size(title, info.w, { { role = "ui", size = 22 }, "button", SIZE.small }), C.text_dim)
+        Draw.label_text(I18n.t("bench.forge_relic_note"), info.x, info.y + 66, info.w, "left", SIZE.small, C.text_dim)
+        return
+    elseif odds == nil then                                 -- +10 불멸 각인
         Draw.label_text(I18n.t("bench.forge_immortal"), info.x, info.y + 34, info.w, "left",
             Draw.fit_size(I18n.t("bench.forge_immortal"), info.w, { { role = "ui", size = 22 }, "button", SIZE.small }), C.gold)
         Draw.label_text(I18n.t("bench.forge_immortal_note"), info.x, info.y + 66, info.w, "left", SIZE.small, C.text_dim)

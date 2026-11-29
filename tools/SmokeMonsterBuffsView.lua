@@ -12,7 +12,8 @@ local function check(condition, message)
     end
 end
 
-local SIZE, GAP = 17, 4
+local ICONS = require("data.monster_buffs").icons             -- --tune 이 바꿀 수 있으니 data 에서 읽는다
+local SIZE, GAP = ICONS.size, ICONS.gap
 
 local function count(data, x, y, radius, test)
     local n = 0
@@ -27,7 +28,9 @@ local function count(data, x, y, radius, test)
 end
 
 local function teal(r, g, b) return g > 0.6 and b > 0.55 and r < 0.6 end
-local function red(r, g, b) return r > 0.7 and g < 0.45 and b < 0.4 end
+-- 아이콘은 색상 우세로 본다: 사람 원화(assets/ui/buffs)의 잔 해칭이 17px 에서 섞여 중간 톤이 된다 (벡터 폴백도 통과)
+local function icon_teal(r, g, b) return g > r + 0.12 and b > r + 0.08 and g > 0.35 end
+local function icon_red(r, g, b) return r > g + 0.2 and r > b + 0.2 and r > 0.45 end
 
 -- LaneView 와 같은 자리: 체력 막대 y · 첫 아이콘 가운데
 local function slots(monster, count_icons)
@@ -61,21 +64,32 @@ local function lane(K, shots)
     for _, g in ipairs(goblins) do MonsterBuffs.apply(g, "shield_1hit") end
     for _, id in ipairs({ "shield_1hit", "atk_x2", "def_x2", "self_fortify" }) do MonsterBuffs.apply(ogre, id) end
     MonsterBuffs.give_skill(caster, "ally_shield_3", nil, 0)
-    caster.skill.state, caster.skill.timer, caster.skill.last_targets, caster.skill.since = "telegraph", 0.25, goblins, 0.08
+    caster.skill.state, caster.skill.timer, caster.skill.last_targets, caster.skill.since = "telegraph", 0.25, goblins, 0.2
     local data = K.render("smoke_buff_lane.png", shots, function()
         require("ui.NightLayoutView").draw(w, ui.input, 4.0, { attacks = ui.attacks, motion = ui.motion })
     end)
     local bar_y, ix, iy = slots(ogre, 4)
     check(iy + SIZE / 2 + 4 <= bar_y, "the icon row (with its timers) sits above the HP bar")
-    check(count(data, ix, iy, 6, teal) >= 6, "the first icon (1-hit shield) is drawn above the ogre's bar")
-    check(count(data, ix + (SIZE + GAP), iy, 6, red) >= 6, "the attack x2 icon sits next to it")
+    check(count(data, ix, iy, 6, icon_teal) >= 6, "the first icon (1-hit shield) is drawn above the ogre's bar")
+    check(count(data, ix + (SIZE + GAP), iy, 6, icon_red) >= 6, "the attack x2 icon sits next to it")
     local g = goblins[1]
     check(count(data, g.x, g.y, g.radius * LAYOUT.night.sprite_scale * 1.4, teal) >= 30, "a shielded goblin has a teal shield ring")
-    local _, cx, cy = slots(caster, 0)
-    check(count(data, caster.x, cy - 13, 14, teal) >= 8, "the caster shows its telegraph ring")
-    local mx, my = (caster.x + goblins[1].x) / 2, (caster.y + goblins[1].y) / 2
-    check(count(data, mx, my, 5, function(r, gg, b) return r + gg + b > 2.2 end) >= 3, "a light link joins the caster and its target")
-    check(cx ~= nil, "slot math")
+    -- 패치 F: 시전 예고 = 발밑 먹선 결계 문양 (머리 위 링 없음) · 버프 연결 = 포물선 먹선 리본 (직선 빛줄기 없음)
+    local cr = caster.radius * LAYOUT.night.sprite_scale
+    local feet = caster.y + cr * 0.95
+    check(count(data, caster.x - cr * 0.9, feet, 8, teal) + count(data, caster.x + cr * 0.9, feet, 8, teal) >= 6,
+        "the caster shows an ink sigil under its feet")
+    local LINK = require("data.ink_vfx").recipes.skill_link
+    local x0, y0, x1, y1 = caster.x, caster.y - cr * 0.4, g.x, g.y - g.radius * LAYOUT.night.sprite_scale * 0.2
+    local dist = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
+    local u = 0.35                                       -- 2차 베지어의 u 지점 (가운데 줄 — 위로 휜 포물선)
+    local bx = (1 - u) ^ 2 * x0 + 2 * (1 - u) * u * (x0 + x1) / 2 + u * u * x1
+    local by = (1 - u) ^ 2 * y0 + 2 * (1 - u) * u * ((y0 + y1) / 2 - dist * LINK.lift) + u * u * y1
+    local function inked(r, gg, b) return teal(r, gg, b) or (r + gg + b < 0.35) end
+    check(count(data, bx, by, 12, inked) >= 6, "a curved ink ribbon arcs from the caster toward its target")
+    local sy = (y0 + y1) / 2
+    check(count(data, (x0 + x1) / 2, sy, 4, function(r, gg, b) return r + gg + b > 2.2 end) == 0,
+        "no bright straight laser on the chord between caster and target")
     ui.destroy()
     w:destroy()
     require("ui.Slots").set_mode_provider(nil)
@@ -99,7 +113,7 @@ local function portal(K, shots)
     local s = PortalFigures.depth_scale(boss.y)
     local head = boss.y - boss.height * s - 14
     local x0 = boss.x - (2 * SIZE + GAP) / 2 + SIZE / 2
-    check(count(data, x0, head - 4 - SIZE / 2, 6, teal) >= 6, "the boss shield icon floats above its head")
+    check(count(data, x0, head - 4 - SIZE / 2, 6, icon_teal) >= 6, "the boss shield icon floats above its head")
     check(head - SIZE - 30 > LAYOUT.portal.boss_bar.y + LAYOUT.portal.boss_bar.h, "the boss icons stay below the HUD boss bar")
     w:destroy()
 end

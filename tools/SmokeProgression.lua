@@ -166,14 +166,17 @@ local function check_appraisal_nodes(shots)
     max_out("lens_tune")
     max_out("precision", 1)                  -- 1단계 (2단계부터는 결함을 자동으로 드러내 표식이 필요 없다)
     max_out("swift_appraisal")
-    check(math.abs(w.appraisal:lens_radius() - (BALANCE.appraisal.scan_radius + 16) * 1.45) < 1e-6 and base < w.appraisal:lens_radius(),
-        "swift appraisal 3: lens radius x1.45")
+    local precision_bonus = UPGRADES.nodes.precision.levels[1].radius_bonus
+    local swift = UPGRADES.nodes.swift_appraisal.levels[#UPGRADES.nodes.swift_appraisal.levels]
+    check(math.abs(w.appraisal:lens_radius() - (BALANCE.appraisal.scan_radius + precision_bonus) * swift.scan_mult) < 1e-6
+        and base < w.appraisal:lens_radius(), "swift appraisal 3: lens radius x" .. swift.scan_mult)
     local dirty = ready("flame_sword")
     dirty.contamination, dirty.cleaned = 100, false
     w.inventory:place(dirty, "bench", 1)
     local cx, cy = Appraisal.bench_geometry()
     w.appraisal:scrub(cx, cy, 10)
-    check(math.abs((100 - dirty.contamination) - 10 * BALANCE.appraisal.scrub_per_pixel * 2.6) < 1e-6, "swift appraisal 3: scrubbing x2.6")
+    check(math.abs((100 - dirty.contamination) - 10 * BALANCE.appraisal.scrub_per_pixel * swift.scrub_mult) < 1e-6,
+        "swift appraisal 3: scrubbing x" .. swift.scrub_mult)
     w.inventory:remove(dirty)
     local hint = FlawHint()
     local guest = require("entities.Item")("flame_sword", { grade = "common", claimed_grade = "rare", flaw = "curse",

@@ -106,6 +106,64 @@ return {
             shape = "rift", hp = 620, speed = 13, damage = 60, gold = 220, radius = 34,
             weight = 0, weight_growth = 0, min_day = 1, color = { 0.36, 0.22, 0.58 }, boss = true, pattern = "rift",
         },
+
+        -- 분기 군주 (패치 G — 30 · 60 · 90 · 120일 …, data/waves.lua 의 lord · lord_cycle — 그날 월말 대보스 자리에 나온다).
+        -- boss = true(대보스 규칙 · 윤곽선 · 의뢰 보스 토벌) + lord = true. armor = 고정 방어력(받는 피해 감소, 겨울 방어력에 더한다),
+        -- 체력 · 방벽 피해는 그 달 우두머리 배율 위에 waves.lord 의 hp_mult · damage_mult 를 더 곱한다. abilities = lord_patterns 의 그 군주 줄.
+        -- 그림: sprite 의 원화를 tint 색조 · aura 로 (사람이 그린 원화가 assets/sprites/<id>.png 로 오면 그 그림 — data/art.lua)
+        thorn_queen = {
+            shape = "necro", sprite = "abyss_necromancer", hp = 640, speed = 14, damage = 50, gold = 200, radius = 40,
+            weight = 0, weight_growth = 0, min_day = 1, color = { 0.36, 0.62, 0.30 }, boss = true, lord = true, pattern = "lord",
+            armor = 0.1, knockback_resist = 0.95, tint = { 0.66, 1.0, 0.58 }, aura = "green",
+        },
+        forge_colossus = {
+            shape = "golem", sprite = "gatekeeper_golem", hp = 700, speed = 13, damage = 60, gold = 240, radius = 44,
+            weight = 0, weight_growth = 0, min_day = 1, color = { 0.72, 0.38, 0.20 }, boss = true, lord = true, pattern = "lord",
+            armor = 0.2, knockback_resist = 0.97, slow_immune = true, tint = { 1.0, 0.62, 0.42 }, aura = "red",
+        },
+        harvester = {
+            shape = "rift", sprite = "rift_lord", hp = 660, speed = 15, damage = 55, gold = 260, radius = 40,
+            weight = 0, weight_growth = 0, min_day = 1, color = { 0.52, 0.60, 0.50 }, boss = true, lord = true, pattern = "lord",
+            armor = 0.15, knockback_resist = 0.95, tint = { 0.74, 0.92, 0.76 }, aura = "purple",
+        },
+        abyss_king = {
+            shape = "rift", sprite = "rift_lord", hp = 760, speed = 12, damage = 70, gold = 320, radius = 46,
+            weight = 0, weight_growth = 0, min_day = 1, color = { 0.62, 0.16, 0.24 }, boss = true, lord = true, pattern = "lord",
+            armor = 0.2, knockback_resist = 0.98, slow_immune = true, tint = { 1.0, 0.46, 0.52 }, aura = "red",
+        },
+    },
+
+    -- 분기 군주 능력 (systems/LordPatterns). 줄마다 kind · every(초 — 그 달 기믹 강도로 나눈다) · first(첫 사용 초) + 종류별 수치:
+    --   seal(진열장 무기 칸 count 개를 clicks 번 클릭해야 풀리는 덩굴로 봉인 — 골렘 거미줄과 같은 칸) · aura(반경 radius 안 아군 count
+    --   마리와 자신에게 buff) · summon(type 을 count 마리) · hex(진열장 무기 칸 count 개에 끈끈이 / 저주 낙인 — systems/GridHexes) ·
+    --   reflect(time 초 동안 받는 피해의 ratio 를 방벽으로, 한 번에 cap 까지) · regen(최대 체력의 ratio 회복) · immune(물리 ↔ 원소 면역 교대)
+    -- enrage: 체력이 at 이하가 되는 순간 격노 — 이동 x speed, 능력 간격 x haste. reward: 처치 확정 보상 (연마석 · 고급 촉매 · 골드 + 달마다)
+    lord_patterns = {
+        enrage = { at = 0.5, speed = 1.4, haste = 0.6 },
+        reward = { stones = 3, catalyst = "high", gold = 100, gold_per_month = 30 },
+        thorn_queen = {
+            { kind = "seal", every = 12, first = 4, count = 1, clicks = 4 },
+            { kind = "aura", every = 9, first = 2, buff = "hp_up", count = 4, radius = 220 },
+            { kind = "summon", every = 8, first = 5, type = "slime", count = 3 },
+        },
+        forge_colossus = {
+            { kind = "hex", every = 7, first = 3, hex = "curse", count = 2 },
+            { kind = "hex", every = 9, first = 6, hex = "goo", count = 1 },
+            { kind = "aura", every = 10, first = 2, buff = "def_x2", count = 3, radius = 220 },
+        },
+        harvester = {
+            { kind = "regen", every = 3, first = 3, ratio = 0.02 },
+            { kind = "summon", every = 7, first = 4, type = "skeleton", count = 3 },
+            { kind = "reflect", every = 12, first = 6, time = 4, ratio = 0.2, cap = 15 },
+            { kind = "hex", every = 9, first = 5, hex = "curse", count = 2 },
+        },
+        abyss_king = {
+            { kind = "immune", every = 10, first = 10 },
+            { kind = "summon", every = 10, first = 5, type = "mid_rusher", count = 2 },
+            { kind = "aura", every = 10, first = 2, buff = "atk_x2", count = 4, radius = 240 },
+            { kind = "seal", every = 14, first = 8, count = 1, clicks = 5 },
+            { kind = "reflect", every = 14, first = 12, time = 4, ratio = 0.2, cap = 15 },
+        },
     },
 
     -- 고유 패턴 (systems/BossPatterns · systems/MidBossPatterns). 간격은 그 달의 기믹 강도(data/waves.lua 의 escalation)로 나눈다
@@ -128,6 +186,8 @@ return {
         hex = { interval = 5, first = 3, radius = 170, speed_mult = 1.25, speed_time = 3, heal = 0.12 },
         -- 균열 추적자: interval 초마다 summon_type 졸개 count 마리(강도 per_count 마다 +1)를 ahead px 앞쪽에 소환
         stalker = { interval = 6, first = 3, summon_type = "goblin", count = 2, per_count = 0.5, ahead = 70 },
+        -- 분기 군주: 능력은 lord_patterns (툴팁 기믹 줄은 자리표시자 없이 monster_tip.gimmick_lord)
+        lord = {},
     },
 
     -- 중간급 역할 (systems/MidRoles)

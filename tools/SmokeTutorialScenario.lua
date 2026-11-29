@@ -149,7 +149,7 @@ function SmokeTutorialScenario.build(S, ctx, env)
             return not hint:find("{", 1, true) and hits == (rate == gold and 2 or 1)
                 and (rate == gold or rest:find(token(gold)) ~= nil)
         end
-        local broker = require("systems.Workshop")({ difficulty = "broker", tutorial = true })   -- 연사 x2.5 · 골드 x2
+        local broker = require("systems.Workshop")({ difficulty = "broker", tutorial = true })   -- 연사 x1.8 · 골드 x2
         local ok = states(workshop()) and states(broker) and not broker.tutorial:hint_text({ id = "night_lever" }):find("x1.4", 1, true)
         broker:destroy()
         return ok

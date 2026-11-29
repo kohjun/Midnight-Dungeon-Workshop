@@ -70,7 +70,7 @@ return {
                 resonance = {
                     title = "Five Temperings",
                     lines = {
-                        "Only a relic tempered five times reaches the seal's note. A relic forged to +5 is the only thing that lights a socket.",
+                        "Only a weapon tempered five times reaches the seal's note. A weapon forged to +5 is the only thing that lights a socket.",
                         "Each current keeps its place: flame upper left, lightning upper right, curse lower left, gold lower right.",
                         "Resonance grinds a relic down. In a socket it wears 1.5 times faster each night, and a relic worn to nothing holds nothing.",
                         "A successful forging restores even a worn relic. Guard all four embers until the last night.",
@@ -103,7 +103,7 @@ return {
             name = "Seal socket",
             slot = "{archetype} seal socket",
             slot_state = "{slot} | {state}",
-            tip = "{archetype} relic +{level} or higher lights the seal\nWear x{mult}",
+            tip = "{archetype} weapon +{level} or higher lights the seal\nWear x{mult}",
             immortal = "A +10 Immortal relic ignores resonance wear",
             lit_state = "Lit",
             dark_state = "Dark",

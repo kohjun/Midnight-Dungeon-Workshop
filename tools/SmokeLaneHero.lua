@@ -230,7 +230,7 @@ local function check_art(shots, missing_assets)
             local gx, gy = LaneHeroArt.figure(pose, cx, ground_y, height, 1.0, { aura = { 1.0, 0.48, 0.2 }, flash = pose == "attack" and 0.6 or 0 })
             if pose == "attack" then
                 LaneHeroArt.wave(gx, gy, 0.45, { 1.0, 0.82, 0.36 }, 130)
-                LaneHeroArt.smash(cx + 210, ground_y - 60, 44, 0.4, { 1.0, 0.48, 0.2 })
+                require("ui.InkTextures").draw("brush_arc", cx + 210, ground_y - 60, 0.42, 92, 92, { 1.0, 0.48, 0.2 }, 1)
             elseif pose == "block" then
                 LaneHeroArt.shield(cx + height * 0.2, ground_y - height * 0.55, 0.15, height * 0.5, 1.0)
             end

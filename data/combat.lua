@@ -53,7 +53,7 @@ return {
     -- 과부하 레버: 연사 x rate_mult · 처치 골드 x gold_mult. 켜 둔 동안 진열장 유물의 내구도 마모가
     -- 과열 위험 계수(overheat_chance, 난이도가 덮어쓴다)에 비례해 빨라진다 (data/durability.lua · systems/Wear)
     overclock = {
-        rate_mult = 2.5,
+        rate_mult = 1.8,
         gold_mult = 2,
         overheat_chance = 0.08,
     },

@@ -60,8 +60,8 @@ function Item:new(proto_id, spec)
     self.uv_discount = spec.uv_discount or 0      -- UV 로 저주 · 균열을 확인하면 제시가 할인 비율 (data/customer_history.lua)
     self.declared = spec.declared                 -- 고유 저주 원형을 손님이 밝히고 판다 (전과 아님 · 할인 없음)
     self.special_visit = spec.special_visit       -- 돌발 이벤트 손님 (하루 손님 상한에 들지 않는다)
-    if self.category == "weapon" then             -- 무기 성급 1 ~ 5 (흡수 진화 게이지 — systems/WeaponEvolution)
-        self.star, self.evo_gauge = spec.star or 1, 0
+    if self.category == "weapon" then             -- 무기 성급 1 ~ 등급 상한 (흡수 진화 게이지 — systems/WeaponEvolution)
+        self.star, self.evo_gauge = math.min(spec.star or 1, ITEMS.grades[self.grade].max_star or EVOLUTION.max_star), 0
     end
 
     self.level = 0
@@ -81,6 +81,14 @@ end
 
 function Item:claimed_grade_info()
     return ITEMS.grades[self.claimed_grade]
+end
+
+-- 오를 수 있는 최고 성급: 무기는 진짜 등급의 상한(data/items.lua 의 grades[].max_star — 일반 1 · 희귀 2 · 유니크 3 · 전설 5), 그 밖은 1
+function Item:max_star()
+    if self.category ~= "weapon" then
+        return 1
+    end
+    return math.min(EVOLUTION.max_star, ITEMS.grades[self.grade].max_star or EVOLUTION.max_star)
 end
 
 function Item:element_info()
@@ -106,7 +114,7 @@ end
 
 -- 방어구 스탯 배율: 등급 · 세척 · 강화 배율의 stat_share 몫 (저주 결함은 x curse.stat_mult · 위조는 x 위조 화력 배율)
 function Item:gear_mult()
-    local mult = 1 + (self:power_mult() - 1) * ARMORS.stat_share
+    local mult = 1 + (self:quality_mult() * self:forge_power() - 1) * ARMORS.stat_share
     return (self.flaw == "curse" and mult * ARMORS.curse.stat_mult or mult) * self:forged_mult()
 end
 
@@ -145,15 +153,15 @@ function Item:forge_power()
     return FORGE.power[self.level] or 1
 end
 
--- 등급 × 세척
+-- 등급 × 세척 — 가치(판매가 · 기준 가치 · 일일 수익)와 방어구 스탯에 곱한다
 function Item:quality_mult()
     local clean = self.cleaned and (self.clean_mult or BALANCE.appraisal.clean_mult) or 1
     return self._grade_mult * clean
 end
 
--- 등급 × 세척 × 강화 배율
+-- 등급 × 강화 배율 — 화력(공격 · 화상 · 범위 피해)에 곱한다. 세척 배율은 화력에 붙지 않는다 (가치만)
 function Item:power_mult()
-    return self:quality_mult() * self:forge_power()
+    return self._grade_mult * self:forge_power()
 end
 
 -- ── 내구도 (data/durability.lua) ─────────────────────────────
@@ -218,13 +226,22 @@ function Item:base_income()
 end
 
 -- 손님 제시가 (list_price · asking_price · is_forgery_revealed · is_defect_revealed)는 entities/ItemPricing 믹스인
+-- 유물(relic — 증폭기 · 성배 · 계약서 등)은 용광로에 올릴 수 없다 (내구도는 같은 유물을 흡수해 되살린다 — systems/WeaponEvolution)
 function Item:can_forge()
-    return self.level < FORGE.max_level
+    return self.category ~= "relic" and self.level < FORGE.max_level
 end
 
--- 다음 단계 강화표 (data/forge.lua 의 levels[다음 단계], +10 이면 nil)
+-- 다음 단계 강화표 (data/forge.lua 의 levels[다음 단계], +10 · 유물이면 nil)
 function Item:next_forge()
-    return FORGE.levels[self.level + 1]
+    return self.category ~= "relic" and FORGE.levels[self.level + 1] or nil
+end
+
+-- 강화할 수 없는 사유 키 (할 수 있으면 nil)
+function Item:forge_block()
+    if self.category == "relic" then
+        return "disabled.relic_no_forge"
+    end
+    return self.level >= FORGE.max_level and "disabled.forge_max" or nil
 end
 
 function Item:forge_chance()

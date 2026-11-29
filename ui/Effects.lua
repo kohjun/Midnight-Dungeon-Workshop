@@ -1,6 +1,7 @@
 -- ui/Effects.lua
 -- 손맛 연출 엔진: 화면 흔들림(trauma), 파티클, 확산 링, 떠오르는 텍스트, 화면/영역 플래시.
 -- 게임 규칙과 무관하다. 무엇을 언제 보여줄지는 ui/Feedback.lua 가 결정한다.
+-- 패치 F: 파티클은 먹선 텍스처로 그리고(ui/EffectsParticles), 먹선 파편 · 스탬프 조합은 fx.ink(ui/InkFx) · fx:ink_fx(name, …).
 -- 화면 흔들림은 환경 설정의 강도(100% / 50% / 끄기)를 곱해 적용한다.
 
 local Class = require("lib.classic")
@@ -10,11 +11,14 @@ local Settings = require("systems.Settings")
 local VfxPlayer = require("systems.VfxPlayer")
 local Draw = require("ui.Draw")
 local VfxSprites = require("ui.VfxSprites")
-local ParticleBrushes = require("ui.ParticleBrushes")
 local ShockwaveShader = require("ui.ShockwaveShader")
+local EffectsParticles = require("ui.EffectsParticles")
+local InkFx = require("ui.InkFx")
+local InkRecipes = require("ui.InkRecipes")
 local UI = require("data.ui")
 
 local Effects = Class:extend()
+local _current = nil            -- 가장 최근에 갱신된 Effects (개발용 --tune [테스트] 데모가 지금 화면에 먹선 이펙트를 띄운다)
 
 local INK = { 0.02, 0.015, 0.02 }
 -- 굵은 검은 외곽선 (crit · shock 글자): 8 방향 2px
@@ -27,6 +31,7 @@ function Effects:new()
     self._texts = {}
     self._rect_flashes = {}
     self._vfx = VfxPlayer()
+    self.ink = InkFx(self._rng)          -- 먹선 파편 · 스탬프 (패치 F — ui/InkRecipes 가 조합)
     self._flash = { color = { 1, 1, 1 }, alpha = 0, decay = 1 }
     self._trauma = 0
     self.offset_x, self.offset_y = 0, 0
@@ -107,6 +112,17 @@ function Effects:vfx(id, x, y, opts)
     return VfxSprites.play(self._vfx, id, x, y, opts)
 end
 
+-- 먹선 이펙트 조합 (ui/InkRecipes 의 name — hero_strike · shield_break · cursor_click · sigil_burst)
+function Effects:ink_fx(name, x, y, opts)
+    local recipe = InkRecipes[name]
+    assert(recipe ~= nil, "Effects: unknown ink recipe '" .. tostring(name) .. "'")
+    recipe(self.ink, x, y, opts or {})
+end
+
+function Effects.current()
+    return _current
+end
+
 local function age(list, dt)
     for i = #list, 1, -1 do
         local entry = list[i]
@@ -132,6 +148,8 @@ function Effects:update(dt)
     age(self._texts, dt)
     age(self._rect_flashes, dt)
     self._vfx:update(dt)
+    self.ink:update(dt)
+    _current = self
 
     self._flash.alpha = math.max(0, self._flash.alpha - self._flash.decay * dt)
     self._trauma = math.max(0, self._trauma - UI.fx.shake_decay * dt)
@@ -175,85 +193,12 @@ local function draw_text(text)
     love.graphics.pop()
 end
 
-local function is_bright(color)
-    return ((color[1] or 1) * 0.299 + (color[2] or 1) * 0.587 + (color[3] or 1) * 0.114) > 0.36
-end
-
-local function draw_particle(p)
-    local t = p.life / p.max_life
-    local size = p.size * (0.4 + 0.6 * t)
-    local half = ParticleBrushes.size() / 2
-    local shape = p.shape
-    if shape == "spark" then
-        local brush = ParticleBrushes.get("spark")
-        if brush ~= nil then
-            local speed = math.sqrt(p.vx * p.vx + p.vy * p.vy)
-            local angle = speed > 1 and math.atan2(p.vy, p.vx) or (p.rot or 0)
-            local len = math.max(size * 2.4, math.min(26, speed * 0.055 + size * 1.8))
-            love.graphics.setBlendMode("add")
-            Draw.set_color(p.color, math.min(1, t * 1.15))
-            love.graphics.draw(brush, p.x, p.y, angle, len / half, (size * 1.1) / half, half, half)
-            love.graphics.setBlendMode("alpha")
-            return
-        end
-        Draw.set_color(p.color, t)
-        love.graphics.setLineWidth(math.max(1, size * 0.5))
-        love.graphics.line(p.x, p.y, p.x - p.vx * 0.04, p.y - p.vy * 0.04)
-    elseif shape == "smoke" or shape == "ink" or shape == "shard" then
-        local brush = ParticleBrushes.get(shape)
-        if brush ~= nil then
-            local grow = shape == "smoke" and (1.1 + (1 - t) * 1.45) or (0.55 + 0.65 * t)
-            local alpha = shape == "smoke" and (t * math.min(1, (1 - t) * 5) * 0.72) or t
-            local add = p.blend == "add" or (shape == "shard" and p.blend ~= "alpha" and is_bright(p.color))
-            love.graphics.setBlendMode(add and "add" or "alpha")
-            Draw.set_color(p.color, alpha)
-            local scale = (p.size * grow * (shape == "smoke" and 1.65 or 1.45)) / half
-            love.graphics.draw(brush, p.x, p.y, p.rot or 0, scale, scale, half, half)
-            love.graphics.setBlendMode("alpha")
-            return
-        end
-        Draw.set_color(p.color, t)
-        love.graphics.circle("fill", p.x, p.y, size, 10)
-    elseif shape == "square" then
-        local brush = ParticleBrushes.get("shard")
-        if brush ~= nil and is_bright(p.color) and p.blend ~= "alpha" then
-            love.graphics.setBlendMode("add")
-            Draw.set_color(p.color, t)
-            local s = (size * 1.55) / half
-            love.graphics.draw(brush, p.x, p.y, p.rot or 0, s, s, half, half)
-            love.graphics.setBlendMode("alpha")
-            return
-        end
-        Draw.set_color(p.color, t)
-        love.graphics.push()
-        love.graphics.translate(p.x, p.y)
-        love.graphics.rotate(p.rot or 0)
-        love.graphics.rectangle("fill", -size / 2, -size / 2, size, size, 1, 1)
-        love.graphics.pop()
-    else
-        local brush = ParticleBrushes.get(is_bright(p.color) and "glow" or "smoke")
-        if brush ~= nil then
-            local add = p.blend == "add" or (p.blend == nil and is_bright(p.color))
-            love.graphics.setBlendMode(add and "add" or "alpha")
-            Draw.set_color(p.color, add and math.min(1, t * 1.05) or (t * 0.85))
-            local s = (size * (add and 1.9 or 1.5)) / half
-            love.graphics.draw(brush, p.x, p.y, p.rot or 0, s, s, half, half)
-            love.graphics.setBlendMode("alpha")
-            return
-        end
-        Draw.set_color(p.color, t)
-        love.graphics.circle("fill", p.x, p.y, size, 10)
-    end
-end
-
 function Effects:draw()
     for _, f in ipairs(self._rect_flashes) do
         Draw.set_color(f.color, f.life / f.max_life * 0.7)
         love.graphics.rectangle("fill", f.x, f.y, f.w, f.h)
     end
-    for _, p in ipairs(self._particles) do
-        draw_particle(p)
-    end
+    EffectsParticles.draw_all(self._particles)          -- 먹선 파편 · 비말 · 목판 연기 (ui/EffectsParticles)
     for _, r in ipairs(self._rings) do
         local t = 1 - r.life / r.max_life
         local eased = 1 - (1 - t) * (1 - t)
@@ -266,6 +211,7 @@ function Effects:draw()
         end
     end
     VfxSprites.draw(self._vfx)
+    self.ink:draw()
     for _, text in ipairs(self._texts) do
         draw_text(text)
     end
@@ -285,6 +231,10 @@ end
 
 function Effects:vfx_count()
     return self._vfx:count()
+end
+
+function Effects:ink_count()
+    return self.ink:bit_count() + self.ink:stamp_count()
 end
 
 return Effects

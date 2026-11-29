@@ -64,7 +64,7 @@ return {
         },
         brush = {
             title = "Scrub Brush (2)",
-            body = "Scrub your relic to remove grime. Fully clean (0%) means sale price and attack x1.5.",
+            body = "Scrub your relic to remove grime. Fully clean (0%) means sale price x1.5.",
             cost = "Uses {cost}% purified water per 10% grime\n{full}% for a full clean\nNow {value}% (warns below {low}%)",
         },
         furnace = {

@@ -3,10 +3,12 @@
 -- 포탈 결투 보스(systems/PortalBoss)가 같은 함수를 쓴다. 엔티티에 붙는 상태:
 --   entity.buffs = { [버프 id] = { time, max } }  — 같은 버프는 겹치지 않고 남은 시간만 새로 잰다
 --   entity.skill = { id, state("cooldown" | "ready" | "telegraph"), timer }
--- 버프:  apply · has · update(dt) · consume_shield(1회 방어막 — 있으면 없애고 true) · taken_mult(받는 피해 — 하한 floor) ·
---        dealt_mult(주는 피해) · active_list(아이콘 순서) · dispel_one(방어막부터 하나 해제 — 저스트 가드)
--- 스킬:  give_skill → tick_skill(dt, ctx): cooldown → ready → telegraph(예고) → cast → cooldown. ctx = { rng, allies(entity, radius),
---        engaged(교전 중 — self 스킬), interrupted(경직 — 예고가 끊긴다), portal, cooldown_mult }. 시전하면 "cast" 를 돌려준다
+-- 버프:  apply(체력 증가는 최대 체력 · 체력을 함께 늘린다) · has · update(dt — 풀리면 늘어난 최대 체력을 되돌린다) ·
+--        consume_shield(1회 방어막 — 있으면 없애고 true) · taken_mult(받는 피해 — 피해 감소 · 방어력 증가, 하한 floor) ·
+--        defense(버프 방어력 몫 — 툴팁) · dealt_mult(주는 피해) · active_list(아이콘 순서) · dispel_one(방어막부터 하나 해제 — 저스트 가드)
+-- 스킬:  give_skill → tick_skill(dt, ctx): cooldown → ready → telegraph(예고) → cast → cooldown (첫 시전은 등장하자마자 — data 의 first,
+--        그 뒤 쿨타임마다). ctx = { rng, allies(entity, radius), interrupted(경직 — 예고가 끊긴다), portal, cooldown_mult }.
+--        시전하면 "cast" 를 돌려준다
 -- 이벤트: "monster:skill_telegraph" { monster, skill, time, x, y, portal } · "monster:skill_cast" { monster, skill, buff, targets, x, y, portal } ·
 --         "monster:skill_interrupted" { monster, skill, x, y, portal } (방어막 파괴 "monster:shield_broken" · 해제 "monster:buff_dispelled" 는
 --         피해를 적용하는 쪽 — systems/Combat · PortalBoss · PortalCombat — 이 발행한다)
@@ -18,16 +20,37 @@ local MonsterBuffs = {}
 
 local INTERRUPT_COOLDOWN = 0.5        -- 예고가 끊기면 쿨타임의 이 몫만 다시 기다린다
 
+-- 체력 증가(hp_mult): 걸리는 순간 최대 체력과 체력을 함께 늘리고(added 에 남긴다), 같은 버프를 다시 받으면 시간만 새로 잰다
 function MonsterBuffs.apply(entity, id)
     local spec = BUFFS.buffs[id]
     assert(spec ~= nil, "MonsterBuffs: unknown buff '" .. tostring(id) .. "'")
     entity.buffs = entity.buffs or {}
-    entity.buffs[id] = { time = spec.duration, max = spec.duration }
+    local buff = entity.buffs[id]
+    if buff ~= nil then
+        buff.time, buff.max = spec.duration, spec.duration
+        return true
+    end
+    buff = { time = spec.duration, max = spec.duration }
+    if spec.hp_mult ~= nil and entity.max_hp ~= nil and entity.hp ~= nil then
+        buff.added = entity.max_hp * (spec.hp_mult - 1)
+        entity.max_hp, entity.hp = entity.max_hp + buff.added, entity.hp + buff.added
+    end
+    entity.buffs[id] = buff
     return true
 end
 
 function MonsterBuffs.has(entity, id)
     return entity.buffs ~= nil and entity.buffs[id] ~= nil
+end
+
+-- 버프 하나를 떼어 낸다 (체력 증가는 늘어난 최대 체력을 되돌리고 체력을 그 안으로)
+local function remove(entity, id)
+    local buff = entity.buffs[id]
+    entity.buffs[id] = nil
+    if buff ~= nil and buff.added ~= nil then
+        entity.max_hp = math.max(1, entity.max_hp - buff.added)
+        entity.hp = math.min(entity.hp, entity.max_hp)
+    end
 end
 
 function MonsterBuffs.update(entity, dt)
@@ -40,7 +63,7 @@ function MonsterBuffs.update(entity, dt)
         if buff ~= nil then
             buff.time = buff.time - dt
             if buff.time <= 0 then
-                buffs[id] = nil
+                remove(entity, id)
             end
         end
     end
@@ -54,13 +77,23 @@ function MonsterBuffs.consume_shield(entity)
     return false
 end
 
--- 받는 피해 배율 (버프 몫만 — 원래 피해의 floor 아래로는 줄지 않는다)
+-- 받는 피해 배율 (버프 몫만 — 피해 감소 taken · 방어력 증가 defense, 원래 피해의 floor 아래로는 줄지 않는다)
 function MonsterBuffs.taken_mult(entity)
     local mult = 1
     for id in pairs(entity.buffs or {}) do
-        mult = mult * (BUFFS.buffs[id].taken or 1)
+        local spec = BUFFS.buffs[id]
+        mult = mult * (spec.taken or 1) * (1 - (spec.defense or 0))
     end
     return math.max(BUFFS.floor, mult)
+end
+
+-- 버프로 더해진 방어력 몫 (몬스터 툴팁 방어력 칩)
+function MonsterBuffs.defense(entity)
+    local total = 0
+    for id in pairs(entity.buffs or {}) do
+        total = total + (BUFFS.buffs[id].defense or 0)
+    end
+    return total
 end
 
 function MonsterBuffs.dealt_mult(entity)
@@ -87,7 +120,7 @@ end
 function MonsterBuffs.dispel_one(entity)
     for _, id in ipairs(BUFFS.order) do
         if MonsterBuffs.has(entity, id) then
-            entity.buffs[id] = nil
+            remove(entity, id)
             return id
         end
     end
@@ -127,9 +160,10 @@ function MonsterBuffs.targets(entity, skill, ctx)
     return picked
 end
 
+-- 쿨타임이 끝나면 언제든 시전한다 (포탈에서 나오자마자 첫 시전 — self 스킬도 교전 · 체력과 무관). hp_trigger 가 있는 스킬만 그 몫 이하에서
 local function can_cast(entity, skill, ctx)
-    if skill.target == "self" then
-        return ctx.engaged or (skill.hp_trigger ~= nil and entity.hp <= entity.max_hp * skill.hp_trigger)
+    if skill.hp_trigger ~= nil then
+        return entity.hp <= entity.max_hp * skill.hp_trigger
     end
     return true
 end

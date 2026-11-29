@@ -49,6 +49,7 @@ local function check_resonance(K, shots)
     combat:just_guard()
     check(r.gauge == before + SPEC.gain.just_guard and not r:ready(), "a Just Guard fills it a lot")
     combat.boss.timer = 99
+    combat.boss.skill, combat.boss.buffs = nil, nil     -- 등장하자마자 쓰는 버프 스킬(피해 감소 · 방어막)이 피해 합을 바꾸지 않게
     local list = PortalResonance.volley(w, combat.hero:attack_power())
     local weapons, lit, expected = 0, 0, 0
     for index = 1, w.inventory:size("grid") do

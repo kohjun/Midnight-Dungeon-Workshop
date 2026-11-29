@@ -169,12 +169,12 @@ local function check_refund(Workshop)
     local EVOLUTION, I18n = require("data.weapon_evolution"), require("systems.I18n")
     local w = Workshop({ difficulty = "broker" })
     local ui = K.attach_ui(w)
-    local function owned(level)
-        local item = ItemFactory.make_ready("flame_sword", "common", level)
+    local function owned(level, grade)
+        local item = ItemFactory.make_ready("flame_sword", grade or "common", level)
         item.owned = true
         return item
     end
-    w.inventory:place(owned(0), "grid", 13)
+    w.inventory:place(owned(0, "legendary"), "grid", 13)                -- 기준 무기는 전설 (일반은 1성 상한이라 흡수할 수 없다)
     local plain = owned(0)
     w.inventory:place(plain, "storage", 1)
     local gold = w.gold

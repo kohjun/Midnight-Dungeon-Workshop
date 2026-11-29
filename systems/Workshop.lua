@@ -133,6 +133,9 @@ function Workshop:new(options)
     EventBus.subscribe("combat:monster_killed", function()
         self.stats.kills = self.stats.kills + 1
     end, { owner = self, priority = -200 })
+    for _, event in ipairs({ "combat:item_worn_out", "hero:gear_worn_out", "portal:gear_worn_out" }) do     -- 어려움 이상: 0% = 파괴
+        EventBus.subscribe(event, function(p) self:break_worn_item(p.item) end, { owner = self, priority = -150 })
+    end
 end
 
 -- 연출 구독자가 준비된 뒤 호출: 1일차 시작 알림 (+ 튜토리얼 첫 손님)
@@ -219,6 +222,8 @@ function Workshop:move_item(from_area, from_index, to_area, to_index, plain)
     end
     if not plain and self.evolution:wants_absorb(item, from_area, target) then     -- 작업대 · 거치대 무기 → 같은 계열 무기 위: 흡수 진화
         return self.evolution:absorb(item, target)
+    elseif not plain and self.evolution:wants_mend(item, from_area, target) then  -- 작업대 · 거치대 유물 → 같은 유물 위: 내구도 수선
+        return self.evolution:mend(item, target)
     end
     if not self:check_fit(item, target, from_area, from_index, to_area, to_index) then
         return false

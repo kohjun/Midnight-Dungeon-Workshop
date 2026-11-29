@@ -14,12 +14,17 @@ local ECONOMY = require("data.balance").economy
 
 local ItemValuation = {}
 
--- +level 까지의 기대 강화 비용 누적합
-function ItemValuation.forge_expectation(level)
-    local total = 0
+-- 등급별 용광로 골드 비용 배율 (모르는 등급 · nil = 1)
+function ItemValuation.grade_cost(grade)
+    return (FORGE.grade_cost or {})[grade or "common"] or 1
+end
+
+-- +level 까지의 기대 강화 비용 누적합 (grade 를 주면 골드 몫에 그 등급 배율 — 생략하면 일반 등급)
+function ItemValuation.forge_expectation(level, grade)
+    local total, mult = 0, ItemValuation.grade_cost(grade)
     for k = 1, math.min(level or 0, FORGE.max_level) do
         local spec = FORGE.levels[k]
-        total = total + (spec.gold + spec.stones * ECONOMY.stone_gold) / spec.chance
+        total = total + (spec.gold * mult + spec.stones * ECONOMY.stone_gold) / spec.chance
     end
     return total
 end
@@ -35,7 +40,7 @@ function ItemValuation.star_base(item, grade, clean)
 end
 
 function ItemValuation.base_value(item)
-    return ItemValuation.star_base(item) + ItemValuation.forge_expectation(item.level)
+    return ItemValuation.star_base(item) + ItemValuation.forge_expectation(item.level, item.grade)
 end
 
 -- 일반 판매가 (정수, 최소 1)

@@ -6,6 +6,7 @@
 --   VfxSprites.status() · reload() · set_enabled(on) · enabled() · set_dir(dir) · dir()
 
 local VFX = require("data.vfx_sprites")
+local INK = require("data.ink_vfx")
 
 local VfxSprites = {}
 
@@ -45,8 +46,15 @@ local function load()
     end
 end
 
+-- 패치 F: 뿌연 원형 점 시트(soft = true — Kenney Particle Pack)는 data/ink_vfx.lua 의 replace_soft_sheets 가 켜져 있으면 재생하지 않는다
+-- (호출 측이 먹선 파편 폴백으로 그린다 — 파일은 그대로 두고 false 로 되돌릴 수 있다)
+function VfxSprites.replaced(id)
+    local spec = VFX.effects[id]
+    return spec ~= nil and spec.soft == true and INK.replace_soft_sheets == true
+end
+
 function VfxSprites.has(id)
-    if not _enabled or VFX.effects[id] == nil then
+    if not _enabled or VFX.effects[id] == nil or VfxSprites.replaced(id) then
         return nil
     end
     if _sheets == nil then
@@ -101,6 +109,7 @@ function VfxSprites.status()
             id = id,
             path = path_of(id),
             found = entry ~= false,
+            replaced = VfxSprites.replaced(id),
             width = entry and entry.image:getWidth() or 0,
             height = entry and entry.image:getHeight() or 0,
             frames = spec.frames,

@@ -227,6 +227,9 @@ function PortalArenaView:draw(combat, workshop, time)
             PortalFigures.shadow(x, body.y, body.w * PortalFigures.depth_scale(body.y), body.kind == "boss" and boss.airborne and 0.25 or 0.45)
         end
     end
+    if not boss.dead then                               -- 패치 F: 보스 시전 예고 = 발밑 먹선 결계 문양 (몸보다 먼저)
+        BuffIcons.telegraph_ground(boss, boss.x, boss.y, boss.width * PortalFigures.depth_scale(boss.y) * 0.75, time)
+    end
     for _, body in ipairs(list) do
         if body.kind == "hero" then
             PortalFigures.hero(combat.hero, workshop, time, self.hero_flash)
@@ -241,9 +244,11 @@ function PortalArenaView:draw(combat, workshop, time)
     if not boss.dead then                               -- 패치 E 보스 버프: 몸 둘레 · 머리 위 아이콘 · 시전 링 · 시전 고리
         local s = PortalFigures.depth_scale(boss.y)
         local body_y, head = boss.y - boss.height * s * 0.5, boss.y - boss.height * s - 14
-        BuffIcons.auras(boss, boss.x, body_y, boss.width * s * 0.75, time)
-        BuffIcons.telegraph(boss, boss.x, BuffIcons.icons(boss, boss.x, head, time), time)
-        BuffIcons.links(boss, time)
+        local rr = boss.width * s * 0.75
+        BuffIcons.auras(boss, boss.x, body_y, rr, time)
+        BuffIcons.icons(boss, boss.x, head, time)
+        BuffIcons.telegraph(boss, boss.x, body_y, rr, time)
+        BuffIcons.links(boss, time, rr, body_y)
     end
     local resonance = combat.resonance
     if resonance.freeze > 0 or #resonance.spirits > 0 then       -- 공명 필살기: 암전 위로 영체 일제 사격

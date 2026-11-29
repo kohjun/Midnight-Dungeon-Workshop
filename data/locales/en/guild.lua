@@ -70,7 +70,7 @@ return {
         price_rise = "Bought {count} today | Price +{pct}%",
         shop_use = {
             uv_pack = "Refills the battery your UV scanner lens drains while lit — needed to expose forged seals, hidden curses and cracks.",
-            water_barrel = "Refills the purified water your scrub brush uses. A fully cleaned relic is worth 1.5x and hits 1.5x harder.",
+            water_barrel = "Refills the purified water your scrub brush uses. A fully cleaned relic is worth 1.5x.",
             repair_kit = "Instantly patches wall durability gnawed away at night. If the wall hits 0, you lose.",
             tempering_stone = "The whetstone the forge needs from +2 and up. The guild releases only one a day.",
         },
@@ -127,7 +127,7 @@ return {
         card_deadline = "Due by the night of {date} (D-{days})",
         card_window = "Due {days} day(s) after you accept",
         progress_failed = "Overdue — the fine was paid.",
-        penalty_line = "Overdue fine: {fine} G",
+        penalty_line = "Overdue fine {fine} G ({percent}% of gold | {reward_pct}% of reward, larger)",
         card_deadline_today = "Due by tonight (D-Day)",
         deadline = "Until the night of {date} ends ({days} day(s) incl. today)",
         deadline_today = "Until tonight ends",

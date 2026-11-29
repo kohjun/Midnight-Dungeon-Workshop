@@ -94,11 +94,16 @@ function GuildAuction:_sell_listing(rng)
     end
     local high = rng:chance(AUCTION.high_level_chance)
     local ids = proto_pool(self._workshop, not high)
-    local item = ItemFactory.make_ready(ids[rng:int(1, #ids)], rng:weighted_pick(AUCTION.grade_weights).grade,
-        high and rng:int(AUCTION.level_range[1], AUCTION.level_range[2]) or 0)
-    if item:is_weapon() and not high then
-        item.star = rng:weighted_pick(AUCTION.star_weights).star
+    local id = ids[rng:int(1, #ids)]
+    local grade = rng:weighted_pick(AUCTION.grade_weights).grade
+    local level = high and rng:int(AUCTION.level_range[1], AUCTION.level_range[2]) or 0
+    local star = nil
+    if not high and ITEMS.prototypes[id] ~= nil and ITEMS.prototypes[id].category == "weapon" then
+        star = rng:weighted_pick(AUCTION.star_weights).star
+        grade = ItemFactory.grade_for_star(grade, star)        -- 2성은 희귀 · 3성은 유니크 이상 (등급 상한)
     end
+    local item = ItemFactory.make_ready(id, grade, level)
+    item.star = star or item.star
     return { kind = "sell", item = item, price = ItemValuation.market_price(item, r), ratio = r }
 end
 

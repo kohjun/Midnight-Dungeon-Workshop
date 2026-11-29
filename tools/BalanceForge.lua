@@ -144,8 +144,28 @@ local function note_capped(w, record, item, touched)
     end
 end
 
+-- 유물 수선 (유물은 강화하지 않는다): 거치대 · 작업대의 유물과 같은 원형이 진열장에서 60% 아래로 닳았으면 그 위에 흡수시킨다
+function BalanceForge.mend_relics(w, record)
+    for _, area in ipairs({ "storage", "bench" }) do
+        for index = 1, w.inventory:size(area) do
+            local material = w.inventory:get(area, index)
+            if material ~= nil and material.owned and material.category == "relic" then
+                for cell = 1, w.inventory:size("grid") do
+                    local target = w.inventory:get("grid", cell)
+                    if target ~= nil and target.proto_id == material.proto_id and target.durability <= 60
+                        and w:move_item(area, index, "grid", cell) then
+                        record.relic_mends = (record.relic_mends or 0) + 1
+                        break
+                    end
+                end
+            end
+        end
+    end
+end
+
 -- 하루 계획: 정비 먼저, 남은 횟수로 성장. 같은 유물은 하루 한 번
 function BalanceForge.plan_day(w, record)
+    BalanceForge.mend_relics(w, record)
     if w.inventory:get("furnace", 1) ~= nil then
         return
     end

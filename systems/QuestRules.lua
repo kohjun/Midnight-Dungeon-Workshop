@@ -80,10 +80,28 @@ function QuestRules.candidate(workshop, quest)
     return first and first.item
 end
 
+-- 기한 초과 위약금 = max(지금 보유 골드 × penalty_share, 그 의뢰 보상 골드 × penalty_reward_share) — 실패하는 순간에 정한다.
+-- 보상이 결계 유지비에 비례해 커지므로 위약금도 함께 커진다 (quest 를 생략하면 골드 몫만)
+function QuestRules.penalty_for(workshop, quest)
+    local by_gold = math.max(0, workshop.gold) * QUESTS.penalty_share
+    local by_reward = quest ~= nil and quest.reward ~= nil and (quest.reward.gold or 0) * QUESTS.penalty_reward_share or 0
+    return math.floor(math.max(by_gold, by_reward) + 0.5)
+end
+
+-- 보상 골드: max(기본 골드 × 달별 증가, 다음 결계 유지비(할인 전) × reward.share) × 길드 장부 — 유지비가 오를수록 보상도 오른다
+function QuestRules.reward_gold(spec, workshop, day)
+    local growth = 1 + QUESTS.reward_growth * (Calendar.month(day) - 1)
+    local due = workshop.tribute ~= nil and workshop.tribute:next_due(day) or nil
+    local upkeep = due ~= nil and workshop.tribute:base_for(due) or 0
+    local ledger = workshop.upgrades ~= nil and workshop.upgrades:stat("quest_reward_mult", 1) or 1     -- 공방 개조: 길드 장부
+    return math.floor(math.max((spec.reward.gold or 0) * growth, upkeep * (spec.reward.share or 0)) * ledger + 0.5)
+end
+
 -- 기한 초과 위약금: 즉시 낼 수 있는 만큼 내고 모자란 몫은 다음 결계 유지비에 가산 (남은 징수가 없으면 가산하지 않는다).
 -- 오늘 낮이나 다음 날 낮(새벽에 정산하므로)에 낼 결계 유지비는 남겨 둔다 (위약금 때문에 퇴거되지 않게). 반환 paid, surcharge
 function QuestRules.charge_penalty(workshop, quest)
-    local fine = quest.penalty or 0
+    local fine = QuestRules.penalty_for(workshop, quest)
+    quest.penalty = fine
     local tribute = workshop.tribute
     local reserve = tribute:due_today(workshop.day) or tribute:due_today(workshop.day + 1) or 0
     local paid = math.max(0, math.min(workshop.gold - reserve, fine))
@@ -151,12 +169,9 @@ function QuestRules.migrate(quests, version, today)
     if version < 6 then
         quests.offers = {}
     end
-    if version < 8 then          -- 갱신일이 2 · 5 · 8 …일로 바뀌었다 (8): 고른 주기는 다시 세고, 위약금이 없던 의뢰엔 채운다
+    if version < 8 then          -- 갱신일이 2 · 5 · 8 …일로 바뀌었다 (8): 고른 주기는 다시 센다 (위약금은 실패하는 순간 보유 골드로 정한다)
         quests.picked_cycle, quests.picked_day = nil, nil
         quests.posted_day = quests.posted_day or (#quests.offers > 0 and today or nil)
-        for _, quest in ipairs(quests.board) do
-            quest.penalty = quest.penalty or math.floor((quest.reward and quest.reward.gold or 0) * QUESTS.penalty_ratio + 0.5)
-        end
     end
     if version < 9 and quests.picked_cycle ~= nil then      -- 갱신일이 2 · 4 · 7 …일로 바뀌었다 (9): 이번 주기에 고른 기록만 새 번호로
         local old = math.floor((today - QUESTS.first_day) / QUESTS.refresh_every)
@@ -207,15 +222,12 @@ end
 function QuestRules.build(id, workshop, day, rng, options)
     local spec = QUESTS.quests[id]
     local tier = workshop.rules.quest_tier or 1
-    local growth = 1 + QUESTS.reward_growth * (Calendar.month(day) - 1)
-    local ledger = workshop.upgrades ~= nil and workshop.upgrades:stat("quest_reward_mult", 1) or 1     -- 공방 개조: 길드 장부
-    local gold = math.floor((spec.reward.gold or 0) * growth * ledger + 0.5)
+    local gold = QuestRules.reward_gold(spec, workshop, day)
     local quest = {
         id = id, kind = spec.kind, category = spec.category, risk = spec.risk, state = "offer", progress = 0, target = 1,
         posted = day, deadline = math.min(workshop.max_days, day + (spec.days or 1) - 1), days = spec.days,
         reward = { gold = gold, stones = spec.reward.stones or 0, discount = spec.reward.discount or 0, repair = spec.reward.repair or 0,
             catalyst = spec.reward.catalyst ~= nil and tier >= spec.reward.catalyst.from_tier and spec.reward.catalyst.kind or nil },
-        penalty = math.floor(gold * QUESTS.penalty_ratio + 0.5),
     }
     if spec.targets ~= nil then
         quest.target = tier_value(spec.targets, tier)

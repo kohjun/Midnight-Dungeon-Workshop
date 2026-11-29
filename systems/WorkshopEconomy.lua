@@ -135,6 +135,21 @@ function METHODS:tribute_shortfall()
     return due ~= nil and math.max(0, due - self.gold) or 0
 end
 
+-- 어려움 이상 계약(rules.wear_destroys — 베테랑 · 악몽 · 스승의 흔적): 내구도 0% 가 된 유물 · 장비는 부서져 사라진다
+-- ("item:shattered" · 잃은 유물 수 +1). 쉬움 · 보통은 마모된 채 남는다 (작동만 멈춘다 — 강화 · 같은 유물 흡수로 되살린다)
+function METHODS:break_worn_item(item)
+    if not self.rules.wear_destroys or item == nil or item:is_immortal() or item.durability > 0 then
+        return
+    end
+    local area, index = self.inventory:locate(item)
+    if area == nil then
+        return
+    end
+    self.inventory:remove(item)
+    self.stats.items_lost = self.stats.items_lost + 1
+    EventBus.emit("item:shattered", { item = item, area = area, index = index })
+end
+
 function WorkshopEconomy.install(class)
     for name, fn in pairs(METHODS) do
         class[name] = fn

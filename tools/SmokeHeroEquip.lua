@@ -198,7 +198,8 @@ local function check_armor_rules()
     w.inventory:place(plate, "hero", 3)
     stats = HeroStats.compute(w)
     local m = plate:gear_mult()                               -- 일반 등급 · 세척 완료: 1 + (1.5 − 1) × stat_share
-    check(math.abs(m - (1 + (plate:power_mult() - 1) * ARMORS.stat_share)) < 1e-9 and m > 1 and m < plate:power_mult(), "armor stat share")
+    local full = plate:quality_mult() * plate:forge_power()           -- 방어구 스탯은 세척 배율도 받는다 (화력과 달리)
+    check(math.abs(m - (1 + (full - 1) * ARMORS.stat_share)) < 1e-9 and m > 1 and m < full, "armor stat share")
     local hm = helm:gear_mult()
     check(math.abs(stats.max_hp - (base.max_hp + 40 * m + helm_stats.max_hp * hm)) < 1e-9
         and math.abs(stats.defense - (7 * m + helm_stats.defense * hm)) < 1e-9
@@ -215,7 +216,8 @@ local function check_armor_rules()
     check(plate.level == 1 and plate.durability == 100 and w:move_item("furnace", 1, "hero", 3), "forging armor: +1 and durability 100%")
     local forged = HeroStats.compute(w)
     local helm_def = helm_stats.defense * hm
-    check(forged.defense - helm_def > 7 * m and forged.defense - helm_def < 7 * plate:power_mult(), "+1 raises defense by the armor stat share only")
+    check(forged.defense - helm_def > 7 * m and forged.defense - helm_def < 7 * plate:quality_mult() * plate:forge_power(),
+        "+1 raises defense by the armor stat share only")
     plate.durability = 0
     local broken = HeroStats.compute(w)
     check(math.abs(broken.defense - helm_def) < 1e-9 and math.abs(broken.max_hp - (base.max_hp + helm_stats.max_hp * hm)) < 1e-9

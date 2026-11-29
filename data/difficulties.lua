@@ -29,46 +29,47 @@ return {
     first_run = "apprentice",   -- 처음 플레이(튜토리얼 직행)는 이 난이도
     modes = {
         apprentice = {
-            tier_color = "good", days = 30, start_gold = 400, max_hp = 100, forge_bonus = 0.10, tribute_mult = 0.9,
-            rp_mult = 1.0, pace = 0.44, supply_mult = 1.0, quest_tier = 1, hp_ramp = 1.3,
+            tier_color = "good", days = 30, start_gold = 400, max_hp = 100, forge_bonus = 0.10, tribute_mult = 0.75,
+            rp_mult = 1.0, pace = 0.20, supply_mult = 1.0, quest_tier = 1, hp_ramp = 1.0,
             night = { bonus = 1, mid_mix = 1.0, variance = 0.8 },
             customer = { honest_chance = 0.7, overclaim_chance = 0.5, flaw_chance = 0.35 },
             overclock = { rate_mult = 1.4, gold_mult = 1.4, overheat_chance = 0 },     -- 마모 가속 없는 대신 순한 과부하
         },
         broker = {
-            tier_color = "accent", days = 60, start_gold = 400, max_hp = 100, forge_bonus = 0, tribute_mult = 1.4,
-            rp_mult = 1.5, pace = 0.3325, supply_mult = 1.0, quest_tier = 2, hp_ramp = 1.75,
+            tier_color = "accent", days = 60, start_gold = 400, max_hp = 100, forge_bonus = 0, tribute_mult = 0.9,
+            rp_mult = 1.5, pace = 0.23, supply_mult = 1.0, quest_tier = 2, hp_ramp = 1.1,      -- 30일 첫 분기 군주가 벽이라 1.35 → 1.1
             night = { bonus = 1, mid_mix = 1.0, variance = 1.0 },
             customer = { honest_chance = 0.45, overclaim_chance = 0.8, flaw_chance = 0.4 },
-            overclock = { rate_mult = 2.5, gold_mult = 2, overheat_chance = 0.035 },
+            overclock = { rate_mult = 1.8, gold_mult = 2, overheat_chance = 0.035 },
         },
         veteran = {
-            tier_color = "overclock", days = 120, start_gold = 350, max_hp = 100, forge_bonus = 0, tribute_mult = 0.8,
-            rp_mult = 2.0, pace = 0.20, supply_mult = 1.1, quest_tier = 3, seasons = true, season_scale = 1.0, hp_ramp = 2.2,
+            tier_color = "overclock", days = 120, start_gold = 350, max_hp = 100, forge_bonus = 0, tribute_mult = 0.6,
+            rp_mult = 2.0, pace = 0.171, supply_mult = 1.1, quest_tier = 3, seasons = true, season_scale = 1.0, hp_ramp = 1.7,
+            wear_destroys = true,      -- 내구도 0% = 부서져 사라진다 (쉬움 · 보통은 마모된 채 남는다)
             night = { bonus = 2, mid_mix = 1.3, variance = 1.3 },
             customer = { honest_chance = 0.42, overclaim_chance = 0.82, flaw_chance = 0.45 },
-            overclock = { rate_mult = 2.5, gold_mult = 2, overheat_chance = 0.06 },
+            overclock = { rate_mult = 1.8, gold_mult = 2, overheat_chance = 0.06 },
         },
         abyss = {
             tier_color = "danger", unlock_after = { "apprentice", "broker", "veteran" }, days = 120, start_gold = 600, max_hp = 100, forge_bonus = 0,
-            tribute_mult = 0.75, rp_mult = 3.0, pace = 0.235, supply_mult = 1.2, quest_tier = 4, seasons = true, season_scale = 1.35,
-            hp_ramp = 2.2,
+            tribute_mult = 0.5, rp_mult = 3.0, pace = 0.17, supply_mult = 1.2, quest_tier = 4, seasons = true, season_scale = 1.35,
+            hp_ramp = 1.7, wear_destroys = true,
             night = { bonus = 3, mid_mix = 1.4, variance = 1.3 },
             customer = { honest_chance = 0.35, overclaim_chance = 0.85, flaw_chance = 0.6, flaw_weights = { crack = 1, curse = 3 },
                 legendary_mult = 2.5, cursed_proto_mult = 3 },
-            overclock = { rate_mult = 2.5, gold_mult = 2.5, overheat_chance = 0.09 },
+            overclock = { rate_mult = 1.8, gold_mult = 2.5, overheat_chance = 0.09 },
             boss = { at = 7, hp_mult = 1.3 },
         },
         -- 5단계 진엔딩 캠페인 '스승의 흔적': 악몽을 클리어하면 영구 해금. 60일 · 악몽 수준의 자원 소모·유지비·마모 압박,
         -- 사계절 대신 달마다 포탈 균열 간섭. 은빛 인장 → 스승의 수기 6편, 봉인 공명 슬롯 4칸, 마지막 밤 최종 보스 (data/master_trace.lua)
         master_trace = {
-            tier_color = "uv", veiled = true, campaign = "master_trace", unlock_after = { "abyss" }, days = 60, start_gold = 600,
-            max_hp = 100, forge_bonus = 0, tribute_mult = 0.9, rp_mult = 3.0, pace = 0.25, supply_mult = 1.1, quest_tier = 3,
-            interference = true, hp_ramp = 2.2,
+            tier_color = "uv", veiled = true, campaign = "master_trace", unlock_after = { "abyss" }, days = 60, start_gold = 800,
+            max_hp = 100, forge_bonus = 0, tribute_mult = 0.45, rp_mult = 3.0, pace = 0.12, supply_mult = 1.1, quest_tier = 3,
+            interference = true, hp_ramp = 1.5, wear_destroys = true,
             night = { bonus = 2, mid_mix = 1.4, variance = 1.3 },
             customer = { honest_chance = 0.38, overclaim_chance = 0.85, flaw_chance = 0.5, flaw_weights = { crack = 1, curse = 2 },
                 legendary_mult = 1.8 },
-            overclock = { rate_mult = 2.5, gold_mult = 2.5, overheat_chance = 0.09 },
+            overclock = { rate_mult = 1.8, gold_mult = 2.5, overheat_chance = 0.09 },
         },
     },
 }

@@ -34,7 +34,7 @@ local BOX = UI.tooltip_box
 local PAPER = { 0.86, 0.77, 0.58 }
 local INK, RED = Parchment.INK, Parchment.RED_INK
 local TIER_COLORS = { normal = Parchment.EDGE, elite = { 0.55, 0.30, 0.05 }, mid = { 0.80, 0.30, 0.08 },
-    midboss = { 0.52, 0.10, 0.50 }, boss = RED }
+    midboss = { 0.52, 0.10, 0.50 }, boss = RED, lord = { 0.72, 0.04, 0.12 } }
 local STATUS_COLORS = { shock = { 0.26, 0.30, 0.78 }, slow = { 0.12, 0.42, 0.55 }, burn = { 0.72, 0.30, 0.05 }, other = RED }
 
 local function percent(ratio)
@@ -58,9 +58,9 @@ function MonsterTooltip.hovered(combat, x, y)
     return best
 end
 
--- "boss"(월말 대보스) | "midboss"(월 중순 중간 보스) | "mid"(중간급 3역할) | "elite" | "normal"
+-- "lord"(분기 군주) | "boss"(월말 대보스) | "midboss"(월 중순 중간 보스) | "mid"(중간급 3역할) | "elite" | "normal"
 function MonsterTooltip.tier(monster)
-    if monster:is_boss() then return "boss" elseif monster:is_midboss() then return "midboss" end
+    if monster.spec.lord then return "lord" elseif monster:is_boss() then return "boss" elseif monster:is_midboss() then return "midboss" end
     return monster.spec.tier == "mid" and "mid" or (monster.spec.elite and "elite" or "normal")
 end
 
@@ -148,8 +148,10 @@ function MonsterTooltip.traits(monster, modifiers)
     if spec.pattern ~= nil then
         list[#list + 1] = gimmick(monster)
     end
-    if monster.skill ~= nil then                  -- 패치 E 버프 스킬 · 지금 걸린 버프 (줄마다 하나)
-        list[#list + 1] = I18n.t("monster_tip.trait_skill", { name = I18n.t("buffs.skills." .. monster.skill.id) })
+    for _, part in ipairs({ { monster.skill, "trait_skill", "skills", "id" }, { monster.hex, "trait_hex", "hexes", "kind" } }) do
+        if part[1] ~= nil then                    -- 버프 스킬(패치 E) · 등급 몬스터의 진열장 투척(systems/GridHexes)
+            list[#list + 1] = I18n.t("monster_tip." .. part[2], { name = I18n.t("buffs." .. part[3] .. "." .. part[1][part[4]]) })
+        end
     end
     for _, buff in ipairs(MonsterBuffs.active_list(monster)) do
         list[#list + 1] = I18n.t("monster_tip.trait_buff", { name = I18n.t("buffs.names." .. buff.id), seconds = math.ceil(buff.time) })
@@ -167,9 +169,8 @@ function MonsterTooltip.stat_chips(monster)
         { symbol = "sword", text = number(monster.damage or 0) },
         { symbol = "boot", text = tostring(math.floor((monster.speed or 0) / NIGHT.field_scale + 0.5)) },
     }
-    if (monster.defense or 0) > 0 then
-        chips[#chips + 1] = { symbol = "shield", text = percent(monster.defense) .. "%" }
-    end
+    local defense = (monster.defense or 0) + MonsterBuffs.defense(monster)      -- 겨울 · 간섭 방어력 + 방어력 증가 버프
+    chips[#chips + 1] = defense > 0 and { symbol = "shield", text = percent(defense) .. "%" } or nil
     return chips
 end
 

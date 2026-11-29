@@ -21,10 +21,10 @@ local function boss_of(combat)
 end
 
 -- day 일차 밤을 시작해 보스가 나올 때까지 진행. 진열장에는 쏘지 않는 증폭기 하나만 둔다 (보스가 살아 있도록)
-local function night_with_boss(day)
+local function night_with_boss(day, difficulty)
     local Workshop = require("systems.Workshop")
     local Item = require("entities.Item")
-    local w = Workshop({ difficulty = "broker" })
+    local w = Workshop({ difficulty = difficulty or "broker" })
     w.day = day
     w.gold = 1000 + (w.tribute:due_today(day) or 0)         -- 보스 밤 = D-0 결계 유지비 (영업 마감 때 자동 납부 → 1000 G 남는다)
     w.max_hp, w.hp = 100000, 100000     -- 무기 없이 버티도록 (방벽이 무너지면 전투가 멈춘다)
@@ -96,8 +96,8 @@ local function check_raider()
 end
 
 local function check_necromancer()
-    local w, necro = night_with_boss(30)
-    check(necro.type_id == "abyss_necromancer", "month 3 end (day 30) boss is the necromancer")
+    local w, necro = night_with_boss(40)                         -- 30일은 분기 군주 자리 — 대보스 순번에서 빠져 사령술사는 40일
+    check(necro.type_id == "abyss_necromancer", "month 4 end (day 40) boss is the necromancer")
     advance(w, 6.2)
     local skeletons = 0
     for _, monster in ipairs(w.combat.monsters) do
@@ -106,6 +106,7 @@ local function check_necromancer()
     check(skeletons >= 2, "the necromancer raises skeletons")
     check(necro.shield_time > 0 or necro.pattern.shield > 0, "shield timer is running")
     necro.shield_time = 4
+    necro.buffs = nil                       -- 버프 스킬(방어력 증가 · 피해 감소 · 방어막)이 반사 몫을 바꾸지 않게 걷어 낸다
     local hp = w.hp
     w.combat:damage_monster(necro, 40, nil, false, "fire")
     check(math.abs(w.hp - (hp - 10)) < 1e-9, "the red shield reflects 25% of damage onto the wall, hp " .. hp .. " -> " .. w.hp)
@@ -114,8 +115,8 @@ end
 
 local function check_rift_lord()
     local Item = require("entities.Item")
-    local w, lord = night_with_boss(40)
-    check(lord.type_id == "rift_lord" and lord.immunity == "physical", "month 4 end (day 40) boss is the rift lord, physical-immune first")
+    local w, lord = night_with_boss(50)
+    check(lord.type_id == "rift_lord" and lord.immunity == "physical", "month 5 end (day 50) boss is the rift lord, physical-immune first")
     local hp = lord.hp
     w.combat:damage_monster(lord, 50, Item("hex_scythe", {}), false, nil, true)
     check(lord.hp == hp, "physical damage is blocked while physical-immune")
@@ -133,7 +134,9 @@ function SmokeBosses.run(log)
     check_raider()
     check_necromancer()
     check_rift_lord()
-    log("bosses ok (shock/assassin/shield/immunity rules; golem web, raider theft+refund, necro summons+reflect, rift immunity swap)")
+    require("tools.SmokeLords").run(night_with_boss, advance, check)
+    log("bosses ok (shock/assassin/shield/immunity rules; golem web, raider theft+refund, necro summons+reflect, rift immunity swap; "
+        .. "season lords on days 30/60/90/120 (skipped by the big-boss rotation): armor, more HP than a boss, seal/aura/summon, enrage below 50%%, kill rewards)")
 end
 
 return SmokeBosses

@@ -37,7 +37,7 @@ return {
     interval_start = 1.5,
     interval_decay = 0.055,
     interval_min = 0.36,
-    hp_growth = 0.21,
+    hp_growth = 0.23,           -- 실효 일차마다 체력 배율 + (0.21 → 0.23: 마물 체력 비율 상향 — 0.26 은 다른 하향과 겹쳐 승률 0%)
     threat = { damage_growth = 0.012, speed_growth = 0.004, speed_max = 0.12, visual_full = 25 },
     late = { from = 5, hp = 0.04, damage = 0.04 },
     group_every_days = 6,
@@ -60,6 +60,10 @@ return {
     boss = { every = 10, offset = 0, at = 9, hp_mult = 1 },
     midboss = { every = 10, offset = 5, at = 11, hp_mult = 1, reward = { stones = 1, gold = 40, gold_per_month = 12 } },
     boss_cycle = { "gatekeeper_golem", "greed_raider", "abyss_necromancer", "rift_lord" },
+    -- 분기 군주 (패치 G): every 일마다(30 · 60 · 90 · 120 …) 그날 월말 대보스 자리에 lord_cycle 차례로 — 체력 x hp_mult · 방벽 피해 x damage_mult
+    -- (그 달 우두머리 배율 위에, data/enemies.lua 의 lord_patterns). '스승의 흔적' 30 · 60일차는 포탈 결투라 레인에 나오지 않는다
+    lord = { every = 30, hp_mult = 1.0, damage_mult = 1.0 },
+    lord_cycle = { "thorn_queen", "forge_colossus", "harvester", "abyss_king" },
     midboss_cycle = { "mid_vanguard", "mid_raider", "mid_hexer", "mid_stalker" },
     escalation = { per_month = 0.1, max = 2.2, hp_per_month = 0.08, damage_per_month = 0.08 },
 }

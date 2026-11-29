@@ -138,7 +138,7 @@ PATTERNS.rift = {
     end,
 }
 
-for _, extra in ipairs({ MidBossPatterns.PATTERNS }) do       -- 중간 보스 4종
+for _, extra in ipairs({ MidBossPatterns.PATTERNS, require("systems.LordPatterns").PATTERNS }) do   -- 중간 보스 4종 · 분기 군주
     for name, pattern in pairs(extra) do
         assert(PATTERNS[name] == nil, "BossPatterns: duplicate pattern '" .. name .. "'")
         PATTERNS[name] = pattern

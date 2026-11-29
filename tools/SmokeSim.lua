@@ -172,10 +172,13 @@ end
 local function check_synergy(workshop)
     local stats = workshop:grid_stats()
     assert(#stats.links >= 6, "SmokeSim: expected synergy links, got " .. #stats.links)
+    local ITEMS = require("data.items")
+    local amp = ITEMS.prototypes.mana_crystal.effects[1].attack_mult              -- 마나 수정 인접 공격 배율 (data 에서)
+    local curse = ITEMS.flaws.curse.effects[1].attack_mult
     local sword = stats.stats[find_on_grid(workshop, "flame_sword")]
-    assert(math.abs(sword.attack_mult - 1.5) < 1e-9, "SmokeSim: crystal should boost adjacent sword x1.5")
+    assert(math.abs(sword.attack_mult - amp) < 1e-9, "SmokeSim: crystal should boost adjacent sword x" .. amp)
     local orb = stats.stats[find_on_grid(workshop, "lightning_orb")]
-    assert(math.abs(orb.attack_mult - 1.125) < 1e-9, "SmokeSim: orb should get crystal x1.5 and dagger curse x0.75")
+    assert(math.abs(orb.attack_mult - amp * curse) < 1e-9, "SmokeSim: orb should get crystal x" .. amp .. " and dagger curse x" .. curse)
 end
 
 local function check_forge(workshop, ui)
@@ -191,6 +194,7 @@ local function check_forge(workshop, ui)
 end
 
 function SmokeSim.run(shots, log)
+    if type(shots) == "function" then shots, log = log, shots end   -- --only 은 run(log, shots) 로 부른다
     local RNG = require("core.RNG")
     local Workshop = require("systems.Workshop")
     local ItemFactory = require("systems.ItemFactory")
@@ -231,8 +235,13 @@ function SmokeSim.run(shots, log)
         max_projectiles = math.max(max_projectiles, #workshop.combat.projectiles)
     end, { owner = probe })
 
-    -- 1일차 웨이브는 레이저가 즉사시켜 탄환이 닿지 않으므로, 체력·밀도가 높은 9일차 밤으로 시험한다
-    workshop.day = 9
+    -- 1일차 웨이브는 레이저가 즉사시켜 탄환이 닿지 않으므로, 실효 일차 3.6 이상 · 우두머리 없는 밤으로 시험한다
+    -- (계약 pace 가 바뀌어도 같은 세기 — 9 · 11~14 · 16~19일 중 첫 날)
+    for _, day in ipairs({ 9, 11, 12, 13, 14, 16, 17, 18, 19 }) do
+        workshop.day = day
+        if workshop:wave_day(day) >= 3.6 then break end
+    end
+    local test_day = workshop.day
     local hp_before, gold_before = workshop.hp, workshop.gold
     assert(workshop:start_night(), "SmokeSim: night should start")
     local ITEMS, CURSE = require("data.items").prototypes, require("data.balance").curse
@@ -258,14 +267,18 @@ function SmokeSim.run(shots, log)
         end
     end
     EventBus.unsubscribe_owner(probe)
-    assert(workshop.result == nil and workshop.day == 10, "SmokeSim: should survive night 9 into day 10")
+    assert(workshop.result == nil and workshop.day == test_day + 1, "SmokeSim: should survive night " .. test_day .. " into the next day")
     assert(workshop.stats.kills > 0, "SmokeSim: weapons should kill monsters")
     local ITEMS = require("data.items")
     local bullet_hits = false
     for id in pairs(hit_items) do
         bullet_hits = bullet_hits or ITEMS.prototypes[id].projectile == "bullet"
     end
-    assert(bullet_hits and max_projectiles > 0, "SmokeSim: homing bullets should fly and land hits")
+    local hit_list = {}
+    for id in pairs(hit_items) do hit_list[#hit_list + 1] = id end
+    table.sort(hit_list)
+    assert(bullet_hits and max_projectiles > 0, "SmokeSim: homing bullets should fly and land hits (max in flight "
+        .. max_projectiles .. ", hits from " .. table.concat(hit_list, ",") .. ")")
     assert(counters.thunder > 0, "SmokeSim: storm rod should call down thunder")
     assert(counters.explosion > 0, "SmokeSim: burn detonation / magma blast should explode")
     log("simulation ok (24 artifacts, kills %d, thunder %d, explosions %d, leech %d, gold %d, hp %d, particles %d)",

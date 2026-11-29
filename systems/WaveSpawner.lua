@@ -5,12 +5,10 @@
 --   선봉 → 고속 · 원거리 러시 → 중장갑 압박 → 새벽 직전 총공세)으로 나눠, 단계마다 스폰 간격 · 구성(mix)이 바뀌고
 --   단계가 시작될 때 돌격 무리(Pack Burst)가 포탈에서 한꺼번에 나온다 (wave_marks = 2~4단 시작 시각 — 새벽 막대 눈금).
 --   중간급 3역할(tier = "mid")은 난이도 night.mid_mix 배 가중치로 섞이고, 일반 · 무리 몬스터는 variance 만큼 이동속도 · 체력이 흩어진다.
---   월말(10·20·30…일) 대보스 · 월 중순(5·15·25…일) 중간 보스: 각각 4종을 차례로 돈다. 달이 지날수록 체력·기믹 강도 상승.
---     (monster.intensity — systems/BossPatterns · MidBossPatterns 가 간격·세기를 조절)
+--   월말(10·20·30…일) 대보스 · 월 중순(5·15·25…일) 중간 보스: 각각 4종을 차례로 돈다. 달이 지날수록 체력·기믹 강도 상승 (monster.intensity).
 -- 날마다 강해지는 마물 (systems/WaveCrowd.threat): 첫날부터 매 밤 체력 · 방벽 피해 · 이동속도가 오르고(실효 일차 late.from 뒤로는
 --   late 배율까지), 우두머리는 그 밤의 체력 배율 × 달별 escalation 체력 · 방벽 피해는 달별 배율만 · 이동속도는 원래대로.
 -- 하룻밤 상한(systems/WaveCrowd): 일반 스폰 + 돌격 무리가 crowd_cap 을 넘으면 마릿수를 줄이고 정예 비중·개별 체력으로 메운다
---   (self.crowd = { planned, cap, ratio, elite_mult, hp_mult }, self.spawned 는 상한을 넘지 않는다).
 -- 수정자: 겨울 · 포탈 간섭(체력·방어력 defense = 받는 피해 감소). make(type, x, y) 는 소환(해골·졸개)용.
 -- 속성 저항 개체(systems/MonsterResist): 일반 · 무리 · 소환 몬스터 중 그 밤 비중(resist_share — 달력 일차)만큼이 종류별 저항을 받는다.
 
@@ -40,9 +38,24 @@ local function cycle_pick(list, day, spec)
     return list[(index - 1) % #list + 1]
 end
 
--- 그 일차의 월말 대보스 (10·20·30…일, 없으면 nil)
+-- 그 일차의 분기 군주 (30 · 60 · 90 · 120 …일 — data/waves.lua 의 lord, 없으면 nil)
+function WaveSpawner.lord_for(day)
+    local spec = WAVES.lord
+    if spec ~= nil and day >= spec.every and day % spec.every == 0 then
+        return WAVES.lord_cycle[(math.floor(day / spec.every) - 1) % #WAVES.lord_cycle + 1]
+    end
+end
+
+-- 그 일차의 월말 대보스 (10·20·30…일, 없으면 nil — 분기 군주의 날은 군주가 그 자리에 나오고, 대보스 순번에서 빠진다:
+-- 10 골렘 · 20 약탈자 · 30 군주 · 40 사령술사 · 50 균열 군주 · 60 군주 … — 60일 계약에도 4종이 모두 나온다)
 function WaveSpawner.boss_for(day)
-    return cycle_pick(WAVES.boss_cycle, day, WAVES.boss)
+    local lord = WaveSpawner.lord_for(day)
+    if lord ~= nil or cycle_pick(WAVES.boss_cycle, day, WAVES.boss) == nil then
+        return lord
+    end
+    local lords = WAVES.lord ~= nil and math.floor(day / WAVES.lord.every) or 0
+    local index = math.floor((day - WAVES.boss.offset) / WAVES.boss.every) - lords
+    return WAVES.boss_cycle[(index - 1) % #WAVES.boss_cycle + 1]
 end
 
 -- 그 일차의 월 중순 중간 보스 (5·15·25…일, 없으면 nil)
@@ -53,9 +66,7 @@ end
 -- 그 밤의 우두머리: 종류, "boss" | "midboss" (없으면 nil)
 function WaveSpawner.headliner(day)
     local boss = WaveSpawner.boss_for(day)
-    if boss ~= nil then
-        return boss, "boss"
-    end
+    if boss ~= nil then return boss, "boss" end
     local midboss = WaveSpawner.midboss_for(day)
     return midboss, midboss and "midboss" or nil
 end
@@ -79,9 +90,10 @@ function WaveSpawner:new(day, rng, schedule, modifiers, wave_day)
     if rules ~= nil then
         local esc = WAVES.escalation
         local months = Calendar.month(day) - 1
+        local lord = ENEMIES.monsters[kind_type].lord and WAVES.lord or {}             -- 분기 군주: 그 위에 더 곱한다
         self._headliner = { at = rules.at, type = kind_type, kind = kind, intensity = WaveSpawner.intensity(day),
-            hp_mult = (rules.hp_mult or 1) * (1 + esc.hp_per_month * months),
-            damage_mult = (rules.damage_mult or 1) * (1 + (esc.damage_per_month or 0) * months) }
+            hp_mult = (rules.hp_mult or 1) * (1 + esc.hp_per_month * months) * (lord.hp_mult or 1),
+            damage_mult = (rules.damage_mult or 1) * (1 + (esc.damage_per_month or 0) * months) * (lord.damage_mult or 1) }
     end
     self.duration = WaveCrowd.night_duration(wave_day, difficulty.bonus)    -- 새벽 시각 (Combat 이 읽는다)
     self._window = WaveCrowd.spawn_window(self.duration)
@@ -181,10 +193,11 @@ function WaveSpawner:is_done()
     return self._headliner == nil and self._elapsed > self._window and self._phase >= #WAVES.phases
 end
 
--- 겨울 방어력 (받는 피해 감소, systems/DamageRules)
+-- 겨울 방어력 (받는 피해 감소, systems/DamageRules) + 분기 군주의 고정 방어력(spec.armor)
 function WaveSpawner:_armor(monster)
-    if self._defense > 0 then
-        monster.defense = self._defense
+    local defense = self._defense + (monster.spec.armor or 0)
+    if defense > 0 then
+        monster.defense = defense
     end
     return monster
 end

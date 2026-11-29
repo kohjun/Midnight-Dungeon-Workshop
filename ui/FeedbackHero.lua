@@ -56,6 +56,10 @@ function FeedbackHero.subscribe(feedback)
         fx:shake(0.25)
         hud:toast(I18n.t("hero.fx.gear_worn_out", { name = I18n.item_name(p.item), slot = I18n.t("hero.slots." .. p.slot) }), "bad")
     end)
+    on("item:shattered", function(p)                         -- 어려움 이상: 내구도 0% 유물 · 장비가 부서져 사라짐
+        fx:shake(0.35)
+        hud:toast(I18n.t("fx.item_shattered", { item = I18n.item_name(p.item) }), "bad")
+    end)
     on("combat:hero_guard", function(p)
         local x, ground_y, height = LaneHero.anchor(feedback._workshop)
         fx:float_text(x + 10, ground_y - height - 6, I18n.t("hero.fx.guard", { amount = string.format("%.1f", p.blocked) }), GOLD,

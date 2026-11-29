@@ -71,6 +71,8 @@ $IncludeDirs = @("core", "lib", "data", "entities", "systems", "states", "ui", "
 $CodeDirs = @("core", "lib", "data", "entities", "systems", "states", "ui")     # only *.lua is shipped from these
 $ShaderExtensions = @(".glsl", ".frag", ".vert")
 $ExcludedSegments = @(".git", "tools", "node_modules", "dist", "src", "scripts", "__pycache__", ".claude", ".vscode", ".idea", "_raw_packs")
+# inside assets/ these names are ordinary art folders (assets/ui/tools/uv_lens.png - the bench tool art), not dev folders
+$AssetFolderNames = @("tools")
 $ExcludedExtensions = @(".py", ".pyc", ".md", ".love", ".zip", ".ps1", ".bak", ".tmp", ".log", ".psd", ".kra", ".xcf", ".aseprite", ".blend")
 $ExcludedNames = @("save_run.lua", "save_meta.lua", "save_settings.lua", "progress.txt", "thumbs.db", "desktop.ini")
 $KeepFiles = @("assets/LICENSE.md", "lib/moonshine/LICENSE")                     # exceptions to the rules above
@@ -96,6 +98,7 @@ function Get-ExcludeReason([string]$rel) {
     $nameLower = $name.ToLowerInvariant()
     $ext = [System.IO.Path]::GetExtension($nameLower)
     for ($i = 0; $i -lt $parts.Length - 1; $i++) {
+        if ($i -gt 0 -and $parts[0] -eq "assets" -and ($AssetFolderNames -contains $parts[$i])) { continue }
         if ($ExcludedSegments -contains $parts[$i]) { return "dev folder " + $parts[$i] + "/" }
     }
     if ($rel.ToLowerInvariant().StartsWith("assets/sheets/")) { return "raw art sheets assets/sheets/ (tools/extract_sprites.py input)" }

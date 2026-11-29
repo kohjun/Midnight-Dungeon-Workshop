@@ -92,6 +92,12 @@ return {
     --   assets/ui/shop/water_barrel.png · uv_pack.png · repair_kit.png · tempering_stone.png (권장 256x256 · 투명 배경).
     --   있으면 선반 칸 아이콘과 안내판 메달이 그 그림을(비율 유지 · 가운데 · 긴 변 = 아이콘 상자 × fit), 없거나 못 읽으면 벡터 아이콘
     shop_icons = { dir = "assets/ui/shop/", fit = 1.0 },
+    -- UV 돋보기 (패치 F — 사람이 그려 넣는 PNG, 규격 _research/ink_vfx_art_spec.md · ui/UvLens): 정사각형 그림 안 렌즈 유리의
+    -- 가운데(glass_cx · glass_cy)와 반지름(glass_radius_ratio — 그림 너비 대비)을 적는다. 그 가운데가 실제 UV 스캔 판정
+    -- 중심(마우스 포인터)에 정확히 오도록, 유리 반지름이 스캔 반경과 같도록 맞춰 그린다. 없거나 못 읽으면 먹선 · 황동 코드 돋보기.
+    --   handle_angle = 코드 돋보기 손잡이 방향(라디안, 오른쪽 아래) · ticks = 코드 테두리 눈금 수
+    uv_lens = { path = "assets/ui/tools/uv_lens.png", glass_cx = 0.4372, glass_cy = 0.3882, glass_radius_ratio = 0.2248, handle_angle = 0.785,
+        ticks = 12 },
     -- 용광로 칸의 모루 (ui_anvil): 칸 너비 대비 폭 · 바닥에서 띄우는 거리. 강화 중에는 그 위를 망치(cursor_hammer)가 두드린다
     -- face_top · face_cx · face_w: 원화 안 윗면(작업면)의 위끝 높이 · 가운데 x · 폭 (그림 크기 대비 — 뿔은 왼쪽, 작업면은 오른쪽으로 치우친다).
     -- 모루는 작업면 가운데가 칸 정중앙에 오도록 왼쪽으로 옮겨 놓고(뿔이 칸 밖으로 나가지 않게 폭을 줄인다 — ui/FurnaceView.anvil_box),

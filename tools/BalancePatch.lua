@@ -33,6 +33,16 @@ function BalancePatch.track(w, record, on)
         record.resisted = (record.resisted or 0) + (((p.resist or 0) > 0) and 1 or 0)
     end)
     on("evolution:absorbed", function(p) record.refund_gold = (record.refund_gold or 0) + (p.refund or 0) end)
+    -- 패치 G: 의뢰 종류별 수락 · 실패 (위약금 = 보유 골드 몫이라 AI 가 무엇을 놓치는지)
+    local function count(key, quest)
+        record[key] = record[key] or {}
+        record[key][quest.kind] = (record[key][quest.kind] or 0) + 1
+    end
+    on("quest:accepted", function(p) count("quests_taken", p.quest) end)
+    on("quest:failed", function(p)
+        count("quests_failed", p.quest)
+        record.quest_fines = (record.quest_fines or 0) + (p.paid or 0) + (p.surcharge or 0)
+    end)
     on("economy:tribute_paid", function(p)
         local late = w.appraisal ~= nil and (w.summons_today or 0) > 0       -- 손님을 받은 뒤 = 낮 동안 마련해 낸 납부
         record.paid_late = (record.paid_late or 0) + (late and 1 or 0)
@@ -71,6 +81,18 @@ function BalancePatch.report(emit, records)
     -- 개편 패치 C: 2x2 → 3x3 첫 확장 · 속성 저항 · 흡수 환급 · D-0 낮 납부
     emit("patch C: 3x3 by day %.1f · resisted hits %.0f%% · absorb refund %.0f G/run · upkeep paid after raising funds %.1f/run",
         mean(records, "grid3_day"), mean(records, "resisted", "hits") * 100, mean(records, "refund_gold"), mean(records, "paid_late"))
+    local kinds, taken, failed = {}, {}, {}
+    for _, record in ipairs(records) do
+        for kind, n in pairs(record.quests_taken or {}) do taken[kind] = (taken[kind] or 0) + n end
+        for kind, n in pairs(record.quests_failed or {}) do failed[kind] = (failed[kind] or 0) + n end
+    end
+    for kind in pairs(taken) do kinds[#kinds + 1] = kind end
+    table.sort(kinds)
+    local parts = {}
+    for _, kind in ipairs(kinds) do
+        parts[#parts + 1] = string.format("%s %.1f (failed %.0f%%)", kind, taken[kind] / n, (failed[kind] or 0) * 100 / taken[kind])
+    end
+    emit("quests per run: %s | fines %.0f G/run", table.concat(parts, " | "), mean(records, "quest_fines"))
 end
 
 return BalancePatch

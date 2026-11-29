@@ -19,15 +19,26 @@ local VISIBLE = {
     night = { grid = true },
 }
 
-local _provider = nil
+local _provider, _storage = nil, nil
 
 local function inside(x, y, rx, ry, rw, rh)
     return x >= rx and x <= rx + rw and y >= ry and y <= ry + rh
 end
 
--- provider() → "day" | "night" (nil 이면 기본값으로 되돌린다)
-function Slots.set_mode_provider(provider)
-    _provider = provider
+-- provider() → "day" | "night", storage() → 임시 거치대 칸 수 (nil 이면 기본값으로 되돌린다)
+function Slots.set_mode_provider(provider, storage)
+    _provider, _storage = provider, storage
+end
+
+-- 임시 거치대 한 줄: 기본 칸 수보다 많으면(공방 개조) 같은 폭 안에 칸을 작게 줄여 넣는다 → 칸 크기, 간격, 유물 크기
+local function rack_geometry()
+    local row, base = DAY.storage_slots, BALANCE.workshop.storage_slots
+    local count = Slots.storage_count()
+    if count <= base then
+        return row.size, row.gap, row.item_size
+    end
+    local size = math.floor((base * (row.size + row.gap)) / count - row.gap)
+    return size, row.gap, math.floor(row.item_size * size / row.size)
 end
 
 function Slots.mode()
@@ -53,9 +64,13 @@ end
 function Slots.rect(area, index, mode)
     if area == "grid" then
         return Grid.cell_rect(index, Slots.grid_geometry(mode))
-    elseif area == "storage" or area == "hero" then
-        local row = area == "hero" and DAY.hero_slots or DAY.storage_slots
+    elseif area == "hero" then
+        local row = DAY.hero_slots
         return row.x + (index - 1) * (row.size + row.gap), row.y, row.size, row.size
+    elseif area == "storage" then
+        local size, gap = rack_geometry()
+        local row = DAY.storage_slots
+        return row.x + (index - 1) * (size + gap), row.y + (row.size - size) / 2, size, size
     elseif area == "bench" then
         local slot = DAY.bench_slot
         return slot.x, slot.y, slot.w, slot.h
@@ -76,7 +91,8 @@ function Slots.item_size(area, mode)
     if area == "grid" then
         return Slots.grid_geometry(mode).item_size
     elseif area == "storage" then
-        return DAY.storage_slots.item_size
+        local _, _, item_size = rack_geometry()
+        return item_size
     elseif area == "hero" then
         return DAY.hero_slots.item_size
     elseif area == "bench" then
@@ -86,7 +102,7 @@ function Slots.item_size(area, mode)
 end
 
 function Slots.storage_count()
-    return BALANCE.workshop.storage_slots
+    return _storage and _storage() or BALANCE.workshop.storage_slots
 end
 
 -- 화면 좌표 → area, index (지금 보이는 영역만, 없으면 nil)

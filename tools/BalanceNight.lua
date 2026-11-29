@@ -24,7 +24,29 @@ local function overclock_seconds(w)
     return math.max(OVERCLOCK_MIN, OVERCLOCK_SHARE * w.combat.duration * math.min(1, OVERCLOCK_REF / chance))
 end
 
+-- 봉인된 진열장 칸(골렘 거미줄 · 가시덩굴 여왕 덩굴)을 사람처럼 걷어 낸다: 알아채는 데 WEB_NOTICE 초, 그 뒤 WEB_CLICK 초마다 한 번 클릭
+local WEB_NOTICE, WEB_CLICK = 1.0, 0.25
+local function clear_webs(w)
+    local combat, now = w.combat, w.combat.elapsed
+    if w._ai_web_day ~= w.day then                       -- 밤마다 새로 (전투 시계가 0 부터 다시 간다)
+        w._ai_web_day, w._ai_webs, w._ai_web_next = w.day, {}, 0
+    end
+    local seen = w._ai_webs
+    for index = 1, w.inventory:size("grid") do
+        if combat.webs[index] == nil then
+            seen[index] = nil
+        else
+            seen[index] = seen[index] or now
+            if now - seen[index] >= WEB_NOTICE and (w._ai_web_next or 0) <= now then
+                combat:hit_web(index)
+                w._ai_web_next = now + WEB_CLICK
+            end
+        end
+    end
+end
+
 function BalanceNight.tick(w)
+    clear_webs(w)
     local goal = BalanceGuild.overclock_goal(w)
     local want = w.combat.elapsed < math.max(overclock_seconds(w), goal)
     if want and w.combat.elapsed >= goal and w:overclock_wear_mult() > 1 then

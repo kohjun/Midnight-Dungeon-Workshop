@@ -1,5 +1,5 @@
 -- ui/MidBossView.lua
--- 월 중순 중간 보스의 레인 표현 (ui/LaneView 가 부른다, 규칙 계산 없음 — 수치는 data/enemies.lua 의 aura · tint · scale).
+-- 월 중순 중간 보스 · 분기 군주(패치 G — 30 · 60 · 90 · 120일, spec.lord)의 레인 표현 (ui/LaneView 가 부른다, 규칙 계산 없음 — 수치는 data/enemies.lua 의 aura · tint · scale).
 --   aura(monster, x, y, r, time) : 몸 아래 붉은/보라 잉크 오라 — 번지는 먹 얼룩 + 색 테두리 맥동 + 흩날리는 잉크 방울
 --   draw_overlay(combat, lane, time): 레인 위쪽 전용 이름·체력 바 (살아 있는 중간 보스) + 출현 직후 경고 배너
 --                                    (monster.age 로 시간을 잰다 — 효과음·토스트는 combat:midboss_arrived 구독자가 낸다)
@@ -15,7 +15,7 @@ local MidBossView = {}
 local C = UI.color
 local LG = love.graphics
 local INK = { 0.04, 0.02, 0.04 }
-local AURA_COLORS = { red = { 0.86, 0.12, 0.16 }, purple = { 0.62, 0.20, 0.92 } }
+local AURA_COLORS = { red = { 0.86, 0.12, 0.16 }, purple = { 0.62, 0.20, 0.92 }, green = { 0.36, 0.78, 0.30 } }
 local BANNER_TIME = 2.2
 local BAR_W, BAR_H = 400, 12
 
@@ -46,10 +46,10 @@ function MidBossView.aura(monster, x, y, r, time)
     end
 end
 
--- 살아 있는 첫 중간 보스 (없으면 nil)
+-- 살아 있는 첫 중간 보스 · 분기 군주 (없으면 nil)
 function MidBossView.alive(combat)
     for _, monster in ipairs(combat.monsters) do
-        if not monster.dead and monster:is_midboss() then
+        if not monster.dead and (monster:is_midboss() or monster.spec.lord) then
             return monster
         end
     end
@@ -78,7 +78,8 @@ local function draw_banner(monster, lane, time)
     LG.push()
     LG.translate(cx, cy)
     LG.scale(scale)
-    Lettering.draw(I18n.t("boss.midboss_banner", { name = I18n.t("monsters." .. monster.type_id) }), -260, -20, 520, "center",
+    Lettering.draw(I18n.t(monster.spec.lord and "boss.lord_banner" or "boss.midboss_banner", { name = I18n.t("monsters." .. monster.type_id) }),
+        -260, -20, 520, "center",
         "item_name", "blood", alpha)
     LG.pop()
 end
@@ -95,12 +96,12 @@ function MidBossView.draw_overlay(combat, lane, time)
     Draw.set_color(color, 0.8)
     LG.setLineWidth(2)
     LG.rectangle("line", r.x - 10, r.y - 22, r.w + 20, r.h + 30, 8, 8)
-    local label = I18n.t("boss.midboss_bar", { name = I18n.t("monsters." .. monster.type_id) })
+    local label = I18n.t(monster.spec.lord and "boss.lord_bar" or "boss.midboss_bar", { name = I18n.t("monsters." .. monster.type_id) })
     Draw.label_text(label, r.x, r.y - 20, r.w, "left", Draw.fit_size(label, r.w - 90, { "label", { role = "ui", size = 12 } }), color)
     Draw.label_text(string.format("%d / %d", math.max(0, math.ceil(monster.hp)), math.ceil(monster.max_hp)), r.x, r.y - 20, r.w,
         "right", "label", C.text)
     Draw.bar(r.x, r.y, r.w, r.h, math.max(0, monster.hp) / monster.max_hp, color)
-    if (monster.boost_time or 0) > 0 then          -- 돌파·돌진·오라 가속 중: 바 테두리 번쩍
+    if (monster.boost_time or 0) > 0 or (monster.pattern and monster.pattern.enraged) then    -- 돌파·돌진·오라 가속 · 군주 격노: 바 테두리 번쩍
         Draw.set_color({ 1, 1, 1 }, 0.5 + 0.5 * math.sin(time * 20))
         LG.rectangle("line", r.x - 1, r.y - 1, r.w + 2, r.h + 2, 3, 3)
     end

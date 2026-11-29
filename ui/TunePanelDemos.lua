@@ -7,6 +7,8 @@
 --   buffs  : 밤 레인 = 주인공 앞 마물 넷에게 버프 4종 + 첫 마물 시전 예고 / 포탈 결투 = 보스에게 방어막 · 자기 강화
 --   absorb : 낮 공방 — 보이는 무기들이 첫 무기로 빨려 드는 연출만 (아무것도 흡수하지 않는다)
 --   portal : 포탈 결투 — 저스트 가드 슬로모션 · 줌 ↔ 공명 필살기 정지 (차례로)
+--   ink_click · ink_strike · ink_link : 패치 F 먹선 이펙트 즉시 미리보기 — 커서 망치 클릭 셋(어디서나) · 주인공 타격(공방 · 밤 레인 ·
+--            포탈, 치명타와 번갈아) · 스킬 링크 리본(밤 레인 마물끼리 · 포탈 보스 자기 버프 — 실제 버프는 걸지 않는다)
 -- 반환: 짧은 알림 문구 (해당 화면이 아니면 어디서 되는지)
 
 local EventBus = require("core.EventBus")
@@ -152,7 +154,63 @@ local function buffs()
     return I18n.t("tune.demo.buffs", { count = count })
 end
 
-local RUN = { forge = forge, lane = lane, portal = portal, absorb = absorb, ramp = ramp, buffs = buffs }
+-- 패치 F 먹선 이펙트 즉시 미리보기 ---------------------------------------------------------------
+local _strike_turn = 0
+
+local function ink_click()                                     -- 어느 화면에서나: 화면 왼쪽 가운데에 망치 클릭 셋
+    local CursorFx, CURSORS = require("ui.CursorFx"), require("data.cursors")
+    for i = 1, 3 do
+        CursorFx.spawn_click(360 + i * 90, 330 + (i % 2) * 40, "default", CURSORS.hammer.ripple, true)
+    end
+    return I18n.t("tune.demo.ink_click")
+end
+
+local function ink_strike()                                    -- 지금 화면의 연출 엔진에 주인공 타격 (밤 레인 = 주인공 앞 · 포탈 = 보스)
+    local fx = require("ui.Effects").current()
+    if fx == nil then
+        return I18n.t("tune.demo.need_screen")
+    end
+    local x, y = 520, 360
+    local state, w = StateManager.current(), workshop()
+    if StateManager.current_name() == "PortalBattleState" and state.get_combat ~= nil then
+        local boss = state:get_combat().boss
+        x, y = boss.x, boss.y - 90
+    elseif w ~= nil and w.combat ~= nil and w.combat.active and w.combat.hero ~= nil then
+        x, y = w.combat.hero.ai.x + 110, LAYOUT.night.field.y + LAYOUT.night.field.h * 0.5
+    end
+    _strike_turn = _strike_turn % 2 + 1
+    fx:ink_fx("hero_strike", x, y, { size = 46, facing = 1, color = { 1.0, 0.6, 0.25 }, crit = _strike_turn == 2 })
+    return I18n.t("tune.demo.ink_strike")
+end
+
+local function ink_link()                                      -- 밤 레인: 첫 마물 → 다른 마물 셋 리본 · 포탈: 보스 자기 버프 문양
+    local MonsterBuffs = require("systems.MonsterBuffs")
+    local state = StateManager.current()
+    local caster, targets = nil, {}
+    if StateManager.current_name() == "PortalBattleState" and state.get_combat ~= nil then
+        caster = state:get_combat().boss
+        targets[1] = caster
+    else
+        local w = workshop()
+        for _, monster in ipairs(w and w.combat and w.combat.active and w.combat.monsters or {}) do
+            if not monster.dead then
+                if caster == nil then caster = monster elseif #targets < 3 then targets[#targets + 1] = monster end
+            end
+        end
+        targets[1] = targets[1] or caster
+    end
+    if caster == nil then
+        return I18n.t("tune.demo.need_monsters")
+    end
+    if caster.skill == nil then
+        MonsterBuffs.give_skill(caster, "ally_shield_3", nil, 99)     -- 시전하지 않는 그림용 상태 (긴 대기)
+    end
+    caster.skill.last_targets, caster.skill.since = targets, 0
+    return I18n.t("tune.demo.ink_link", { count = #targets })
+end
+
+local RUN = { forge = forge, lane = lane, portal = portal, absorb = absorb, ramp = ramp, buffs = buffs, ink_click = ink_click,
+    ink_strike = ink_strike, ink_link = ink_link }
 
 function Demos.run(panel, id)
     local run = RUN[id]

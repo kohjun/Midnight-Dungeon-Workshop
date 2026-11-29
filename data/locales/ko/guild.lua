@@ -70,7 +70,7 @@ return {
         price_rise = "오늘 {count}회 구매 | 값 +{pct}%",
         shop_use = {
             uv_pack = "UV 스캐너 렌즈를 켜는 동안 줄어드는 배터리를 채웁니다. 위조 인장, 숨은 저주, 균열 적발에 필요합니다.",
-            water_barrel = "세척 브러시로 오염을 닦을 때 쓰는 정화수를 채웁니다. 완세척한 유물은 가치와 공격력이 1.5배.",
+            water_barrel = "세척 브러시로 오염을 닦을 때 쓰는 정화수를 채웁니다. 완세척한 유물은 가치가 1.5배.",
             repair_kit = "밤에 몬스터가 갉아 먹은 방벽 내구도를 즉시 메웁니다. 방벽이 0이 되면 패배입니다.",
             tempering_stone = "용광로 +2 이상 강화에 들어가는 숫돌입니다. 길드는 하루에 하나만 풉니다.",
         },
@@ -127,7 +127,7 @@ return {
         card_deadline = "기한 {date} 밤까지 (D-{days})",
         card_window = "기한: 수락한 날부터 {days}일",
         progress_failed = "기한 초과 — 위약금을 냈습니다.",
-        penalty_line = "기한 초과 시 위약금 {fine} G",
+        penalty_line = "기한 초과 위약금 {fine} G (보유 {percent}% | 보상 {reward_pct}% 중 큰 값)",
         card_deadline_today = "기한 오늘 밤까지 (D-Day)",
         deadline = "{date} 밤이 끝날 때까지 (오늘 포함 {days}일)",
         deadline_today = "오늘 밤이 끝날 때까지",

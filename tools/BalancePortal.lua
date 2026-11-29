@@ -189,6 +189,7 @@ function BalancePortal.report(emit, records)
             end
             by[fight.boss] = b
             b.n, b.time, b.just, b.hits, b.attack = b.n + 1, b.time + fight.time, b.just + fight.just, b.hits + fight.hits, b.attack + fight.attack
+            b.max_hp = (b.max_hp or 0) + (fight.max_hp or 0)
             b.won = b.won + (fight.outcome == "won" and 1 or 0)
             b.hp, b.boss_hp = b.hp + (fight.outcome == "won" and fight.hp or 0), b.boss_hp + (fight.outcome == "won" and 0 or fight.boss_hp)
             b.timeout = b.timeout + (fight.timeout and 1 or 0)
@@ -199,9 +200,9 @@ function BalancePortal.report(emit, records)
         if b ~= nil then
             local lost = math.max(1, b.n - b.won)
             emit("portal %s: %d fights (%.0f%% of runs) · won %.0f%% · avg %.0fs · hp left %.0f%% (wins) · boss hp left %.0f%% (losses) · "
-                .. "just guards %.1f · hits taken %.1f · hero attack %.1f · timeouts %d", id, b.n, b.n / #records * 100,
+                .. "just guards %.1f · hits taken %.1f · hero attack %.1f · hero hp %.0f · timeouts %d", id, b.n, b.n / #records * 100,
                 b.won / b.n * 100, b.time / b.n, b.hp / math.max(1, b.won) * 100, b.boss_hp / lost * 100, b.just / b.n,
-                b.hits / b.n, b.attack / b.n, b.timeout)
+                b.hits / b.n, b.attack / b.n, b.max_hp / b.n, b.timeout)
             local grades = {}
             for _, rank in ipairs(PORTAL.style.ranks) do
                 grades[#grades + 1] = string.format("%s %.0f%%", rank, (b.grades[rank] or 0) / math.max(1, b.won) * 100)

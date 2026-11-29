@@ -32,6 +32,14 @@ function Inventory:size(area)
     return self._sizes[area]
 end
 
+-- 영역의 칸 수를 늘린다 (줄이지 않는다 — 공방 개조 '임시 거치대 확장')
+function Inventory:resize(area, size)
+    if self._sizes[area] ~= nil and size > self._sizes[area] then
+        self._sizes[area] = size
+        self:_changed()
+    end
+end
+
 function Inventory:get(area, index)
     self:_check(area, index)
     return self._slots[area][index]

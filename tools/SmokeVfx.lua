@@ -5,7 +5,7 @@
 --      VfxPlayer 프레임 진행 후 자동 종료 · Effects:vfx / draw 정상 렌더
 --   ③ 빈 폴더(VfxSprites.set_dir) · 비활성(set_enabled(false)) · --missing-assets: play() 가 false 를 돌려주고
 --      AttackMarks · ForgeStrike · Effects 가 기존 코드 폴백으로 오류 없이 동작
---   (--shots: smoke_vfx_combat.png — 10종 VFX 중간 프레임 견본)
+--   (--shots: smoke_vfx_combat.png — 10종 VFX 중간 프레임 견본) — 끝에 tools/SmokeInkVfx (패치 F 먹선 VFX)
 
 local SmokeVfx = {}
 
@@ -80,12 +80,19 @@ local function check_playback(shots, missing_assets)
     check(not VfxSprites.play(player, "slash", 100, 100), "disabled VFX returns false")
     VfxSprites.set_enabled(true)
 
+    -- 패치 F: 뿌연 원형 점 시트(soft)는 기본으로 먹선 폴백 — 시트 재생 경로는 replace_soft_sheets 를 잠시 끄고 검사한다
+    local INK = require("data.ink_vfx")
+    check(INK.replace_soft_sheets and VfxSprites.replaced("hit_spark") and not VfxSprites.replaced("slash"),
+        "soft Kenney sheets are replaced by ink by default")
+    check(not VfxSprites.play(player, "hit_spark", 100, 100), "a replaced soft sheet does not play (ink fallback)")
+    INK.replace_soft_sheets = false
     local fx = Effects()
     local marks = AttackMarks(fx)
     for _, style in ipairs({ "fire", "lightning", "frost", "physical", "curse" }) do
         marks:impact(style, 640, 360, 48)
     end
     if missing_assets then
+        INK.replace_soft_sheets = true
         check(fx:vfx_count() == 0, "missing-assets uses code fallback with zero sprite VFX")
         return
     end
@@ -114,6 +121,7 @@ local function check_playback(shots, missing_assets)
             Draw.text(item.text, item.x, item.y, 200, "center", 14, { 0.9, 0.85, 0.72 })
         end
     end)
+    INK.replace_soft_sheets = true
     check(kit().brightness(img, 50, 80, 1180, 560) > 0.09, "rendered VFX showcase should contain visible sprites")
 end
 
@@ -203,6 +211,7 @@ function SmokeVfx.run(log, shots, missing_assets)
     end)
     require("ui.VfxSprites").set_dir(nil)
     require("ui.VfxSprites").set_enabled(true)
+    require("data.ink_vfx").replace_soft_sheets = true
     require("ui.ShockwaveShader").set_enabled(true)
     require("ui.UiSheen").set_enabled(true)
     require("ui.ForgeShader").set_enabled(true)
@@ -211,6 +220,7 @@ function SmokeVfx.run(log, shots, missing_assets)
     if not ok then
         error(err, 0)
     end
+    require("tools.SmokeInkVfx").run(log, shots, missing_assets)      -- 패치 F 먹선 VFX · UV 돋보기 PNG 훅
 end
 
 return SmokeVfx

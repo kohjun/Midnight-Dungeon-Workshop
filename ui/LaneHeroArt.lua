@@ -4,7 +4,7 @@
 --            + 접지 그림자 + 망치 끝·건틀릿의 속성 오라 + 유물이 쏠 때 스치는 황금 마력 섬광. 원화가 없으면 코드 실루엣
 --            (두건 · 가죽 앞치마 · 공명 건틀릿 · 룬 망치 — 같은 기준점으로 포즈를 잡는다)
 --   wave   : 동조 투사 — 건틀릿에서 앞으로 퍼지는 마력 파동
---   smash  : 근접 내려찍기 — 마물 위에서 아래로 긋는 망치 궤적 호 + 충격 고리
+--   (근접 내려찍기 궤적은 패치 F 부터 먹선 이펙트 — ui/InkRecipes.hero_strike)
 --   shield : 방어 — 몸 앞에 서는 황금 룬 방패 파동
 -- 좌표: x = 발 중심, ground_y = 발바닥, height = 대기 포즈의 키(px).
 
@@ -158,28 +158,6 @@ function LaneHeroArt.wave(x, y, k, color, reach)
             LG.setLineWidth(2)
             LG.arc("line", "open", x - r * 0.25, y, r, -0.55, 0.55, 20)
         end
-    end
-    LG.setBlendMode("alpha")
-end
-
--- 근접 망치 내려찍기: 마물 (x, y) 위에서 아래로 긋는 궤적 호 + 충격 고리. size = 마물 그림 반지름, k = 0 → 1
-function LaneHeroArt.smash(x, y, size, k, color)
-    local r = size * SPEC.melee.arc_radius
-    local sweep = math.min(1, k / 0.45)                        -- 빠르게 내려긋고
-    local alpha = k < 0.45 and 1 or 1 - (k - 0.45) / 0.55     -- 천천히 사라진다
-    local from, to = -2.5, -2.5 + 2.9 * sweep
-    LG.setBlendMode("add")
-    Draw.set_color(color, 0.55 * alpha)
-    LG.setLineWidth(11)
-    LG.arc("line", "open", x - r * 0.35, y, r, from, to, 24)
-    Draw.set_color(Draw.lerp_color(SPEC.gold, WHITE, 0.6), 0.95 * alpha)
-    LG.setLineWidth(4)
-    LG.arc("line", "open", x - r * 0.35, y, r, from, to, 24)
-    if k > 0.3 then                                            -- 내려찍힌 자리의 충격 고리
-        local ring = (k - 0.3) / 0.7
-        Draw.set_color(SPEC.gold, 0.8 * (1 - ring))
-        LG.setLineWidth(3)
-        LG.ellipse("line", x, y + size * 0.55, size * (0.5 + 1.1 * ring), size * (0.18 + 0.3 * ring), 24)
     end
     LG.setBlendMode("alpha")
 end
