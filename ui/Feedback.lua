@@ -14,7 +14,9 @@ local FeedbackTrace = require("ui.FeedbackTrace")       -- '스승의 흔적' (�
 local FeedbackHero = require("ui.FeedbackHero")         -- 주인공 장비 · 3분류 배치 (거절 · 자동 배치 · 장비 마모 · 방어/반격)
 local FeedbackMarket = require("ui.FeedbackMarket")       -- 개편 패치 A: 정체 공개 · 흡수 진화 · 4성 스킬 · 길드 경매
 local FeedbackResist = require("ui.FeedbackResist")       -- 속성 저항 개체가 받은 피해 (회색 숫자 · 저항 칩)
+local FeedbackBuffs = require("ui.FeedbackBuffs")         -- 패치 E 몬스터 버프 (시전 · 방어막 파괴 · 시전 저지)
 local CalendarText = require("ui.CalendarText")
+local DayHpRamp = require("systems.DayHpRamp")
 local ITEMS = require("data.items")
 local COMBAT = require("data.combat")
 local ATTACKS = require("data.attacks")
@@ -59,15 +61,12 @@ function Feedback:new(fx, hud, workshop)
     FeedbackHero.subscribe(self)
     FeedbackMarket.subscribe(self)
     FeedbackResist.subscribe(self)
+    FeedbackBuffs.subscribe(self)
 end
 
-function Feedback:destroy()
-    EventBus.unsubscribe_owner(self)
-end
+function Feedback:destroy() EventBus.unsubscribe_owner(self) end
 
-function Feedback:_on(event, handler)
-    EventBus.subscribe(event, handler, { owner = self, priority = PRIORITY })
-end
+function Feedback:_on(event, handler) EventBus.subscribe(event, handler, { owner = self, priority = PRIORITY }) end
 
 function Feedback:_coins(x, y, count)
     self._fx:burst(x, y, { count = count, colors = COIN_COLORS, speed_min = 80, speed_max = 260, gravity = 420,
@@ -262,7 +261,8 @@ function Feedback:_subscribe_flow()
         hud:toast(I18n.t("fx.night_started", { date = CalendarText.date(p.day), seconds = math.floor(self._workshop.combat.duration + 0.5) }), "bad")
         local threat, w = self._workshop.combat.threat, self._workshop      -- 날마다 강해지는 마물: 위협도와 어젯밤 대비
         if threat ~= nil then
-            local before = p.day > 1 and WaveCrowd.threat(w:wave_day(p.day - 1), w.endless and w.endless:night_scaling(p.day - 1)).percent
+            local before = p.day > 1 and WaveCrowd.threat(w:wave_day(p.day - 1), w.endless and w.endless:night_scaling(p.day - 1),
+                DayHpRamp.for_contract(w.difficulty_id, p.day - 1)).percent
                 or threat.percent
             hud:toast(I18n.t(p.day > 1 and "fx.threat_rise" or "fx.threat_first", { percent = threat.percent, delta = threat.percent - before,
                 hp = string.format("%.2f", threat.hp), damage = string.format("%.2f", threat.damage),

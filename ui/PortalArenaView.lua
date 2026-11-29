@@ -12,6 +12,7 @@
 local Class = require("lib.classic")
 local Draw = require("ui.Draw")
 local PortalFigures = require("ui.PortalFigures")
+local BuffIcons = require("ui.BuffIcons")
 local Physics = require("systems.PortalPhysics")
 local ART = require("data.art")
 local PORTAL = require("data.portal_combat")
@@ -236,6 +237,13 @@ function PortalArenaView:draw(combat, workshop, time)
         elseif body.kind == "shot" then
             PortalFigures.shot(body.ref, body.color)
         end
+    end
+    if not boss.dead then                               -- 패치 E 보스 버프: 몸 둘레 · 머리 위 아이콘 · 시전 링 · 시전 고리
+        local s = PortalFigures.depth_scale(boss.y)
+        local body_y, head = boss.y - boss.height * s * 0.5, boss.y - boss.height * s - 14
+        BuffIcons.auras(boss, boss.x, body_y, boss.width * s * 0.75, time)
+        BuffIcons.telegraph(boss, boss.x, BuffIcons.icons(boss, boss.x, head, time), time)
+        BuffIcons.links(boss, time)
     end
     local resonance = combat.resonance
     if resonance.freeze > 0 or #resonance.spirits > 0 then       -- 공명 필살기: 암전 위로 영체 일제 사격

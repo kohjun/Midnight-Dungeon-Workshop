@@ -19,6 +19,7 @@ import audio_scenes
 import audio_trace
 import audio_forge
 import audio_feedback
+import audio_absorb
 from audio_dsp import SR, BGM_SR, TAU, seconds, decay, lowpass, highpass, sweep, bell, mix, shaped, loop_crossfade, white  # noqa: F401 (합성 공용 도구)
 
 _PARTS = __file__.replace("\\", "/").rsplit("/", 2)
@@ -326,6 +327,7 @@ SOUNDS.update(audio_scenes.SOUNDS)      # 끝에 붙인다 (기존 소리의 시
 SOUNDS.update(audio_trace.SOUNDS)       # '스승의 흔적' 3종 — 그 뒤에 (위 36종의 시드는 그대로)
 SOUNDS.update(audio_forge.SOUNDS)       # 용광로 타격 손맛 3종 — 맨 뒤에 (위 39종의 시드는 그대로)
 SOUNDS.update(audio_feedback.SOUNDS)    # 연쇄 처치 폭발 — 맨 뒤에 (위 44종의 시드는 그대로)
+SOUNDS.update(audio_absorb.SOUNDS)      # 무기 흡수 2종 — 맨 뒤에 (위 45종의 시드는 그대로)
 
 
 def write_wav(path, samples, rate, peak, loop):

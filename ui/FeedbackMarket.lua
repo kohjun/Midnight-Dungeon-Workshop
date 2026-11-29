@@ -43,6 +43,7 @@ function FeedbackMarket.subscribe(feedback)
         local x, y = slot_center(workshop, p.item)
         if x ~= nil then
             fx:burst(x, y, { count = 18, colors = { STAR, { 1, 1, 1 } }, speed_max = 180 })
+            fx:ring(x, y, STAR, { to = 58, life = 0.35 })
             fx:float_text(x, y - 40, I18n.t("fx.evo_gain", { points = p.points }), STAR, { size = SIZE.body, life = 1.1 })
         end
         if (p.refund or 0) > 0 then                          -- 강화된 재료의 강화 비용 일부 환급

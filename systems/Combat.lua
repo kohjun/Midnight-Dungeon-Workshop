@@ -1,9 +1,8 @@
 -- systems/Combat.lua
 -- 야간 전투: 몬스터 진격, 그리드 무기 자동 사격(유도탄/레이저), 피해·처치·방벽 충돌, 과부하(내구도 마모 가속은 systems/Wear).
--- 유물별 효과는 "combat:hit" / "combat:monster_killed" / "combat:wall_hit" 구독자(ItemEffects)가 처리한다.
--- 피해 보정(면역·감전·연사 경감)은 systems/DamageRules, 보스 고유 패턴은 systems/BossPatterns.
--- 밤의 끝(새벽 시각 + 웨이브 소탕 · 소탕 시간 · 새벽 게이트)은 systems/NightClock 믹스인,
--- 진열장 칸 봉인(골렘 거미줄 — is_locked · hit_web)은 systems/CombatLocks 믹스인.
+-- 유물별 효과는 "combat:hit" / "combat:monster_killed" / "combat:wall_hit" 구독자(ItemEffects)가 처리한다. 피해 보정(면역·감전·연사
+-- 경감·버프)은 systems/DamageRules, 보스 패턴은 systems/BossPatterns, 마물 버프 스킬은 systems/LaneBuffSkills(combat.buffs).
+-- 밤의 끝은 systems/NightClock, 진열장 칸 봉인(골렘 거미줄 — is_locked · hit_web)은 systems/CombatLocks 믹스인.
 -- 효과용 공개 API: damage_monster, damage_area(폭발) · strike_all(낙뢰) · chain_from(연쇄) (systems/CombatArea),
 --                  nearest_monster, summon(소환), hit_web(거미줄 클릭), weapon_rate.
 
@@ -28,13 +27,13 @@ local WAVES = require("data.waves")
 local COMBAT = require("data.combat")
 local ITEMS = require("data.items")
 local CombatRange = require("systems.CombatRange")
+local LaneBuffSkills = require("systems.LaneBuffSkills")
 
 local Combat = Class:extend()
 CombatArea.install(Combat)
 NightClock.install(Combat)
 WallSiege.install(Combat)
 CombatLocks.install(Combat)
-
 
 function Combat:new(workshop)
     self._workshop = workshop
@@ -53,6 +52,7 @@ function Combat:new(workshop)
     self.hero = HeroCombat(workshop, self)      -- 주인공: 레인 자동 요격(근접) · 방어 · 반격 · 장착 장비 마모
     self.roles = MidRoles(workshop, self)       -- 중간급 역할: 포격술사 충전 · 균열탄
     self.skills = WeaponSkills(workshop, self)  -- 4 · 5성 무기 액티브 스킬
+    self.buffs = LaneBuffSkills(workshop, self) -- 마물 버프 스킬 (패치 E)
 end
 
 -- modifiers: 계절 · 포탈 간섭 { hp_mult, defense, interference } (없으면 nil)
@@ -73,6 +73,7 @@ function Combat:start(day, modifiers)
     self.duration, self.wave_marks, self.threat = self._spawner.duration, self._spawner:wave_marks(), self._spawner.threat
     self.roles:reset()
     self.skills:reset()
+    self.buffs:reset()
     self._wear:reset()
     self.hero:reset()
     self._bosses = BossPatterns(self, self._workshop, self._rng)
@@ -112,6 +113,7 @@ end
 function Combat:_add_monster(monster)
     self.monsters[#self.monsters + 1] = monster
     self.night_spawns = self.night_spawns + 1
+    self.buffs:spawned(monster)
     if monster.spec.boss or monster.spec.midboss then        -- 대보스 · 중간 보스: 패턴 시작 + 등장 알림 (경고 배너·효과음)
         self._bosses:spawned(monster)
         EventBus.emit(monster.spec.boss and "combat:boss_arrived" or "combat:midboss_arrived", { monster = monster, x = monster.x, y = monster.y })
@@ -136,6 +138,7 @@ function Combat:update(dt)
         self:_add_monster(monster)
     end
     self._bosses:update(dt)
+    self.buffs:update(dt)
     self:_update_monsters(dt)
     self.roles:update(dt)
     self:_update_weapons(dt)
@@ -252,10 +255,10 @@ function Combat:damage_monster(monster, amount, item, silent, damage_type, direc
         return
     end
     local final, mark, cut = DamageRules.apply(monster, amount, {
-        item = item, damage_type = damage_type, direct = direct, rate = direct and self:weapon_rate(item) or 0,
+        item = item, damage_type = damage_type, direct = direct, rate = direct and self:weapon_rate(item) or 0, silent = silent,
     })
-    if mark == "immune" then
-        EventBus.emit("combat:immune", { monster = monster, item = item, x = monster.x, y = monster.y })
+    if mark == "immune" or mark == "shielded" then        -- 면역 · 1회 방어막(패치 E — 피해 대신 "방어")
+        EventBus.emit(mark == "immune" and "combat:immune" or "monster:shield_broken", { monster = monster, item = item, x = monster.x, y = monster.y })
         return
     end
     self._bosses:damaged(monster, final)
@@ -289,9 +292,7 @@ end
 function Combat:_remove_dead()
     local alive = {}
     for _, monster in ipairs(self.monsters) do
-        if not monster.dead then
-            alive[#alive + 1] = monster
-        end
+        if not monster.dead then alive[#alive + 1] = monster end
     end
     self.monsters = alive
 end

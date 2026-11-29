@@ -10,6 +10,7 @@
 
 local WaveSpawner = require("systems.WaveSpawner")
 local MonsterResist = require("systems.MonsterResist")
+local LaneBuffSkills = require("systems.LaneBuffSkills")
 local PortalExpedition = require("systems.PortalExpedition")
 local ENEMIES = require("data.enemies")
 local INTEL = require("data.wave_intel")
@@ -86,6 +87,7 @@ function WaveIntel.today(workshop)
     local spawner = WaveIntel.spawner(workshop)
     local report = WaveIntel.analyze(spawner:plan(), spawner.resist_share)
     report.day, report.duration, report.threat = workshop.day, spawner.duration, spawner.threat.percent
+    report.casters = LaneBuffSkills.expected(report.counts or {}, workshop.day, report.headliner and report.headliner.type)
     workshop._wave_intel = { day = workshop.day, report = report }
     return report
 end

@@ -33,6 +33,8 @@ return {
         no_status = "없음",
         no_traits = "특별한 내성 없음",
         trait_threat = "위협도 {percent}% — 날마다 강해진 마물",
+        trait_skill = "버프 스킬 {name}",
+        trait_buff = "버프 {name} {seconds}초",
         trait_resist = "{kind} 저항 {pct}%",
         shocked = "감전 — 받는 피해 +{pct}%",
         slowed = "둔화 — 이동 속도 -{pct}%",
@@ -57,6 +59,13 @@ return {
         trait_slow_immune = "둔화와 빙결 면역",
     },
 
+    buffs = {
+        names = { shield_1hit = "1회 방어막", atk_x2 = "공격 2배", def_x2 = "방어 2배", self_fortify = "자기 강화" },
+        skills = { ally_shield_3 = "방어막 부여", ally_atk_3 = "전투 함성", ally_def_3 = "방어 결속", self_fortify_5s = "철벽 태세" },
+        block = "방어",
+        dispelled = "{name} 해제",
+        interrupted = "시전 저지",
+    },
     combat_fx = {
         crit = "치명타!",
         shock = "감전!",

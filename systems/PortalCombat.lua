@@ -22,6 +22,8 @@ local PortalSkills = require("systems.PortalSkills")
 local PortalPatterns = require("systems.PortalPatterns")
 local PortalResonance = require("systems.PortalResonance")
 local PortalStyle = require("systems.PortalStyle")
+local DayHpRamp = require("systems.DayHpRamp")
+local MonsterBuffs = require("systems.MonsterBuffs")
 local PORTAL = require("data.portal_combat")
 
 local PortalCombat = Class:extend()
@@ -35,6 +37,7 @@ local PARRY = PORTAL.parry
 function PortalCombat:new(workshop, expedition)
     self.workshop, self.expedition = workshop, expedition
     self.hp_mult, self.damage_mult = expedition.hp_mult or 1, expedition.damage_mult or 1
+    self.hp_ramp = DayHpRamp.portal(workshop.difficulty_id, expedition.day or workshop.day)     -- 패치 E 일차 체력 곡선 몫
     self.time, self.intro = 0, PORTAL.arena.intro
     self.hazards, self.shots = {}, {}
     self.outcome = nil
@@ -157,7 +160,7 @@ end
 -- 보스 공격이 주인공에게 닿았다. 반환: "dodged" | "just" | "blocked" | "hit"
 function PortalCombat:hit_hero(hit)
     local hp = self.hero.hp
-    hit.damage = (hit.damage or 0) * self.damage_mult
+    hit.damage = (hit.damage or 0) * self.damage_mult * MonsterBuffs.dealt_mult(self.boss)     -- 공격 버프 atk_x2
     local result = self.hero:take_hit(hit)
     local stats = self.stats
     stats.damage_taken = stats.damage_taken + (hp - self.hero.hp)
@@ -175,10 +178,14 @@ function PortalCombat:hit_hero(hit)
     return result
 end
 
--- 저스트 가드: 황금 충격파 반격 + 보스 경직 + 아이기스 파훼 게이지
+-- 저스트 가드: 보스의 활성 버프 하나 해제(방어막부터 — 패치 E) + 황금 충격파 반격 + 보스 경직 + 아이기스 파훼 게이지
 function PortalCombat:just_guard()
     local hero, boss = self.hero, self.boss
     EventBus.emit("portal:just_guard", { x = hero.x, y = hero.y, facing = hero.facing, bx = boss.x, by = boss.y })
+    local dispelled = MonsterBuffs.dispel_one(boss)
+    if dispelled ~= nil then
+        EventBus.emit("monster:buff_dispelled", { monster = boss, buff = dispelled, x = boss.x, y = boss.y - boss.height * 0.6, portal = true })
+    end
     self.resonance:gain("just_guard")
     self.style:add("just_guard")
     if math.abs(boss.x - hero.x) <= BLOCK.shock_range and Physics.depth_ok(hero.y, boss.y, Physics.DEPTH * 2) then

@@ -173,6 +173,7 @@ function SmokeEvolution.run(log, shots)
     log("evolution ok (crack speeds its 4 neighbors + tooltip, forged no absorb + weak fire; points 100/300/900 · crack 45 · kin 25/12 · "
         .. "catalysts 300/900; 1-Star locked → 2-Star unlock → 3-Star must-pick branch → 4-Star skill fires → 5-Star both + stronger; "
         .. "+level/awakening kept; armor/relics swap; save round trip, old weapons = 1-Star)")
+    require("tools.SmokeAbsorb").run(log, shots)        -- 우클릭 흡수 · 여러 재료 고르기 · 빨려 듦 · 경매/용사 호버 · 도구 자동 꺼짐
 end
 
 return SmokeEvolution

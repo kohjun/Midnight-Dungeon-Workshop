@@ -106,16 +106,16 @@ function SmokeTutorialScenario.build(S, ctx, env)
         return not w.appraisal.lens_on and w.supplies.uv == 100 and not item.revealed.grade and w.appraisal:scan_coverage(item) == 0
     end), S.shot("uv_idle"))
     -- 버튼을 누른 채 훑어야 스캔된다
-    add(S.sweep_bench(), S.expect_tutorial("buy"), S.wait(2), S.check("holding drains the battery, releasing turns the lens off", function()
+    add(S.sweep_bench(), S.expect_tutorial("buy"), S.wait(2), S.check("holding drains the battery, the finished scan turns the UV scanner off", function()
         local w = workshop()
-        return w.supplies.uv < 100 and not w.appraisal.lens_on
+        return w.supplies.uv < 100 and not w.appraisal.lens_on and StateManager.current():get_input().tool == "none"
     end))
-    add(S.press("1"), S.press("3"), S.expect_tutorial("clean"), S.check("shortcut 3 buys, tutorial purchase stays on bench", function()
+    add(S.press("3"), S.expect_tutorial("clean"), S.check("shortcut 3 buys, tutorial purchase stays on bench", function()
         local item = workshop().appraisal:bench_item()
         return item ~= nil and item.owned
     end))
-    add(S.press("2"), S.scrub(30, true, true), S.expect_tutorial("forge_info"), S.press("2"), S.wait(5), S.shot("tutorial_forge_info"))
-    add(S.check("brush is disabled once contamination is 0%", function()
+    add(S.press("2"), S.scrub(30, true, true), S.expect_tutorial("forge_info"), S.wait(5), S.shot("tutorial_forge_info"))
+    add(S.check("the brush switches itself off and is disabled once contamination is 0%", function()
         local input = StateManager.current():get_input()
         return input.tool == "none" and not input:button("brush"):is_enabled()
     end))

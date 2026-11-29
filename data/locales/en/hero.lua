@@ -21,8 +21,10 @@ return {
     hero = {
         panel_title = "Hero Gear",
         rack_title = "Spare Rack  ({count}/{max})",
-        rack_hint = "right-click: move or sell",
+        rack_hint = "right-click: absorb, move, sell",
         rack_menu = {
+            absorb = "Absorb | {count}",
+            to_rack = "To rack",
             equip = "Equip",
             equip_swap = "Swap gear",
             equip_weapon = "Equip hero",

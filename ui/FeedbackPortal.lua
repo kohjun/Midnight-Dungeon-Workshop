@@ -7,10 +7,12 @@
 --   portal:aegis_*     : 보랏빛 섬광 / 결정 파편 · 흔들림 · "아이기스 파훼! 그로기"
 --   portal:gear_*      : 장비 마모 경고 · 완전 마모 토스트 (ui/PortalHudView)
 --   portal:boss_down · hero_down : 큰 폭발 · 섬광
+--   monster:* (portal)  : 보스 버프 시전 고리 · 1회 방어막 파괴 "방어" · 저스트 가드로 버프 해제 (패치 E — ui/BuffIcons 색)
 
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
 local I18n = require("systems.I18n")
+local BuffIcons = require("ui.BuffIcons")
 local UI = require("data.ui")
 
 local FeedbackPortal = Class:extend()
@@ -159,6 +161,24 @@ function FeedbackPortal:new(fx, hud, arena, on_hitstop)
     on("portal:hero_down", function()
         fx:flash({ 0, 0, 0 }, 0.6, 0.8)
         fx:shake(0.7)
+    end)
+    on("monster:skill_cast", function(p)
+        if not p.portal then return end
+        local color = BuffIcons.color(p.buff)
+        fx:ring(p.x, p.y - 90, color, { from = 30, to = 150, life = 0.45, width = 6 })
+        fx:float_text(p.x, p.y - 250, I18n.t("buffs.names." .. p.buff), color, { size = SIZE.body })
+    end)
+    on("monster:shield_broken", function(p)
+        if not p.portal then return end
+        local color = BuffIcons.color("shield_1hit")
+        fx:ring(p.x, p.y, color, { from = 20, to = 120, life = 0.4, width = 6 })
+        fx:burst(p.x, p.y, { count = 22, colors = { color, C.text }, speed_min = 120, speed_max = 360, life_max = 0.5, shape = "shard" })
+        fx:float_text(p.x, p.y - 40, I18n.t("buffs.block"), color, { size = SIZE.large, style = "crit" })
+    end)
+    on("monster:buff_dispelled", function(p)
+        if not p.portal then return end
+        fx:ring(p.x, p.y, GOLD, { from = 10, to = 140, life = 0.4, width = 7 })
+        fx:float_text(p.x, p.y - 70, I18n.t("buffs.dispelled", { name = I18n.t("buffs.names." .. p.buff) }), GOLD, { size = SIZE.large })
     end)
 end
 

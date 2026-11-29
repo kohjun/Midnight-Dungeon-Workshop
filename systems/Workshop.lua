@@ -198,7 +198,8 @@ end
 
 -- 낮에만, 결과 미정, 용광로 작업 중이 아닐 때 이동 가능. 손님 유물·봉인 칸은 불가.
 -- 3분류 규칙(systems/HeroEquip): 방어구는 진열장에, 유물은 주인공에게 놓을 수 없다
-function Workshop:move_item(from_area, from_index, to_area, to_index)
+-- plain = true 면 흡수 진화로 처리하지 않고 그대로 옮긴다 (우클릭 메뉴의 이동 · [자리 교체])
+function Workshop:move_item(from_area, from_index, to_area, to_index, plain)
     if not self:is_day() then
         EventBus.emit("ui:message", { text = I18n.t("msg.no_move_at_night"), kind = "warn" })
         return false
@@ -216,7 +217,7 @@ function Workshop:move_item(from_area, from_index, to_area, to_index)
         EventBus.emit("ui:message", { text = I18n.t("msg.furnace_busy"), kind = "warn" })
         return false
     end
-    if self.evolution:wants_absorb(item, from_area, target) then     -- 작업대 · 거치대 무기 → 같은 계열 무기 위: 흡수 진화
+    if not plain and self.evolution:wants_absorb(item, from_area, target) then     -- 작업대 · 거치대 무기 → 같은 계열 무기 위: 흡수 진화
         return self.evolution:absorb(item, target)
     end
     if not self:check_fit(item, target, from_area, from_index, to_area, to_index) then

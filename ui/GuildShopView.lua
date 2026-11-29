@@ -17,7 +17,7 @@ function GuildShopView.open(workshop)
         for _, id in ipairs(SHOP.order) do
             local name = I18n.t("shop." .. id .. ".name")
             local row = {
-                title = name, text = I18n.t("shop." .. id .. ".text"),
+                title = name, text = I18n.t("shop." .. id .. ".text", { amount = SHOP.offers[id].amount }),
                 button = {
                     label = function() return I18n.t("modal.cost_gold", { cost = shop:price(id) }) end,
                     enabled = function() return (shop:availability(id)) end,

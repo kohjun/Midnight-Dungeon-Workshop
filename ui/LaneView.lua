@@ -11,6 +11,7 @@ local Viewport = require("core.Viewport")
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
 local ThreatLook = require("ui.ThreatLook")
+local BuffIcons = require("ui.BuffIcons")
 local LaneRangeMarker = require("ui.LaneRangeMarker")
 local SpriteBank = require("ui.SpriteBank")
 local SpriteCatalog = require("ui.SpriteCatalog")
@@ -221,12 +222,15 @@ local function draw_monster(monster, time, motion)
         Draw.glow(px, y, r * 1.8, pose.glow_color, 0.7 * pose.glow_alpha)
     end
     draw_body(monster, x, y, r, pose, time)
+    BuffIcons.auras(monster, px, y, r, time)          -- 패치 E 버프: 보호막 · 붉은 기운 · 방패 테두리
     StatusVfx.draw(monster, time)
+    local bar_y = boss and y - r * 2.2 or y - r * 1.6
     if boss then
         draw_boss_status(monster, time)
     elseif monster.hp < monster.max_hp then
-        Draw.bar(x - r, y - r * 1.6, r * 2, 4, monster.hp / monster.max_hp, C.danger)
+        Draw.bar(x - r, bar_y, r * 2, 4, monster.hp / monster.max_hp, C.danger)
     end
+    BuffIcons.telegraph(monster, x, BuffIcons.icons(monster, x, bar_y - 1, time), time)    -- 체력 막대 위 아이콘 · 시전 링
 end
 
 -- 방벽에 부딪힌 몬스터의 잔상: 타격 스쿼시 → 물러나며 사라진다
@@ -260,6 +264,9 @@ function LaneView.draw(workshop, time, motion, ambient)
     local hero = motion and motion.hero
     for _, monster in ipairs(combat.monsters) do
         draw_monster(monster, time, motion)
+    end
+    for _, monster in ipairs(combat.monsters) do        -- 버프 시전 빛줄기 (시전자 → 대상)
+        BuffIcons.links(monster, time)
     end
     MidRoleView.draw(combat, time)                      -- 포격술사 보라 충전 예고 · 날아가는 균열탄
     if hero then hero:draw(time) end                    -- 주인공은 돌길 맨 앞줄 — 몬스터 위에

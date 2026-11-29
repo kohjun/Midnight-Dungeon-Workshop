@@ -22,7 +22,7 @@ local SAFE_OVERHEAT = 0.04      -- 과부하 시험은 초당 과열 위험이 �
 local REPAIR_BELOW = 0.6        -- 방벽이 이 비율 아래면 낮에도 수리 키트를 산다 (저주 유물이 매일 밤 내구도를 갉아먹는다)
 local MIN_WEAPONS = 3           -- 진열장 무기를 납품으로 빼더라도 이만큼은 남긴다
 local FORGED_MAX = 3            -- 단조 납품 의뢰는 이 강화 단계까지만 수락
-local STONE_VALUE = 60         -- 의뢰 후보를 고를 때 연마석 1개 = 이 골드 (길드 상점 값)
+local STONE_VALUE = require("data.shop").offers.tempering_stone.price     -- 의뢰 후보를 고를 때 연마석 1개 = 길드 상점 값
 local DISCOUNT_VALUE = 1500    -- 다음 결계 유지비 할인 비율 1.0 = 이 골드로 친다
 local EXTRA_RESERVE = 800      -- 공방 개조: 핵심(기초 · 진열장 · 방벽) 밖 가지는 이만큼 더 남을 때만
 
@@ -166,8 +166,8 @@ end
 function BalanceGuild.top_up(w, below)
     for _, pair in ipairs({ { "uv", "uv_pack" }, { "water", "water_barrel" } }) do
         local kind, id = pair[1], pair[2]
-        if w.supplies:get(kind) < below and w.shop:availability(id)
-            and w.gold - w.shop:price(id) >= SUPPLY_RESERVE + due_soon(w, 2) then
+        if w.supplies:get(kind) < below and w.shop:availability(id)          -- 결계 유지비 적립분은 건드리지 않는다
+            and w.gold - w.shop:price(id) >= SUPPLY_RESERVE + math.max(due_soon(w, 2), BalanceGuild.savings(w)) then
             w.shop:buy(id)
         end
     end

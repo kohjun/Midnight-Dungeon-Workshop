@@ -16,10 +16,11 @@ local WaveCrowd = {}
 -- 그 실효 일차 밤의 마물 강화 (첫날부터 매 밤 오른다 — data/waves.lua 의 hp_growth · threat · late):
 --   { hp, damage, speed (배율), percent = 화면 "위협도 N%"(체력 배율 × 100), visual = 위협 연출 0~1 }
 --   endless: 심연 무한 모드 강화 { hp, damage } (systems/EndlessMode.night_scaling — 계약 런은 nil)
-function WaveCrowd.threat(wave_day, endless)
+--   ramp: 일차 체력 곡선 배율 (systems/DayHpRamp — 생략하면 1)
+function WaveCrowd.threat(wave_day, endless, ramp)
     local grow, threat = math.max(0, wave_day - 1), WAVES.threat
     local late = math.max(0, wave_day - WAVES.late.from)
-    local hp = (1 + WAVES.hp_growth * grow) * (1 + WAVES.late.hp * late) * (endless and endless.hp or 1)
+    local hp = (1 + WAVES.hp_growth * grow) * (1 + WAVES.late.hp * late) * (endless and endless.hp or 1) * (ramp or 1)
     return {
         hp = hp,
         damage = (1 + threat.damage_growth * grow) * (1 + WAVES.late.damage * late) * (endless and endless.damage or 1),

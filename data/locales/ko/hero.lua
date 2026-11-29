@@ -20,8 +20,10 @@ return {
     hero = {
         panel_title = "주인공 장비",
         rack_title = "임시 거치대  ({count}/{max})",
-        rack_hint = "우클릭: 이동 또는 판매",
+        rack_hint = "우클릭: 흡수, 이동, 판매",
         rack_menu = {
+            absorb = "흡수 | 재료 {count}",
+            to_rack = "거치대로",
             equip = "장착하기",
             equip_swap = "교체 장착",
             equip_weapon = "주인공 장착",

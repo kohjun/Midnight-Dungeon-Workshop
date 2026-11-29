@@ -149,7 +149,11 @@ return {
     dawn_summary = { x = 410, y = 140, w = 460, h = 420, button_w = 260, button_h = 48, graph_w = 220, graph_h = 34, graph_gap = 8,
         detail = { x = 230, y = 70, w = 820, h = 372 } },        -- [피해 그래프] 분석판 (ui/NightSummaryView — [정산으로] 버튼 위까지)
     -- 돌발 용사 매입 제안 (ui/SpecialBuyerModal)
-    special_buyer = { x = 340, y = 150, w = 600, h = 400, button_w = 220, button_h = 46 },
+    special_buyer = { x = 340, y = 150, w = 600, h = 400, button_w = 220, button_h = 46,
+        tip = { x = 954, y = 150 } },             -- 유물에 올렸을 때 정보 (창 오른쪽 옆)
+
+    -- 무기 흡수 재료 고르기 (ui/AbsorbSelect): 낮 손님 카운터 자리의 판 — 기준 무기 · 게이지 미리 보기 · 오른쪽 버튼 세 줄
+    absorb_select = { x = 24, y = 96, w = 672, h = 136, icon = 100, button_w = 158, button_h = 34, button_gap = 6 },
 
     -- 공용 모달 (상납 직후 길드 상점 · 영구 강화 · 시스템 메뉴)
     modal = { x = 240, y = 84, w = 800, h = 572, row_top = 92, row_h = 64, row_gap = 6,
@@ -174,7 +178,8 @@ return {
         -- 세션 중 = 위 남은 시간 띠(top) · 매물 줄(row — 위에서부터 max_listings 줄)
         auction = { top = { x = 484, y = 162, w = 692, h = 66 }, hero = { x = 560, y = 166, w = 540, h = 494 },
             start = { x = 680, y = 546, w = 300, h = 58 },
-            row = { x = 484, y = 240, w = 692, h = 78, gap = 7 }, button_w = 176 } },
+            row = { x = 484, y = 240, w = 692, h = 78, gap = 7 }, button_w = 176,
+            tip = { x = 135, y = 118 } } },       -- 가리킨 매물 정보 (ui/AuctionTooltip — 왼쪽 카운터 위, 매물 줄 · 버튼을 가리지 않는다)
 
     -- 공방 개조 설계도 창 (ui/UpgradeTreeModal — [공방 개조] 버튼이 길드를 거치지 않고 바로 연다): 왼쪽 가지뻗기 트리 · 오른쪽 상세
     upgrade_tree = { x = 50, y = 50, w = 1180, h = 634, title_y = 60,

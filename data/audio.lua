@@ -83,6 +83,12 @@ return {
         aegis_break = { file = "assets/sfx/aegis_break.wav", category = "impact", volume = 0.95, min_interval = 0.3, voices = 1 },
         -- 밤 연쇄 처치 폭발 (ui/ChainCounter 의 ui:chain_burst — tools/audio_feedback.py): 쿵 + 금속 아르페지오 + 동전 반짝임
         chain_burst = { file = "assets/sfx/chain_burst.wav", category = "coin", volume = 0.8, min_interval = 0.4, voices = 1 },
+        -- 무기 흡수 진화 (ui/AbsorbSelect — tools/audio_absorb.py): 재료가 빨려 드는 소리 · 기준 무기에 닿아 스며드는 소리
+        absorb_pull = { file = "assets/sfx/absorb_pull.wav", category = "world", volume = 0.7, min_interval = 0.2, voices = 1 },
+        absorb_land = { file = "assets/sfx/absorb_land.wav", category = "hammer", volume = 0.7, min_interval = 0.05, voices = 3 },
+        -- 몬스터 버프 (패치 E — 팩 원본만 있는 소리, _research/sfx_mapping.md): 버프 시전 · 1회 방어막 파괴
+        buff_cast = { file = "assets/sfx_custom/buff_cast.ogg", category = "world", volume = 0.45, min_interval = 0.18, voices = 2 },
+        shield_break = { file = "assets/sfx_custom/shield_break.ogg", category = "impact", volume = 0.55, min_interval = 0.07, voices = 3 },
         -- 밤 진열 무기 종류별 발사음 (weapon_sounds — 상용/CC0 원본을 변환한 파일이 assets/sfx_custom 에만 있다,
         --   없으면 systems/AudioEvents 가 예전 공용 발사음 shoot_bullet / shoot_laser 로 조용히 대신한다)
         shoot_blade = { file = "assets/sfx_custom/shoot_blade.ogg", category = "impact", volume = 0.32, min_interval = 0.06, voices = 4 },
@@ -188,5 +194,10 @@ return {
         ["master:array_complete"] = "forge_overclock_ok",     -- 봉인진 4칸 완성: 웅장한 모루 타격 + 장조 종소리
         ["calendar:interference_rose"] = "intro_thunder",     -- 새 달 아침 포탈 간섭 상승: 인트로의 마나 폭풍 천둥
         ["ui:chain_burst"] = "chain_burst",                   -- 밤 연쇄 처치 폭발 (ui/ChainCounter)
+        ["ui:absorb_pull"] = "absorb_pull",                   -- 흡수 재료가 빨려 들기 시작 (ui/AbsorbSelect)
+        ["evolution:absorbed"] = "absorb_land",               -- 재료 하나가 기준 무기에 흡수됨
+        ["monster:skill_cast"] = "buff_cast",                 -- 몬스터 버프 스킬 시전 (systems/MonsterBuffs)
+        ["monster:shield_broken"] = "shield_break",           -- 1회 방어막이 타격을 막고 깨짐
+        ["monster:buff_dispelled"] = "shield_break",          -- 저스트 가드로 보스 버프 해제
     },
 }

@@ -12,6 +12,7 @@
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
 local RNG = require("core.RNG")
+local MonsterBuffs = require("systems.MonsterBuffs")
 local ENEMIES = require("data.enemies")
 local LAYOUT = require("data.layout")
 
@@ -40,7 +41,7 @@ local function emit(name, monster, extra)
 end
 
 function MidRoles:_fire(monster)
-    local bolt = { x = monster.x - monster.radius, y = monster.y - monster.radius * 0.4, monster = monster, damage = monster.damage,
+    local bolt = { x = monster.x - monster.radius, y = monster.y - monster.radius * 0.4, monster = monster, damage = monster.damage * MonsterBuffs.dealt_mult(monster),
         speed = ARTILLERY.bolt_speed * NIGHT.field_scale, radius = ARTILLERY.bolt_radius * NIGHT.field_scale, age = 0 }
     self.bolts[#self.bolts + 1] = bolt
     self.fired = self.fired + 1

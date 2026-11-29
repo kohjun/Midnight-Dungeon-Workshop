@@ -244,10 +244,21 @@ function Tooltip.draw_box(lines, pointer_x, pointer_y, accent)
     return TooltipBox.draw(sections, pointer_x, pointer_y, layout.width, layout.padding, "ink", accent)
 end
 
+-- 커서 옆이 아니라 정해진 자리(상자 왼쪽 위 x, y)에 — 창의 버튼 · 값을 가리지 않게 (경매장 · 돌발 용사)
+function Tooltip.draw_beside(lines, x, y, accent)
+    local layout = LAYOUT.tooltip
+    local h = TooltipBox.measure(TooltipBox.group(lines), layout.width, layout.padding)
+    y = math.max(6, math.min(y, LAYOUT.screen.h - 7 - h))
+    return Tooltip.draw_box(lines, x - layout.offset, y - layout.offset, accent)
+end
+
 -- 입력 컨트롤러가 가리키는 유물이 있으면 툴팁 표시 (빈 봉인 공명 슬롯이면 슬롯 안내 상자)
 function Tooltip.draw_hovered(workshop, input)
     local item, area, index = input:hovered_item()
     if item == nil then
+        if input.absorb ~= nil and input.absorb:is_busy() then      -- 흡수 재료 고르기 · 빨려 드는 중: 빈 칸 안내 없음
+            return
+        end
         local lines, accent = nil, nil
         if area == "grid" and workshop:is_cell_open(index) then
             lines, accent = ResonanceView.slot_lines(workshop, index)

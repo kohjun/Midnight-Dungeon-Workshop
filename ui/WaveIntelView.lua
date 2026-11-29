@@ -127,6 +127,13 @@ function WaveIntelView.tooltip(workshop)
         lines[#lines + 1] = { I18n.t("intel.resist_line", { list = table.concat(resists, "\n") }),
             report.resist and C.stone or C.text_dim, "resist" }
     end
+    local casters = {}                                                     -- 패치 E: 버프 스킬을 지니고 나올 마물 (줄마다 하나)
+    for _, entry in ipairs(report.casters or {}) do
+        casters[#casters + 1] = I18n.t("intel.buff_entry", { name = I18n.t("buffs.skills." .. entry.skill), count = math.floor(entry.count + 0.5) })
+    end
+    if #casters > 0 then
+        lines[#lines + 1] = { I18n.t("intel.buff_line", { list = table.concat(casters, "\n") }), C.accent, "buffs" }
+    end
     lines[#lines + 1] = { I18n.t("intel.advice_line", { advice = I18n.t("intel.advice." .. report.advice) }), C.link_boost, "hint" }
     return I18n.t("intel.title", { date = CalendarText.date(report.day) }), lines
 end

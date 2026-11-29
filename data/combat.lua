@@ -39,6 +39,11 @@ return {
     -- 넉백도 이 선 너머로는 밀지 않는다 (사거리 밖으로 밀어내 교착되지 않게)
     range = { base = 0.5, max = 0.98 },
 
+    -- 일차 체력 곡선 (패치 E — systems/DayHpRamp): 기존 체력 계산 위에 곱한다. 1 ~ start 일 = 1.00, start ~ pivot 일 =
+    -- 1 + (목표 - 1) × p ^ curve (p = 진행 몫 — 계약별 목표는 data/difficulties.lua 의 hp_ramp), pivot 일 뒤 = 추가 배율이
+    -- tail 몫으로 tail_days 에 걸쳐 완충된다 (기존 성장이 이어받아 전체 체력은 계속 오른다). enabled = false 면 곡선 없음
+    day_hp_ramp = { enabled = true, start = 7, pivot = 30, curve = 1.6, tail = 0, tail_days = 24 },
+
     projectiles = {
         bullet_speed = 900,         -- px/s (유도탄 — 화염·물리·저주 딜러 무기)
         beam_life = 0.14,           -- 레이저 잔상(초)

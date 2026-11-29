@@ -74,8 +74,8 @@ end
 
 -- UV 배터리 · 정화수 보충 경로: 기본은 [길드] 상점뿐 · 공방 개조(보급 창고 · 전리품 수습)가 연 아침 보충 · 처치 드랍 (실제 값)
 local function refill(w, kind, lines)
-    local offer = SHOP.offers[kind == "uv" and "uv_pack" or "water_barrel"]
-    lines[#lines + 1] = { I18n.t("hover.supply_shop", { price = offer.price, amount = offer.amount }), C.gold, "refill" }
+    local id = kind == "uv" and "uv_pack" or "water_barrel"
+    lines[#lines + 1] = { I18n.t("hover.supply_shop", { price = w.shop:price(id), amount = SHOP.offers[id].amount }), C.gold, "refill" }
     local morning = w.supplies:morning_amount()
     local chance, boss = Drops.supply_odds(w)
     if morning <= 0 and chance <= 0 and boss <= 0 then

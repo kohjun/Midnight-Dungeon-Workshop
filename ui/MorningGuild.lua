@@ -41,7 +41,8 @@ end
 
 function MorningGuild:update(overlays)
     local w = self._workshop
-    if w.result ~= nil or TransitionManager.is_active() or overlays:any_open() then
+    if w.result ~= nil or TransitionManager.is_active() or overlays:any_open()
+        or (overlays.is_busy ~= nil and overlays:is_busy()) then        -- 흡수 연출이 끝난 뒤 3성 분기 창
         return false
     end
     if UnlockNotice.wants(w) then                   -- 해금 안내가 아침 길드 창보다 먼저

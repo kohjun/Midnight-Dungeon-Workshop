@@ -109,11 +109,23 @@ local function clean(w)
 end
 
 -- 작업대 위 보유 유물 처리: 세척 → 진열/교체/판매 (강화는 하루 계획에서 진열품만)
+-- 세척할 만한가: 무기(공격력 x1.5) · 증폭기는 늘 / 그 밖은 오르는 처분가가 드는 정화수 값(상점 값 기준)보다 클 때만
+local function worth_cleaning(w, item)
+    if item:is_weapon() or item.proto.subtype == "amplifier" then
+        return true
+    end
+    local water = (item.contamination or 0) * w.appraisal:water_per_point()          -- 오염도(%) → 정화수(%)
+    local pack = require("data.shop").offers.water_barrel
+    return expected_sale(w, item) * (1 - 1 / w.appraisal:clean_mult()) >= water * w.shop:price("water_barrel") / pack.amount
+end
+
 local function process(w, item, record)
     if not to_bench(w, item) then
         return
     end
-    clean(w)
+    if worth_cleaning(w, item) then
+        clean(w)
+    end
     if item:is_armor() then                     -- 방어구: 더 좋으면 장착, 아니면 되판다 (진열장에는 못 놓는다)
         return BalanceHero.process_armor(w, item, record, sell)
     end
@@ -206,8 +218,9 @@ local function raise_tribute(w, record)
             break
         end
     end
-    for slot = 4, 1, -1 do                              -- 마지막 수단: 주인공 장비 (신발 → 갑옷 → 투구 → 무기)
-        local item = w.inventory:get("hero", slot)
+    -- 마지막 수단: 주인공 장비(신발 → 갑옷 → 투구 → 무기) → 아껴 둔 '스승의 흔적' 봉인 후보 (퇴거보다 낫다)
+    for _, at in ipairs({ { "hero", 4 }, { "hero", 3 }, { "hero", 2 }, { "hero", 1 }, { "storage", 1 }, { "storage", 2 }, { "storage", 3 } }) do
+        local item = w.inventory:get(at[1], at[2])
         if w.gold >= amount then
             return
         elseif item ~= nil then
@@ -215,8 +228,6 @@ local function raise_tribute(w, record)
         end
     end
 end
-
-
 
 -- 세척이 끝난 보관품은 작업대를 거치지 않고 진열장 빈 칸으로 바로 옮긴다 (강화는 다음 정비 때)
 local function place_direct(w, item)

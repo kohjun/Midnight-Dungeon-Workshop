@@ -23,6 +23,9 @@ end
 
 local function check_intel(Workshop, shots)
     local WaveIntel, WaveSpawner, INTEL = require("systems.WaveIntel"), require("systems.WaveSpawner"), require("data.wave_intel")
+    local RNG = require("core.RNG")
+    local saved = RNG.get_state()       -- 밤 하나를 제보의 기댓값과 비교한다: 앞 모듈이 남긴 난수 상태와 무관하게 같은 표본 (끝에 되돌린다)
+    RNG.set_seed(2525)
     local w = Workshop({ difficulty = "broker" })
     w.day = 25                                          -- 월 중순 = 중간 보스 밤
     local report = WaveIntel.today(w)
@@ -75,11 +78,12 @@ local function check_intel(Workshop, shots)
     check(math.abs(total - report.total) <= report.total * 0.25, string.format("spawns %d vs intel %.1f", total, report.total))
     for _, group in ipairs({ "heavy", "swift" }) do
         local share = (groups[group] or 0) / math.max(1, total)
-        check(math.abs(share - report.groups[group]) <= 0.15, string.format("%s share %.2f vs intel %.2f", group, share,
-            report.groups[group]))
+        check(math.abs(share - report.groups[group]) <= 0.15, string.format("%s share %.2f vs intel %.2f (%d of %d spawns, intel %.1f)",
+            group, share, report.groups[group], groups[group] or 0, total, report.total))
     end
     ui.destroy()
     w:destroy()
+    RNG.set_state(saved)
     local first = Workshop({ difficulty = "broker" })
     check(WaveIntel.today(first).traits[1] == "swarm", "day 1 = slime horde")
     first.day = 10

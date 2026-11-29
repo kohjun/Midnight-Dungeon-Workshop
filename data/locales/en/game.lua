@@ -63,7 +63,7 @@ return {
             clean = "Turn on the ^[Scrub Brush](2)^ and `rub the grime down to 0%`.\nA clean relic sells and hits x1.5!\nUV battery and water (the tool gauges) never refill on their own — from Day 2 you restock at the ^[Guild]^ shop.",
             forge_info = "^Furnace(4)^: +1 costs only gold; +2 and up also take stones.\nHigher levels hit harder (+10 = x4.8) but failures can drop or destroy the relic.\nSuccess restores durability to 100%, and +10 is immortal!\nPress ^[Next]^ to `continue`.",
             stash = "Send the cleaned relic with ^[Auto-place]^ to `put it on the showcase`.\nWeapons and relics → first free showcase cell (no room? the spare rack)\n^Right-click^ your relic on the workbench to send it there instantly too.",
-            place = "Weapons and relics on the showcase hold off monsters every night.\n`Drag to move` or ^right-click^ to swap between showcase and rack.\nArmor and the ^hero's gear^ open on the morning of Day 3.",
+            place = "Weapons and relics on the showcase hold off monsters every night.\n`Drag to move` or ^right-click^ to swap showcase and rack, or absorb a copy.\nArmor and the ^hero's gear^ open on the morning of Day 3.",
             night = "All set! Press ^[Close Shop](Space)^ to `start your first defense`.\nGuests: `5 a day` — the first each morning is free, the rest come via ^[Call Guest]^ (pricier each time).",
             night_grid = "Night has fallen (the battle waits while you read).\nNeighboring relics amplify each other along the mana conduits.\n^Amplifiers^ boost adjacent weapons — `keep them next to weapons`.",
             night_lever = "^Overclock lever (Space)^: fire rate x{rate}, kill gold x{gold}!\nBut showcase relics wear faster (gauges under the cells).\nAt 0% they stop, so `forge them by day to restore 100%`.",
@@ -140,8 +140,8 @@ return {
     },
 
     shop = {
-        uv_pack = { name = "Concentrated UV Battery Pack", text = "UV battery +70%" },
-        water_barrel = { name = "Blessed Water Barrel", text = "Purified water +70%" },
+        uv_pack = { name = "Concentrated UV Battery Pack", text = "UV battery +{amount}%" },
+        water_barrel = { name = "Blessed Water Barrel", text = "Purified water +{amount}%" },
         repair_kit = { name = "Wall Repair Kit", text = "Wall HP +30" },
         tempering_stone = { name = "Tempering Stone", text = "Fuel for +2 and higher forging (1 per day)" },
         appraisal_scroll = { name = "Instant Appraisal Scroll", text = "Fully appraises the bench relic once (no battery)" },

@@ -2,6 +2,7 @@
 -- 길드 보급 상점: 상납 성공 직후(phase "shop") 남은 골드로 소모품·수리·연마석·감정 주문서·희귀 유물 1점을 산다.
 -- 낮 영업 중에는 day_offers(정화수·UV 배터리·방벽 수리·연마석)만 같은 값에 판다 (낮 길드 창 [길드 상점] 탭, ui/GuildShopTab).
 -- daily_limit 상품(연마석)은 하루 구매 수량 제한 — new_day()(아침, DayCycle)에 초기화.
+-- 같은 날 같은 품목을 다시 사면 값이 오른다: price(id) = 기본가 × (1 + escalation.step × 오늘 산 수) (희귀 유물 제외).
 -- 목록과 가격은 data/shop.lua. [다음 날 시작]은 Workshop:close_shop().
 
 local Class = require("lib.classic")
@@ -57,7 +58,12 @@ function GuildShop:price(id)
     if id == "rare_relic" then
         return self.relic_price
     end
-    return SHOP.offers[id].price
+    return math.floor(SHOP.offers[id].price * (1 + SHOP.escalation.step * (self.bought_today[id] or 0)) + 0.5)
+end
+
+-- 오늘 그 품목을 산 수 (값 오름 안내)
+function GuildShop:bought(id)
+    return self.bought_today[id] or 0
 end
 
 -- 구매 가능 여부와 불가 사유 (현재 언어 문구)

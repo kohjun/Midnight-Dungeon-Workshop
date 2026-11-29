@@ -33,6 +33,8 @@ return {
         no_status = "None",
         no_traits = "No special resistances",
         trait_threat = "Threat {percent}% — grown stronger by the day",
+        trait_skill = "Buff skill {name}",
+        trait_buff = "Buff {name} {seconds}s",
         trait_resist = "{kind} resist {pct}%",
         shocked = "Shocked — takes +{pct}% damage",
         slowed = "Slowed — move speed -{pct}%",
@@ -57,6 +59,13 @@ return {
         trait_slow_immune = "Immune to slow and freeze",
     },
 
+    buffs = {
+        names = { shield_1hit = "1-Hit Shield", atk_x2 = "Attack x2", def_x2 = "Defense x2", self_fortify = "Fortify" },
+        skills = { ally_shield_3 = "Shield Allies", ally_atk_3 = "War Cry", ally_def_3 = "Ward Allies", self_fortify_5s = "Iron Stance" },
+        block = "BLOCK",
+        dispelled = "{name} dispelled",
+        interrupted = "Cast broken",
+    },
     combat_fx = {
         crit = "CRIT!",
         shock = "SHOCK",

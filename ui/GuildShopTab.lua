@@ -256,7 +256,8 @@ function GuildShopTab:_counter()
     local name = I18n.t("shop." .. id .. ".name")
     Draw.text(name, x, CT.y + 18, w, "left", Draw.fit_size(name, w, { "item_name", SIZE.body }), color)
     local y = CT.y + 54
-    for _, entry in ipairs({ { I18n.t("shop." .. id .. ".text"), C.text }, { I18n.t("guild_ui.shop_use." .. id), C.text_dim } }) do
+    local text = I18n.t("shop." .. id .. ".text", { amount = SHOP.offers[id].amount })
+    for _, entry in ipairs({ { text, C.text }, { I18n.t("guild_ui.shop_use." .. id), C.text_dim } }) do
         local rows, step = TooltipBox.rows(entry[1], SIZE.small, w)
         for n, row in ipairs(rows) do
             Draw.text(row, x, y + (n - 1) * step, w + 4, "left", SIZE.small, entry[2])
@@ -264,6 +265,11 @@ function GuildShopTab:_counter()
         y = y + #rows * step + 10
     end
     local _, line = owned(self._workshop, id)
+    local count = self._workshop.shop:bought(id)                -- 같은 날 다시 사면 값이 오른다
+    if count > 0 then
+        Draw.text(I18n.t("guild_ui.price_rise", { count = count, pct = math.floor(SHOP.escalation.step * count * 100 + 0.5) }),
+            x, CT.y + CT.h - 76, w - BUTTON_W - 16, "left", SIZE.small, C.accent)
+    end
     Draw.text(line, x, CT.y + CT.h - 50, w - BUTTON_W - 16, "left", Draw.fit_size(line, w - BUTTON_W - 16, { SIZE.small, SIZE.tiny,
         12 }), C.text_dim)
 end

@@ -6,7 +6,7 @@ return {
     guild = {
         title = "Graven Dungeon Wardens' Guild",
         subtitle = "Gold {gold} G  |  Tempering stones {stones}  |  Same supply prices day or night",
-        lore = "When the mana storm tore a dungeon portal open beside the workshop, the Dungeon Wardens' Guild of Graven raised a ward around it. While the ward stands, the things beyond the portal crawl out only at night — and every ten days the Guild collects its ward upkeep. Miss a single payment and the ward comes down and the workshop is evicted on the spot. The Guild is honest about one thing: its ledger. Supplies always cost the same.",
+        lore = "When the mana storm tore a dungeon portal open beside the workshop, the Dungeon Wardens' Guild of Graven raised a ward around it. While the ward stands, the things beyond the portal crawl out only at night — and every ten days the Guild collects its ward upkeep. Miss a single payment and the ward comes down and the workshop is evicted on the spot. The Guild is honest about one thing: its ledger. Every morning, supply prices go back to the book.",
         upkeep_title = "Ward Upkeep Status",
         schedule_title = "Contract payment schedule",
         schedule_paid = "{date}  {amount} G  |  paid",
@@ -58,7 +58,7 @@ return {
         offers_title = "Requests — refreshed every 3 days, pick only one (next: {date})",
         goal = "Goal",
         reward = "Reward",
-        shop_title = "Guild supply shop — fixed prices",
+        shop_title = "Guild supply shop",
         buy = "Buy {price} G",
         owned_supply = "Now {value}%",
         owned_repair = "Wall {hp} / {max}",
@@ -67,6 +67,7 @@ return {
         tree_hint = "Click a node to inspect, then invest with [Upgrade] — a node is revealed once its parent is built",
         tree_header = "{gold} G  |  {stones} stones  |  {date}  |  showcase {stage}  |  wall max {max_hp}",
         buy_pick = "Pick an item",
+        price_rise = "Bought {count} today | Price +{pct}%",
         shop_use = {
             uv_pack = "Refills the battery your UV scanner lens drains while lit — needed to expose forged seals, hidden curses and cracks.",
             water_barrel = "Refills the purified water your scrub brush uses. A fully cleaned relic is worth 1.5x and hits 1.5x harder.",

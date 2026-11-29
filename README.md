@@ -11,17 +11,18 @@
 
 **감정(손님 이력) → 세척 → 용광로 +10 강화 도박 · 무기 흡수 진화 → 그리드 야간 방어(유물 마모) → 매달 말일 결계 유지비**
 
-- **낮**: 손님은 **하루 5명까지** 옵니다 — 아침 첫 손님은 무료로 저절로 찾아오고, 그다음 4명은 [손님 호출]로 부릅니다(100 → 140 → 180 → 220 G). 5명을 다 부르면 "5/5 마감", 다음 날 아침 초기화입니다. UV 홀드 스캔으로 위조 등급 · 저주 · 균열을 적발해 싸게 사들이고, 문질러 세척하고, 강화합니다. 매입한 유물은 작업대에 남고, [자동 배치] · 작업대 **우클릭** · 끌기로 무기와 유물은 5x5 진열장(가득하면 임시 거치대)에, 방어구는 주인공 4부위 장비창에 놓습니다(임시 거치대 3칸). 용광로는 망치를 들어 올린 짧은 정적 뒤 내려찍는 타격 연출(불꽃 · 스파크 · 흔들림 · 성공/돌파/실패 차등 소리)과 함께 결과가 나오고, 유물이 **+5 · +8 · +10 에 처음 닿으면 각성 특성 3장 중 하나를 고릅니다**(무기 10 · 방어구 10 · 유물 8종 — 진열장 전투 · 경제 · 주인공 · 포탈 결투에 실제로 적용, 툴팁 황금 영역에 표시). UV 배터리 · 정화수는 저절로 차지 않습니다 — [길드] 상점에서 사고, 아침 보충 · 처치 드랍은 공방 개조(보급 창고 · 전리품 수습)로 엽니다.
+- **낮**: 손님은 **하루 5명까지** 옵니다 — 아침 첫 손님은 무료로 저절로 찾아오고, 그다음 4명은 [손님 호출]로 부릅니다(100 → 140 → 180 → 220 G). 5명을 다 부르면 "5/5 마감", 다음 날 아침 초기화입니다. UV 홀드 스캔으로 위조 등급 · 저주 · 균열을 적발해 싸게 사들이고, 문질러 세척하고, 강화합니다. 매입한 유물은 작업대에 남고, [자동 배치] · 작업대 **우클릭** · 끌기로 무기와 유물은 5x5 진열장(가득하면 임시 거치대)에, 방어구는 주인공 4부위 장비창에 놓습니다(임시 거치대 3칸). 용광로는 망치를 들어 올린 짧은 정적 뒤 내려찍는 타격 연출(불꽃 · 스파크 · 흔들림 · 성공/돌파/실패 차등 소리)과 함께 결과가 나오고, 유물이 **+5 · +8 · +10 에 처음 닿으면 각성 특성 3장 중 하나를 고릅니다**(무기 10 · 방어구 10 · 유물 8종 — 진열장 전투 · 경제 · 주인공 · 포탈 결투에 실제로 적용, 툴팁 황금 영역에 표시). UV 배터리 · 정화수는 저절로 차지 않습니다 — [길드] 상점에서 사고(배터리 팩 · 정화수 통 각 70 G · +30%, 연마석 · 수리 키트 120 G — **같은 날 같은 품목을 살수록 25%씩 비싸지고** 아침에 원래 값으로), 아침 보충 · 처치 드랍은 공방 개조(보급 창고 · 전리품 수습)로 엽니다.
 - **밤**: 진열장의 무기가 자동으로 사격하고(단 **레인 가운데의 사거리 한계선** — 바닥의 은은한 금빛 점선 — 안으로 들어온 마물만 노립니다. [공방 개조] '조준 증폭' 3단계로 포탈 바로 앞까지 넓힙니다), 과부하 레버로 연사·수익을 올리는 대신 유물이 빨리 닳습니다. 주인공은 밤이 시작되면 공방 문을 나서 포탈 쪽으로 천천히 전진하며 만나는 마물을 근접으로만 치고(원거리 없음), 주인공을 지나쳐 방벽에 붙어 치는 마물이 생기면 그 마물에게 달려 돌아갑니다(방벽에 붙은 마물은 사라지지 않고 계속 칩니다). 마물은 **날마다 강해집니다** — 새벽 막대의 "위협도 N%"(체력 배율) · 밤 시작 알림 · 몬스터 툴팁으로 보이고, 위협이 오를수록 레인의 마물이 커지고 붉어집니다. 장비는 체력 · 공격 · 방어 · 이동속도만 바꾸고, 주인공 · 장비 · 몬스터 툴팁은 심볼과 숫자로 보여 줍니다. 월 중순에는 중간 보스, 월말에는 대보스가 나옵니다. 마물은 실제로 움직인 만큼 걷고(멈추면 다리도 멈춥니다), 주인공은 망치를 뒤로 당겼다 내려찍고 튕겨 돌아오며, 쓰러진 마물은 꺾이며 주저앉아 사라집니다.
 - **손님 이력**: 손님 카운터의 **[이력]** 으로 그 모험가의 최근 거래 10회(정상 · 균열 · 저주 · 위조)를 봅니다. 전과가 0이면 언제나 정직한 유물이고, 전과가 쌓일수록 숨은 결함 · 위조 확률이 30 → 50 → 70 → 85%+ 로 오릅니다. UV 로 찾은 저주 · 균열은 제시가에서 10~30% 깎이고, 감정 없이 **[바로 매입]** 하면 산 순간 정체가 드러납니다. 균열 유물은 진열장 상하좌우 이웃을 더 빨리 닳게 하고, 위조품은 화력이 크게 떨어집니다.
-- **무기 1~5성 흡수 진화**: 작업대 · 임시 거치대의 무기를 가진 같은 무기(또는 같은 계열 무기) 위로 끌어 놓으면 흡수해 진화 게이지를 채웁니다(+강화 · 각성은 그대로). 1성은 속성 특성이 잠겨 있고, 2성에 풀리며, 3성에 집중 / 확산 분기를 하나 고르고, 4성은 밤에 스스로 시전하는 액티브 스킬, 5성은 두 분기를 모두 얻습니다. 강화(+1 이상)된 무기를 재료로 흡수하면 그 강화 비용의 일부(45% — 판매가 이하)를 골드로 돌려받습니다("+N G 환급"). 진화 촉매는 포탈 결투 A/S 등급 · 고위 의뢰 · 경매에서 얻습니다. 30일부터는 손님 · 경매에 2 · 3성 무기가 나옵니다.
-- **기준 가치 · 길드 경매장**: 유물마다 기준 가치(성급 기본가 + 강화 기대 비용)가 있고 일반 판매는 그 50% 입니다. 길드 창의 **[경매장]** 에서 하루 한 번 [경매 시작]을 누르면 40초 동안 팝니다(2 · 3성 무기 · 고강화 유물 · 촉매) / 삽니다(조건에 맞는 내 유물) 매물이 시세 85~115% 로 올라옵니다 — 창을 닫고 다른 일을 해도 타이머는 흐르고 [길드] 버튼 배지에 남은 초가 보입니다.
+- **무기 1~5성 흡수 진화**: 작업대 · 임시 거치대의 무기를 가진 같은 무기(또는 같은 계열 무기) 위로 끌어 놓으면 흡수해 진화 게이지를 채웁니다(+강화 · 각성은 그대로). 진열장 · 주인공 장비창 · 거치대의 무기를 **우클릭 → [흡수]** 하면 재료가 될 무기들이 밝게 남고, 여러 개를 눌러 고른 뒤 **[선택 완료]** 를 누르면 재료가 빨려 들어가며 흡수됩니다. 진열장 · 장비창의 무기를 같은 무기 위로 끌어 놓으면 그 재료가 골라진 채 같은 화면이 열립니다([자리 교체]도 함께). 1성은 속성 특성이 잠겨 있고, 2성에 풀리며, 3성에 집중 / 확산 분기를 하나 고르고, 4성은 밤에 스스로 시전하는 액티브 스킬, 5성은 두 분기를 모두 얻습니다. 강화(+1 이상)된 무기를 재료로 흡수하면 그 강화 비용의 일부(45% — 판매가 이하)를 골드로 돌려받습니다("+N G 환급"). 진화 촉매는 포탈 결투 A/S 등급 · 고위 의뢰 · 경매에서 얻습니다. 30일부터는 손님 · 경매에 2 · 3성 무기가 나옵니다.
+- **기준 가치 · 길드 경매장**: 유물마다 기준 가치(성급 기본가 + 강화 기대 비용)가 있고 일반 판매는 그 50% 입니다. 길드 창의 **[경매장]** 에서 하루 한 번 [경매 시작]을 누르면 40초 동안 팝니다(2 · 3성 무기 · 고강화 유물 · 촉매) / 삽니다(조건에 맞는 내 유물) 매물이 시세 85~115% 로 올라옵니다 — 창을 닫고 다른 일을 해도 타이머는 흐르고 [길드] 버튼 배지에 남은 초가 보입니다. 매물 줄에 마우스를 올리면 그 유물의 정보가 왼쪽에 뜹니다.
 - **낮 웨이브 제보**: 작업대 위 왼쪽에 "오늘 밤 제보: 중장갑 우세 · 관통/단일 권장" 같은 한 줄이 뜹니다 — 그날 밤 실제 웨이브 표로 계산한 것이라 밤과 정확히 맞습니다. 올려 두면 예상 마릿수 · 밤 길이 · 위협도 · 구성 비율이 보입니다.
 - **딜미터기**: 밤에 배속 버튼 아래 [피해](`G`)를 누르면 진열 유물 · 주인공별 누적 피해 막대그래프가 레인 하늘에 반투명으로 실시간 표시됩니다. 새벽 정산창은 이제 **`Space` 나 [다음 날로] 버튼으로만** 넘어가고(배경 클릭 무시), 그 위 [피해 그래프]로 그 밤의 피해를 자세히 봅니다.
-- **돌발 용사**: 낮에 가끔 용사가 찾아와 진열장 유물 하나를 기준 가치의 120~160% 에 사겠다고 합니다(하루 손님 5명과 별개). 수락하면 그 자리에서 골드, 거절하면 유물은 그대로입니다.
+- **돌발 용사**: 낮에 가끔 용사가 찾아와 진열장 유물 하나를 기준 가치의 120~160% 에 사겠다고 합니다(하루 손님 5명과 별개). 수락하면 그 자리에서 골드, 거절하면 유물은 그대로입니다. 창의 유물에 마우스를 올리면 그 유물의 정보를 볼 수 있습니다.
 - **계약 해금 · 스승의 기록**: 견습 · 브로커 · 베테랑은 처음부터 열려 있고, 그중 하나만 클리어해도 악몽이, 악몽을 클리어하면 5단계 '스승의 흔적'이 열립니다. 계약을 클리어할 때마다 스승이 사라진 이유를 쫓는 기록이 도감의 **[스승의 기록]** 탭에 쌓이고(기본 3계약 = 단서 1편씩, 악몽 = 전부), 새 기록은 탭 배지 · 엔딩 · 결과 화면으로 알려 줍니다.
 - **2x2 시작 진열장**: 새 런은 진열장 가운데 2x2(4칸)만 열려 있습니다. [공방 개조]의 진열장 확장으로 3x3(80 G — 가장 싸다) → 4x4 → 5x5 로 넓힙니다. 예전 저장은 열어 둔 칸을 그대로 이어 갑니다.
 - **몬스터 속성 저항**: 마물 종류마다 한 속성(화염 · 번개 · 서리 · 물리)을 40~60% 덜 받습니다(면역은 없음). 1~10일에는 저항 개체가 드물고 중반부터 늘어납니다 — 낮 웨이브 제보에 "화염 저항 우세" 같은 태그와 속성별 저항 비율이 보이니, 진열 무기 속성을 섞어 대비하세요. 저항에 깎인 피해는 회색 작은 숫자로 뜹니다.
+- **중후반 체력 가속 · 몬스터 버프 스킬**: 1~7일차 마물은 예전 그대로이고, 8일차부터 체력이 조금씩 더 붙어 **30일차에 견습 x1.3 · 브로커 x1.75 · 베테랑 · 악몽 · 스승의 흔적 x2.2** 가 됩니다(그 뒤로는 추가 몫이 천천히 줄고 원래의 날마다 강해지는 성장이 이어받습니다 — 체력은 한 번도 줄지 않습니다). 8일차부터는 일부 마물이 **버프 스킬**을 지니고 나옵니다 — 슬라임 '방어막 부여'(주변 3마리에게 피격 1회 흡수 방어막) · 고블린 '전투 함성'(주변 3마리 공격 2배) · 포격술사 '방어 결속'(주변 3마리 방어 2배) · 오우거 · 방패병 · 공성병 '철벽 태세'(자신 받는 피해 절반). 시전 직전 0.6초 동안 머리 위에 링이 차오르고, 그 사이 주인공이 치면 끊깁니다. 걸린 버프는 체력 바 위 아이콘과 남은 시간 게이지로 보이고(버프가 겹쳐도 원래 피해의 25% 아래로는 안 줄어듭니다), 낮 웨이브 제보 툴팁이 그 밤 스킬 마물 수를 알려 줍니다. 포탈 결투의 수문장 · 스승도 스스로 버프를 걸며, **저스트 가드에 성공하면 보스의 버프 하나가 풀립니다**.
 - **경제**: 진열 유물의 일일 수익은 수익이 큰 12점까지만 전액이고 그 밖의 진열품은 40%만 들어옵니다 — 진열장을 넓힌 후반에 골드가 눈덩이처럼 불어나지 않습니다. 결계 유지비가 임박하면 [영업 마감] 오른쪽에 목표 · 보유 · 부족 금액 띠가 뜹니다. 징수일(D-0)에는 그날 낮 동안 **[유지비 납부]**로 냅니다 — 안 낸 채 [영업 마감]을 누르면 골드가 넉넉할 땐 자동으로 내고, 모자라면 퇴거 경고 창이 밤을 막습니다([자금 마련]으로 돌아가 손님 · 처분 · 경매 · 돌발 용사로 마련하거나 [퇴거 확정]).
 - **장기전**: 1개월 = 10일. 사계절 효과와 런 사이의 영구 강화(장인 명성)가 있습니다. 상단 바 정중앙에 큰 시계([달력] 27 / 60 · [해/달] 낮/밤)가 있고, 왼쪽부터 방벽 · 결계 유지비 · 골드/연마석이 메뉴 버튼과 같은 결의 칠한 아이콘과 숫자로 보입니다. 상호작용 결과(수락 · 획득 · 납품 등)는 화면 가운데 철판 리본 배너(종류별 메달)로 뜹니다.
 - **던전 관리 길드**: 1일차에는 의뢰가 없고, **2일차 아침 첫 의뢰 뒤 4일차부터 3일마다**(2 · 4 · 7 · 10 …일) 아침에 접수원 엘리나의 길드 창이 스스로 열립니다 — 새 의뢰 3장 중 **하나를 수락해야 창이 닫힙니다**(4분야 — 의뢰 탭 맨 위에 다음 갱신 DAY 와 이번 주기 일정이 보입니다). 기한을 넘기면 보상 골드의 절반을 위약금으로 내고, 모자라면 다음 결계 유지비에 붙습니다. 납품 의뢰는 [납품]을 누르면 거치대 · 작업대에서 넘길 유물을 직접 고릅니다. 맡은 의뢰는 [의뢰] 핀 게시판에서, 29노드 · 84단계의 가지뻗기 공방 개조 트리(보급 · 제련 비용/파괴 방지 · 주인공 방어/이속/공격 · 감정 가속 · 자동 판별 보조 가지 포함)는 [공방 개조] 설계도 창에서 봅니다 — 선행 개조를 마치기 전까지 다음 노드는 `???` 로 숨어 있습니다.
@@ -47,7 +48,7 @@ love .
 
 | 키 | 동작 |
 |---|---|
-| `1` / `2` | UV 스캐너 / 세척 브러시 (우클릭: 도구 해제) |
+| `1` / `2` | UV 스캐너 / 세척 브러시 (우클릭: 도구 해제, 스캔 완료 · 오염도 0% 면 저절로 꺼짐) |
 | `3` / `4` | 유물 매입 / 용광로 강화 |
 | `R` | 낮: 손님 호출 (작업대가 비었을 때 · 하루 5명까지) |
 | `Space` | 낮: 영업 마감(밤 시작) · 밤: 과부하 레버 |
@@ -55,7 +56,8 @@ love .
 | `G` | 밤: 실시간 딜미터 열기 · 닫기 |
 | `Space` / [다음 날로] (새벽 정산) | 다음 날로 (배경 클릭으로는 넘어가지 않음) · Enter / Esc (돌발 용사) = 수락 / 거절 |
 | `ESC` | 모달 닫기 / 시스템 메뉴 |
-| 우클릭 (도구 꺼짐) | 임시 거치대 = 이동(장착 · 진열장 · 용광로 · 작업대) · 즉시 판매 메뉴 / 그 밖의 칸 = 빠른 교체(장착 · 벗기 · 진열) |
+| 우클릭 (도구 꺼짐) | 임시 거치대 유물 · 진열장과 장비창의 무기 = 메뉴(흡수 · 장착 · 진열장 · 거치대 · 용광로 · 작업대, 거치대는 즉시 판매도) / 그 밖의 칸 = 빠른 교체(장착 · 벗기 · 진열) |
+| 흡수 재료 고르기 | 후보 클릭 = 고르기 / 빼기 · `Enter` [선택 완료] · `Esc` / 우클릭 [취소] |
 | `1` / `2` / `3` (각성 창) | 강화 돌파 각성 카드 고르기 |
 | `1` / `2` (3성 분기 창) | 무기 진화 분기(집중 / 확산) 고르기 |
 | `F6` / `F7` (계약서) | 튜토리얼 다시 보기 / 1일차부터 모든 기능 열기 |
@@ -80,12 +82,13 @@ lovec . --balance-sim 100               # 난이도별 밸런스 시뮬레이션
 lovec . --smoke-test --only SmokeLocaleAudit,SmokeEndless,SmokeSteam   # 영문 로케일 감사 · 무한 모드 · 도전과제
 lovec . --smoke-test --only SmokePolishTools,SmokePolishPanel --shots  # 9-슬라이스 스킨 · 효과음 지터 · --tune 패널
 lovec . --smoke-test --only SmokeDemo,SmokeNightFeedback,SmokeSfxDrafts,SmokeCapture --shots  # 체험판 · 밤 숫자 · 효과음 시안 · 촬영 장면
-lovec . --smoke-test --only SmokeSummons,SmokeEvolution,SmokeAuctionHistory --shots     # 하루 손님 5명 · 무기 진화 · 손님 이력 · 경매
+lovec . --smoke-test --only SmokeSummons,SmokeEvolution,SmokeAuctionHistory --shots     # 하루 손님 5명 · 무기 진화(+ 우클릭 흡수 · 호버 정보 · 도구 자동 꺼짐) · 손님 이력 · 경매
 lovec . --smoke-test --only SmokePatchB --shots         # 웨이브 제보 · 딜미터 · 정산 넘김 · 돌발 용사 · 계약 해금 · 스승의 기록
 lovec . --smoke-test --only SmokePatchC --shots         # 2x2 시작 · 속성 저항 · 흡수 환급 · D-0 결계 유지비
 lovec . --smoke-test --only SmokePostFx --shots         # 화면 후처리(moonshine) · 폴백 · 패링 색수차 · --tune [후처리] 탭
 lovec . --smoke-test --only SmokePatchD,SmokeAudioD1,SmokeShopArt --shots   # 패치 D-1: 계약서 5열 · 빈 장비 칸 · 경매장 · 정산 분석판 · 효과음 · 상점 원화
 lovec . --smoke-test --only SmokePatchD,SmokeBattleAnim --shots   # 패치 D-2: 사거리 한계선 · 조준 증폭 · 몸놀림 · 30프레임 격자 시트 · 폴백
+lovec . --smoke-test --only SmokeWaves --shots          # 패치 E: 일차 체력 곡선 · 몬스터 버프 스킬 · 포탈 해제 · 버프 아이콘 (SmokeMonsterBuffs 포함)
 ```
 
 | 폴더 | 내용 |
@@ -121,7 +124,7 @@ love . --portal master --tune      # 포탈 최종 결전 바로 열기와 함�
 ```
 
 - `F9` 또는 오른쪽 위 `[TUNE]` 으로 반투명 패널을 켜고 끕니다. 패널 밖은 그대로 플레이됩니다.
-- **[손맛]** 용광로(모으기 · 가열 시간 · 흔들림 · 불꽃 수) · 밤 레인(주인공 이동 · 교전 반경 · 경직) · 포탈(주인공 이동 · 구르기 거리/시간/무적 · 저스트 가드 창 · 슬로모션 시간/배속 · 줌 · 공명 정지) 슬라이더. 그룹마다 `[테스트]` — 낮 공방에서 망치 타격, 밤 레인에서 고블린 3마리, 포탈 결투에서 저스트 가드 / 공명 필살기.
+- **[손맛]** 용광로(모으기 · 가열 시간 · 흔들림 · 불꽃 수) · 밤 레인(주인공 이동 · 교전 반경 · 경직) · 포탈(주인공 이동 · 구르기 거리/시간/무적 · 저스트 가드 창 · 슬로모션 시간/배속 · 줌 · 공명 정지) · 일차 체력 곡선(보호 일수 · 곡선 지수 · 계약별 30일 배율 · 포탈 몫) · 몬스터 버프(피해 하한 · 버프 지속 · 스킬 쿨타임 · 지닐 확률) 슬라이더. 그룹마다 `[테스트]` — 낮 공방에서 망치 타격, 밤 레인에서 고블린 3마리, 포탈 결투에서 저스트 가드 / 공명 필살기, 곡선 그룹은 지금 계약의 1 · 15 · 30 · 45일차 배율, 버프 그룹은 레인 마물 · 포탈 보스에게 버프를 걸어 아이콘 · 링을 보여 줍니다.
 - **[효과음]** 44개를 지터 분류별로 — 줄을 누르면 지금 설정으로 재생, 아래에서 볼륨 · 지터 배율. `[오디오 파일 다시 읽기]` 는 재시작 없이 교체 파일을 읽습니다.
 - **[UI]** 스킨 슬롯 11개의 인식 상태 · 여백 L/R/T/B 실시간 조절 · 미리보기 · `[스킨 다시 읽기]` · 이미지 스킨 ↔ 코드 폴백 토글.
 - **[후처리]** 화면 후처리(비네트 · 색보정 · 글로우 · 패링 색수차) — 마스터 ON/OFF · 효과마다 ON/OFF · 슬라이더(비네트 농도/반경/번짐 · 색보정 R/G/B · 글로우 세기/밝기 문턱 · 색수차 피크 반경/감쇠 초) · `[패링 색수차 테스트]` · `[기본값 복원]`. 패널은 후처리 바깥에서 그려 늘 선명합니다.
@@ -162,7 +165,7 @@ love . --portal master --tune      # 포탈 최종 결전 바로 열기와 함�
 
 ### 효과음 교체 — `assets/sfx_custom/`
 
-`assets/sfx_custom/<소리 이름>.ogg` 또는 `.wav`(예: `parry_clang.ogg`)를 두면 기본 `assets/sfx/` 파일보다 먼저 읽습니다 (루프 · 배경음도 같은 이름 규칙). 현재 망치 커서 클릭(`cursor_tap`) · 패링(`parry_clang`) · 밤 레인 무기 공격(`shoot_bullet`, `shoot_laser`, `monster_hit`) 5종과 모험가 반응음 3종(44.1kHz OGG Vorbis q=5 · 무음 제거 · 피크 정규화)이 배치되어 있으며, 나머지 슬롯은 기존 `assets/sfx/` · `assets/bgm/` 기본음을 사용합니다(매핑 `data/sfx_map.lua` · 후보 목록 `_research/sfx_mapping.md` · 출처 [`CREDITS_ASSETS.md`](CREDITS_ASSETS.md)). 재생마다 음높이 · 음량을 살짝 흔드는 지터는 분류별입니다 — 타격 · 망치 · 패링 · 동전 · UI 클릭 = 음높이 0.94~1.06 · 음량 0.93~1.00, 팡파르 · 종 · 목소리 · 루프 = 흔들지 않음 (게임 난수와 분리된 오디오 전용 난수).
+`assets/sfx_custom/<소리 이름>.ogg` 또는 `.wav`(예: `parry_clang.ogg`)를 두면 기본 `assets/sfx/` 파일보다 먼저 읽습니다 (루프 · 배경음도 같은 이름 규칙). 현재 망치 커서 클릭(`cursor_tap`) · 패링(`parry_clang`) · 밤 레인 무기 공격(`shoot_bullet`, `shoot_laser`, `monster_hit`) 5종, 무기 유형별 공격음 6종 · 다중 결함 적발음, 몬스터 버프 시전(`buff_cast`) · 보호막 깨짐(`shield_break`)과 모험가 반응음 3종(44.1kHz OGG Vorbis q=5 · 무음 제거 · 피크 정규화)이 배치되어 있으며, 나머지 슬롯은 기존 `assets/sfx/` · `assets/bgm/` 기본음을 사용합니다(매핑 `data/sfx_map.lua` · 후보 목록 `_research/sfx_mapping.md` · 출처 [`CREDITS_ASSETS.md`](CREDITS_ASSETS.md)). 재생마다 음높이 · 음량을 살짝 흔드는 지터는 분류별입니다 — 타격 · 망치 · 패링 · 동전 · UI 클릭 = 음높이 0.94~1.06 · 음량 0.93~1.00, 팡파르 · 종 · 목소리 · 루프 = 흔들지 않음 (게임 난수와 분리된 오디오 전용 난수).
 
 **효과음 시안**: `python tools/generate_sfx_drafts.py` 가 단발 효과음마다 A(묵직함) · B(선명함) 두 벌을 `tools/sfx_drafts/` 에 만듭니다. `--tune` 효과음 탭에서 소리를 고르고 [현재] [A] [B] 로 들어 본 뒤 [이 소리에 적용](→ `assets/sfx_custom/`) · [기본으로].
 
@@ -240,7 +243,7 @@ dist/
 
 Up to 5 guests a day (the first one is free each morning, then 100 → 140 → 180 → 220 G calls). Each adventurer keeps a 10-deal ledger ([History]) — the more past frauds, the likelier a hidden crack, curse or fake. Weapons evolve 1★ → 5★ by absorbing copies or same-element weapons (2★ unlocks traits, 3★ picks a branch, 4★ casts an active skill at night, 5★ gets both branches). Every item has a base value (star price + expected forge cost); a plain sale pays 50%, while the guild auction (once a day, 40 s real-time) trades at 85–115%.
 
-Each day a one-line wave report (computed from the very same wave tables as that night) tells you what is coming. At night, press `G` for a live per-item/hero damage meter; the dawn summary now advances only with `Space` or [Next Day] and offers a detailed damage graph. Surprise heroes sometimes offer 120–160% of an item's base value for a showcase relic (outside the 5-guest cap). Tiers 1–3 are open from the start; clearing any one unlocks Nightmare, and clearing Nightmare unlocks The Master's Trace. Clears also unlock the "Master's Records" archive in the compendium — the story of why your master vanished.
+Each day a one-line wave report (computed from the very same wave tables as that night) tells you what is coming. Days 1–7 keep their old monster HP; from day 8 an extra HP curve climbs to x1.3 (Apprentice), x1.75 (Broker) or x2.2 (Veteran, Nightmare, Master's Trace) on day 30 and then eases off while the normal daily growth takes over. From day 8 some monsters also carry buff skills (one-hit shield, attack x2, defense x2, self-fortify — shown as icons over their HP bars, with a 0.6 s cast ring the hero can interrupt); portal bosses buff themselves too, and a Just Guard strips one buff. Guild supplies now cost 70 G for +30% and get 25% pricier each time you buy the same item that day (resets every morning). At night, press `G` for a live per-item/hero damage meter; the dawn summary now advances only with `Space` or [Next Day] and offers a detailed damage graph. Surprise heroes sometimes offer 120–160% of an item's base value for a showcase relic (outside the 5-guest cap). Tiers 1–3 are open from the start; clearing any one unlocks Nightmare, and clearing Nightmare unlocks The Master's Trace. Clears also unlock the "Master's Records" archive in the compendium — the story of why your master vanished.
 
 Win any contract to continue the same workshop into the **Endless Abyss** (monsters grow sharply stronger every night, optional elite portal duels every 20 days, best day recorded). 24 achievements map 1:1 to Steam achievements (`systems/SteamBridge.lua` — local-only without Steamworks). A standalone Windows build: `powershell -ExecutionPolicy Bypass -File tools\build_windows.ps1` (`-DryRun` to only validate the manifest).
 

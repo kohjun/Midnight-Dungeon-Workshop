@@ -20,6 +20,9 @@ function WorkshopCursor.name(input, w)
         return "grabbing"
     end
     local x, y = input.pointer.x, input.pointer.y
+    if input.absorb ~= nil and input.absorb:is_busy() then      -- 흡수 재료 고르기: 후보 칸 · 버튼
+        return (input.absorb:is_open() and input.absorb:is_hot(x, y)) and "hover" or "default"
+    end
     if input.context ~= nil and input.context:is_open() then
         local row = input.context:hovered_action(x, y)
         return (row ~= nil and row.enabled) and "hover" or "default"

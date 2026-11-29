@@ -11,6 +11,7 @@
 -- 그리기 금지.
 
 local Calendar = require("systems.Calendar")
+local DayHpRamp = require("systems.DayHpRamp")
 local BALANCE = require("data.balance")
 local DURABILITY = require("data.durability")
 
@@ -77,6 +78,7 @@ function METHODS:night_modifiers()
     local mods = self:season_mods()
     local result = {}
     result.hp_mult = mods.monster_hp_mult
+    result.hp_ramp = DayHpRamp.for_contract(self.difficulty_id, self.day)     -- 패치 E 일차 체력 곡선 (위협도에도 실린다)
     if mods.monster_defense > 0 then
         result.defense = mods.monster_defense
     end

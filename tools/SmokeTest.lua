@@ -242,7 +242,7 @@ function SmokeTest.install_if_requested(raw_args)
         require("tools.SmokeTraceScreens").run(log, _context.shots, _context.missing_assets)
         require("tools.SmokeTraceUI").run(log, _context.shots)
         require("tools.SmokeTraceBattle").run(log, _context.shots)
-        require("tools.SmokeEvolution").run(log, _context.shots)        -- 결함 규칙 · 무기 1 ~ 5성 흡수 진화
+        require("tools.SmokeEvolution").run(log, _context.shots)        -- 결함 규칙 · 무기 1 ~ 5성 흡수 진화 (+ SmokeAbsorb 조작 · 호버)
         require("tools.SmokeAuctionHistory").run(log, _context.shots)   -- 손님 이력 · 정가 50% · 길드 경매
         require("tools.SmokePatchB").run(log, _context.shots)           -- 웨이브 제보 · 딜미터 · 정산 넘김 · 돌발 용사 · 해금 · 스승의 기록
         require("tools.SmokePatchC").run(log, _context.shots)           -- 2x2 시작 · 속성 저항 · 흡수 환급 · D-0 결계 유지비

@@ -216,6 +216,7 @@ function SmokeWaves.run(log, shots)
         .. "late HP/damage on summons, headliners month-only damage; "
         .. "mid-bosses 5/15/25/35/45 · vanguard charge/slow-immune/knockback · "
         .. "raider dash · hexer heal aura · stalker minions · stones+gold reward · tooltip tier · top HP bar)")
+    require("tools.SmokeMonsterBuffs").run(log, shots)      -- 패치 E 일차 체력 곡선 · 몬스터 버프 (규칙 · 화면)
 end
 
 return SmokeWaves

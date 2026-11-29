@@ -75,6 +75,12 @@ function Scanner.complete(item, cx, cy, size)
     EventBus.emit("appraisal:scan_complete", { item = item, flawless = item.flaw == nil, x = cx, y = cy })
 end
 
+-- UV 로 더 알아낼 것이 없는가 (정밀 스캔 · 등급 · 은빛 인장) — ui/WorkshopInput 이 UV 스캐너를 스스로 끈다
+function Scanner.is_finished(item)
+    return item ~= nil and item.revealed.complete == true and item.revealed.grade == true
+        and (item.silver_seal == nil or item.revealed.seal == true)
+end
+
 -- 즉시 감정 주문서: 모든 정보를 한 번에 공개
 function Scanner.reveal_all(item, cx, cy, size)
     for i = 1, #SCAN_POINTS do

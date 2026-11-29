@@ -31,6 +31,7 @@
 --                 reward_mult = 그 등급의 승리 보상(골드 · 연마석) 배율
 
 return {
+    hp_ramp_share = 0.35,         -- 포탈 결투 보스가 쓰는 일차 체력 곡선 몫 (systems/DayHpRamp.portal — 1 = 레인과 같게, 0.5 면 수문장 x1.6 이 진엔딩을 깎았다)
     expeditions = {
         { day = 30, boss = "warden", kind = "scout" },
         { day = 60, boss = "master", kind = "final", final = true },

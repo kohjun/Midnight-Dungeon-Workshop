@@ -19,6 +19,8 @@ return {
         advice_line = "권장: {advice}",
         resist_tag = "{kind} 저항 우세",
         resist_line = "저항 개체\n{list}",
+        buff_line = "버프 스킬 마물\n{list}",
+        buff_entry = "{name} 약 {count}마리",
         resist_entry = "{kind} {pct}%",
     },
     meter = {

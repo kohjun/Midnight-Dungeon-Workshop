@@ -75,7 +75,7 @@ return {
             risk = "Failure: +2~3 keep\n+4~5 -1\n+6 and up drop or break",
             durability = "Success = 100% durability\n+10 = immortal (no wear)",
         },
-        storage = { title = "Spare Rack", body = "Three slots for swapping armor, queuing forges, or overflow when the showcase is full. Drag items out, or right-click to equip or display them at once. Racked items do not fight at night." },
+        storage = { title = "Spare Rack", body = "Three slots for swapping armor, queuing forges, or overflow when the showcase is full. Drag items out, or right-click to equip, display, absorb or sell. Racked items do not fight at night." },
         grid = {
             title = "5x5 Resonance Showcase",
             body = "Twenty-five sockets wired side to side and top to bottom by mana conduits. Weapons set here fire through the circuit at night. Amplifiers boost the weapons wired next to them; sealed cells open via [Upgrades].",

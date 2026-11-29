@@ -95,6 +95,11 @@ function RunOverlays:any_open()
     return self.modal ~= nil or self.menu ~= nil
 end
 
+-- 흡수 재료를 고르거나 빨아들이는 중 (ui/AbsorbSelect) — 스스로 열리는 창은 그 뒤에
+function RunOverlays:is_busy()
+    return self._input.absorb:is_busy()
+end
+
 -- 승패가 정해졌다: 모두 닫고 잠근다
 function RunOverlays:close_all()
     self.modal, self.menu = nil, nil
@@ -159,7 +164,7 @@ function RunOverlays:keypressed(key)
         return true
     end
     if Input.is_action(key, "back") then
-        if self._input.context ~= nil and self._input.context:close() then
+        if self._input:cancel_overlay() then            -- 우클릭 메뉴 · 흡수 재료 고르기
             return true
         elseif self.modal ~= nil and self.modal:can_cancel() then
             self.modal:keypressed(key)      -- 다른 모달이 열려 있으면 그 모달을 먼저 닫는다

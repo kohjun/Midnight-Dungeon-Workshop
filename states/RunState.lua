@@ -187,7 +187,8 @@ function RunState:update(dt)
     WorkshopCursor.request(self._input, self._overlays:any_open())   -- 커스텀 커서 (모달이 덮으면 모달 버튼만)
     SpriteBank.update(dt)
     self._tutorial_view:update(dt, self._input.pointer.x, self._input.pointer.y, self._input)
-    self._hover:update(dt, self._input.pointer, self._overlays:any_open() or self._input.drag ~= nil or self._dawn:is_blocking())
+    self._hover:update(dt, self._input.pointer, self._overlays:any_open() or self._overlays:is_busy() or self._input.drag ~= nil
+        or self._dawn:is_blocking())
     self._overlays:update_modal(dt)
     RunAudio.update(dt, workshop, self._input)       -- 입력 루프음 · 낮/밤 배경음 크로스페이드 · 보스 긴장감
     if workshop.phase == "portal" and workshop.portal ~= nil and not self._in_portal then

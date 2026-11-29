@@ -94,6 +94,7 @@ function BalanceReport.track(w, record)
     require("tools.BalanceTraceReport").track(w, record, on)       -- '스승의 흔적' 캠페인이면 수기 · 최종 보스 기록
     require("tools.BalanceSpike").track(w, record, on)             -- 폭발(연쇄 처치) · 화력 천장 · 체험판 이정표
     require("tools.BalancePatch").track(w, record, on)             -- 하루 손님 · [바로 매입] · 흡수 진화 · 경매
+    require("tools.BalanceFight").track(w, record, on)             -- 전투 체감 (기준 일차의 마물 체력 · 처치 시간) · 몬스터 버프
     on("phase:night_ended", function()
         settle_wear(w, record)
         local crowd = w.combat.night_spawns or 0         -- 그 밤 레인에 나온 몬스터 (웨이브 · 우두머리 · 소환)
@@ -248,6 +249,7 @@ function BalanceReport.summarize(difficulty, records)
     Text.crowd(emit, records)
     require("tools.BalanceSpike").report(emit, records)
     require("tools.BalancePatch").report(emit, records)
+    require("tools.BalanceFight").report(emit, records)
     require("tools.BalanceHero").report(emit, records)
     require("tools.BalancePortal").report(emit, records)
     Text.wall(emit, records, BalanceReport.wall_share(records))

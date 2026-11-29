@@ -88,7 +88,9 @@ local function check_raider()
     local stolen = raider.pattern.stolen
     check(stolen >= 15 and w.gold == before - stolen, "the raider steals 5 G per second, stole " .. stolen)
     local gold = w.gold
-    w.combat:damage_monster(raider, raider.hp + 1, nil, false, "fire")
+    for _ = 1, 3 do         -- 패치 E: 우두머리의 철벽 태세(받는 피해 절반) · 아군 방어막이 한 타를 줄이거나 막는다
+        if not raider.dead then w.combat:damage_monster(raider, raider.max_hp * 10, nil, false, "fire") end
+    end
     check(raider.dead and w.gold >= gold + stolen * 2, "killing the raider returns double the loot")
     w:destroy()
 end

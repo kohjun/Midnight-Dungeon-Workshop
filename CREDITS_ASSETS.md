@@ -7,10 +7,10 @@
 
 | 팩 이름 | 제작자 | 출처 URL | 라이선스 | 크레딧 표기 | 사용 슬롯 |
 |---|---|---|---|---|---|
-| **Impact Sounds** | Kenney | https://kenney.nl/assets/impact-sounds | CC0 1.0 Universal (Public Domain) | 선택 (권장) | `cursor_tap`, `blind_buy_multi_defect` (heavy bell 레이어) |
+| **Impact Sounds** | Kenney | https://kenney.nl/assets/impact-sounds | CC0 1.0 Universal (Public Domain) | 선택 (권장) | `cursor_tap`, `blind_buy_multi_defect` (heavy bell 레이어), `shield_break` (glass 레이어) |
 | **RPG Audio** | Kenney | https://kenney.nl/assets/rpg-audio | CC0 1.0 Universal (Public Domain) | 선택 (권장) | `guest_greet_1`, `guest_greet_2`, `shoot_thrust` |
 | **Interface Sounds** | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 Universal (Public Domain) | 선택 (권장) | `guest_caught`, `shoot_bow` (pluck 레이어) |
-| **Shapeforms Audio Free Sound Effects** | Shapeforms Audio | https://shapeforms.itch.io/shapeforms-audio-free-sfx | Royalty-Free Commercial License | 불필요 (감사의 뜻으로 표기) | `parry_clang`, `shoot_bullet`, `shoot_laser`, `monster_hit`, `shoot_blade`, `shoot_bow` (whoosh 레이어), `shoot_gun`, `shoot_spell`, `shoot_blunt`, `blind_buy_multi_defect` (glitch · impact 레이어) |
+| **Shapeforms Audio Free Sound Effects** | Shapeforms Audio | https://shapeforms.itch.io/shapeforms-audio-free-sfx | Royalty-Free Commercial License | 불필요 (감사의 뜻으로 표기) | `parry_clang`, `shoot_bullet`, `shoot_laser`, `monster_hit`, `shoot_blade`, `shoot_bow` (whoosh 레이어), `shoot_gun`, `shoot_spell`, `shoot_blunt`, `blind_buy_multi_defect` (glitch · impact 레이어), `buff_cast`, `shield_break` (shield deactivate 레이어) |
 
 ## 2. 9-슬라이스 UI 스킨 (`assets/ui/`)
 

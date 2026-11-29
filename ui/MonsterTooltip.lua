@@ -4,12 +4,14 @@
 --   [상태이상 심볼 칩: 번개 감전 +n% · 눈송이 둔화 -n% · 불꽃 화상 n/s · 방패 보호막/면역 · 모래시계 포격 충전 · 별 경직] (있을 때만) —
 --   [특성 · 내성 짧은 줄: 중장갑 · 감전 취약 · 넉백 저항 · 중간급 역할 · 보스 기믹] (있을 때만). 심볼은 ui/StatSymbols.
 -- 숫자는 data/combat.lua 에서 읽어 문구(로케일 monster_tip.*)에 넣는다. NightLayoutView 가 공격 연출 위에 그린다.
+-- 패치 E: 버프 스킬을 지닌 마물은 특성 줄에 스킬 이름, 지금 걸린 버프는 버프마다 한 줄 (systems/MonsterBuffs).
 
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
 local Parchment = require("ui.Parchment")
 local TooltipBox = require("ui.TooltipBox")
 local StatSymbols = require("ui.StatSymbols")
+local MonsterBuffs = require("systems.MonsterBuffs")
 local COMBAT = require("data.combat")
 local ENEMIES = require("data.enemies")
 local LAYOUT = require("data.layout")
@@ -58,21 +60,11 @@ end
 
 -- "boss"(월말 대보스) | "midboss"(월 중순 중간 보스) | "mid"(중간급 3역할) | "elite" | "normal"
 function MonsterTooltip.tier(monster)
-    if monster:is_boss() then
-        return "boss"
-    elseif monster:is_midboss() then
-        return "midboss"
-    end
-    if monster.spec.tier == "mid" then
-        return "mid"
-    end
-    return monster.spec.elite and "elite" or "normal"
+    if monster:is_boss() then return "boss" elseif monster:is_midboss() then return "midboss" end
+    return monster.spec.tier == "mid" and "mid" or (monster.spec.elite and "elite" or "normal")
 end
 
-local function number(value)
-    local text = string.format("%.1f", value):gsub("%.0$", "")
-    return text
-end
+local function number(value) return (string.format("%.1f", value):gsub("%.0$", "")) end
 
 -- 고유 기믹 한 줄 (그 달의 기믹 강도를 반영한 실제 간격·세기). 간격은 패턴의 주기 수치(interval · summon_interval ·
 -- shield_interval)를, pct 는 비율 수치(reflect · threshold · heal)를 쓴다
@@ -155,6 +147,12 @@ function MonsterTooltip.traits(monster, modifiers)
     end
     if spec.pattern ~= nil then
         list[#list + 1] = gimmick(monster)
+    end
+    if monster.skill ~= nil then                  -- 패치 E 버프 스킬 · 지금 걸린 버프 (줄마다 하나)
+        list[#list + 1] = I18n.t("monster_tip.trait_skill", { name = I18n.t("buffs.skills." .. monster.skill.id) })
+    end
+    for _, buff in ipairs(MonsterBuffs.active_list(monster)) do
+        list[#list + 1] = I18n.t("monster_tip.trait_buff", { name = I18n.t("buffs.names." .. buff.id), seconds = math.ceil(buff.time) })
     end
     if #list == 0 then
         list[1] = I18n.t("monster_tip.no_traits")

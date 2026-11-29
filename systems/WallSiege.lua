@@ -7,6 +7,7 @@
 --   방벽을 칠 때마다 "combat:wall_hit"(수정 가능한 damage) → 주인공이 방벽 곁이면 방어력만큼 막고 반격(HeroCombat:guard) → 방벽 HP.
 
 local EventBus = require("core.EventBus")
+local MonsterBuffs = require("systems.MonsterBuffs")
 local COMBAT = require("data.combat")
 local LAYOUT = require("data.layout")
 
@@ -16,9 +17,10 @@ local SIEGE = COMBAT.siege
 local WALL_X = LAYOUT.night.wall.x + LAYOUT.night.wall.w
 
 function WallSiege.install(Combat)
-    -- 방벽을 한 번 친다 (mult = 방벽 피해 배율, 생략하면 1)
+    -- 방벽을 한 번 친다 (mult = 방벽 피해 배율, 생략하면 1 — 공격 버프 atk_x2 면 그 배율도)
     function Combat:_hit_wall(monster, mult)
-        local hit = EventBus.emit("combat:wall_hit", { monster = monster, damage = monster.damage * (mult or 1), x = WALL_X, y = monster.y,
+        local damage = monster.damage * (mult or 1) * MonsterBuffs.dealt_mult(monster)
+        local hit = EventBus.emit("combat:wall_hit", { monster = monster, damage = damage, x = WALL_X, y = monster.y,
             combat = self })
         local damage = self.hero:guard(monster, hit.damage)        -- 주인공이 방벽 곁이면 방어력만큼 막고 반격한다
         self._workshop:damage_hp(math.max(1, math.floor(damage + 0.5)), "monster")

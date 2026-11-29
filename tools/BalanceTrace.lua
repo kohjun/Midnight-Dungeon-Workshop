@@ -43,8 +43,10 @@ end
 
 -- 계열별 봉인 후보 { archetype = item } (보유 유물 · 저주 대가 없음 · 영역/칸 순서로 결정론적)
 -- 전과 0 손님도 UV 로 훑어야 하는가: 캠페인은 은빛 인장이 UV 로만 보인다
+-- 은빛 인장이 숨을 수 있는 날만 모든 손님을 훑는다 (다음 수기가 열린 날 — 수기 창이 그 일차를 알려 준다, 다 모았으면 훑지 않는다)
 function BalanceTrace.wants_scan(w)
-    return w.master_trace ~= nil
+    local mt = w.master_trace
+    return mt ~= nil and mt:_seal_open(w.day)
 end
 
 function BalanceTrace.candidates(w)
@@ -178,14 +180,16 @@ function BalanceTrace.plan_day(w, record)
     if w.master_trace == nil or w.inventory:get("furnace", 1) ~= nil then
         return
     end
-    local BalanceForge = require("tools.BalanceForge")
+    local BalanceForge, savings = require("tools.BalanceForge"), require("tools.BalanceGuild").savings
     local lighting = w.day >= LIGHT_FROM
     local budget = lighting and LIGHT_PER_DAY or GROW_PER_DAY
     for _, entry in ipairs(forge_list(w, lighting)) do
         if budget <= 0 then
             break
         end
-        if BalanceForge.affordable(w, entry.item) then
+        -- 성장 강화(+4 까지)는 다음 결계 유지비 적립분을 건드리지 않는다 — 패치 E 보급품 값이 오른 뒤 첫 달 퇴거의 원인 (점화 강화는 그대로)
+        local saved = lighting or w.gold - (w.forge:cost(entry.item) or 0) >= savings(w)
+        if saved and BalanceForge.affordable(w, entry.item) then
             budget = budget - 1
             BalanceForge.forge_item(w, entry.item, record, "forge_trace")
         end

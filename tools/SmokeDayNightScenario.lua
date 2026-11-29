@@ -85,7 +85,10 @@ function SmokeDayNightScenario.build(S, ctx, env)
     add(S.button("uv"), S.expect_event("ui:tool_changed"))
     add(S.sweep_bench(true), S.expect_event("appraisal:grade_revealed"), S.expect_event("appraisal:scan_complete"))
     add(S.move(bench_x + 20, bench_y - 10), S.wait(3), S.cursor("appraise", bench_x + 20, bench_y - 10), S.shot("uv_scan"), S.release(bench_x + 20, bench_y - 10))
-    add(S.button("uv"), S.button("buy"), S.expect_event("appraisal:item_bought"), S.wait_seconds(0.6),
+    add(S.check("the UV scanner switches itself off once the scan is complete", function()
+        return StateManager.current():get_input().tool == "none"
+    end))
+    add(S.button("buy"), S.expect_event("appraisal:item_bought"), S.wait_seconds(0.6),
         S.check("the guest leaves with footsteps after the sale", function()
             return ctx.missing_assets or (require("systems.Audio").stats().played.guest_footsteps_out or 0) > 0
         end))
@@ -95,8 +98,9 @@ function SmokeDayNightScenario.build(S, ctx, env)
     end))
     add(S.button("brush"), S.expect_event("ui:tool_changed"))
     add(S.scrub(5, true, false), S.shot("scrub"), S.scrub(25, false, true), S.expect_event("appraisal:cleaned"))
-    add(S.button("brush"))
-    add(S.check("cleaning used purified water", function() return workshop().supplies.water < 100 end))
+    add(S.check("cleaning used purified water and the brush switched itself off", function()
+        return workshop().supplies.water < 100 and StateManager.current():get_input().tool == "none"
+    end))
     add(S.button("guild"), S.wait(12), S.click_rect(require("ui.GuildModalView").tab_rect(2), "guild: shop tab"), S.wait(4),
         S.click_rect(GuildShopTab.slot_rect(1), "guild: pick water on the shelf"),
         S.click_rect(GuildShopTab.buy_rect(), "guild: buy water"), S.expect_event("shop:purchased"),

@@ -5,6 +5,8 @@
 --   균열 아이기스(스승만): 체력이 aegis.at 이하로 처음 내려가면 보랏빛 보호막(받는 피해 x(1 - reduction)) — 과부하 각성 중의 타격
 --   (감쇄 전 피해 / 최대 체력 × gauge.overdrive), 저스트 가드(gauge.just_guard), Q 스킬 적중(gauge.skill)이 파훼 게이지를 채우고
 --   1 이 되면 깨지며 groggy 초 그로기(멈춤 · 받는 피해 x groggy_mult) → 2페이즈(쉬는 시간 x phase2_gap)
+-- 버프 스킬(패치 E — systems/MonsterBuffs, data/monster_buffs.lua 의 portal): 아군이 없으니 자신에게 차례로 건다 — 1회 방어막
+--   (다음 타격 1회 흡수) · 공격 2배 · 받는 피해 절반 · 자기 강화. 경직 · 그로기가 예고를 끊고, 저스트 가드는 활성 버프 하나를 푼다
 -- 이벤트: "portal:aegis_raised" · "portal:aegis_broken" · "portal:groggy_ended" · "portal:boss_down" · "portal:boss_pattern"
 
 local Class = require("lib.classic")
@@ -12,7 +14,9 @@ local EventBus = require("core.EventBus")
 local RNG = require("core.RNG")
 local Physics = require("systems.PortalPhysics")
 local PortalPatterns = require("systems.PortalPatterns")
+local MonsterBuffs = require("systems.MonsterBuffs")
 local PORTAL = require("data.portal_combat")
+local BUFFS = require("data.monster_buffs")
 
 local PortalBoss = Class:extend()
 
@@ -22,13 +26,25 @@ function PortalBoss:new(combat, id)
     self._combat, self.id, self.spec = combat, id, spec
     self.x, self.y = Physics.at(PORTAL.arena.boss_start.x, PORTAL.arena.boss_start.y)
     self.facing = -1
-    self.max_hp = spec.hp * (combat.hp_mult or 1)
+    self.max_hp = spec.hp * (combat.hp_mult or 1) * (combat.hp_ramp or 1)
     self.hp = self.max_hp
     self.width, self.height = spec.width, spec.height
     self.state, self.timer, self.run, self.pattern, self.last = "idle", spec.gap[2], nil, nil, nil
     self.stagger, self.groggy, self.slow_mult, self.slow_time, self.burn_dps, self.burn_time = 0, 0, 1, 0, 0, 0
     self.aegis, self.aegis_done, self.phase, self.airborne, self.dead = nil, false, 1, false, false
     self._rng = RNG.stream("portal")
+    self._buff_list, self._buff_index = BUFFS.enabled and BUFFS.portal[id] or {}, 0
+    self._buff_ctx = { rng = RNG.stream("buffs"), engaged = true, portal = true, cooldown_mult = BUFFS.portal.cooldown_mult }
+    self:_next_skill()
+end
+
+-- 다음 버프 스킬로 (delay = 그 스킬까지 기다릴 초, 생략하면 스킬의 first 범위)
+function PortalBoss:_next_skill(delay)
+    if #self._buff_list == 0 then
+        return
+    end
+    self._buff_index = self._buff_index % #self._buff_list + 1
+    MonsterBuffs.give_skill(self, self._buff_list[self._buff_index], self._buff_ctx.rng, delay)
 end
 
 function PortalBoss:slow(mult, time)
@@ -74,7 +90,11 @@ function PortalBoss:take_damage(amount, opts)
     if self.dead or amount <= 0 then
         return 0
     end
-    local dealt = amount * self:damage_mult()
+    if MonsterBuffs.consume_shield(self) then                 -- 1회 방어막: 이 타격은 통째로 막힌다
+        EventBus.emit("monster:shield_broken", { monster = self, x = self.x, y = self.y - self.height * 0.55, portal = true })
+        return 0
+    end
+    local dealt = amount * self:damage_mult() * MonsterBuffs.taken_mult(self)
     self.hp = math.max(0, self.hp - dealt)
     if self.aegis ~= nil then
         local gauge = self.spec.aegis.gauge
@@ -129,7 +149,13 @@ function PortalBoss:_tick(dt)
     end
     if self.burn_time > 0 then
         self.burn_time = math.max(0, self.burn_time - dt)
-        self.hp = math.max(1, self.hp - self.burn_dps * dt * self:damage_mult())
+        self.hp = math.max(1, self.hp - self.burn_dps * dt * self:damage_mult() * MonsterBuffs.taken_mult(self))
+    end
+    MonsterBuffs.update(self, dt)
+    local ctx = self._buff_ctx
+    ctx.interrupted = self.stagger > 0 or self.groggy > 0
+    if self.skill ~= nil and MonsterBuffs.tick_skill(self, dt, ctx) == "cast" then
+        self:_next_skill(BUFFS.skills[self.skill.id].cooldown * ctx.cooldown_mult)
     end
 end
 

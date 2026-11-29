@@ -53,7 +53,7 @@ return {
             "Good lots vanish fast. Hurry, {address}.",
         },
         tab_shop = {
-            "Supplies always cost the same. The guild's ledger is honest.",
+            "Buy the same supply twice in a day and the price climbs. It goes back to the ledger every morning.",
             "Grab UV batteries and purifying water before you run dry.",
             "Only one tempering stone is released per day. Use it well.",
         },

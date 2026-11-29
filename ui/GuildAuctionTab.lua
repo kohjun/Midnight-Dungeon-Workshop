@@ -5,6 +5,7 @@
 --   세션 중: 위 띠 = 남은 시간 막대 "32초" · 오늘 n / 1 · 보유 골드 (창을 닫아도 흐른다 — [길드] 버튼 배지)
 --   매물 줄(최대 5): 종류 태그(팝니다 금빛 · 삽니다 청록) · 그림 · 이름 "+N 이름 | 3성" · 값 "N G | 시세 x1.05" · 남은 수명 막대 ·
 --   [구매 N G] / [판매 N G] (골드 부족 · 맞는 내 유물 없음이면 어둡게). 서술 문장 없음, 한 줄 안의 구분은 "|" 세로선.
+--   매물 줄에 마우스를 올리면 그 유물 정보 툴팁 (ui/AuctionTooltip — 길드 창이 맨 위에 draw_overlay 로 그린다)
 --   좌표(스모크 테스트): GuildAuctionTab.start_rect() · row_rect(i) · button_rect(i)
 
 local Class = require("lib.classic")
@@ -16,6 +17,7 @@ local Icons = require("ui.Icons")
 local ItemRenderer = require("ui.ItemRenderer")
 local EvolutionText = require("ui.EvolutionText")
 local GuildAuctionHero = require("ui.GuildAuctionHero")
+local AuctionTooltip = require("ui.AuctionTooltip")
 local AUCTION = require("data.auction")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
@@ -44,6 +46,7 @@ end
 
 function GuildAuctionTab:new(workshop, clerk)
     self._workshop, self._clerk = workshop, clerk
+    self._px, self._py = -1, -1
     local auction = workshop.auction
     self._start = Button(GuildAuctionTab.start_rect(), function() return I18n.t("auction.start") end, {
         style = "accent", icon = "hourglass", text = { role = "ui", size = 20 }, hover_scale = 0.05,
@@ -100,6 +103,7 @@ function GuildAuctionTab:_row_ok(i)
 end
 
 function GuildAuctionTab:update(dt, pointer_x, pointer_y)
+    self._px, self._py = pointer_x, pointer_y
     self._start:update(dt, pointer_x, pointer_y)
     for _, button in ipairs(self._rows) do
         button:update(dt, pointer_x, pointer_y)
@@ -153,6 +157,10 @@ local function draw_listing(self, i, listing)
     local sell = listing.kind == "sell"
     local color = sell and SELL_COLOR or BUY_COLOR
     Frame.inset(r.x, r.y, r.w, r.h, 8)
+    if self:hovered_row() == i then
+        Draw.set_color(color, 0.08)
+        LG.rectangle("fill", r.x, r.y, r.w, r.h, 8, 8)
+    end
     Draw.set_color(color, 0.85)
     LG.rectangle("fill", r.x + 4, r.y + 4, 6, r.h - 8, 3, 3)
     Draw.text(I18n.t(sell and "auction.kind_sell" or "auction.kind_buy"), r.x + 16, r.y + 8, 80, "left", "label", color)
@@ -178,6 +186,26 @@ local function draw_listing(self, i, listing)
         text_x, r.y + 38, text_w, "left", SIZE.small, C.gold)
     bar(text_x, r.y + r.h - 12, text_w, 5, listing.life / listing.max_life, color)
     self._rows[i]:draw()
+end
+
+-- 포인터가 가리키는 매물 줄 번호 (없으면 nil)
+function GuildAuctionTab:hovered_row()
+    local auction = self._workshop.auction
+    for i = 1, auction.active and #auction.listings or 0 do
+        local r = GuildAuctionTab.row_rect(i)
+        if self._px >= r.x and self._px <= r.x + r.w and self._py >= r.y and self._py <= r.y + r.h then
+            return i
+        end
+    end
+    return nil
+end
+
+-- 창의 다른 그림 위에: 가리킨 매물의 정보
+function GuildAuctionTab:draw_overlay()
+    local i = self:hovered_row()
+    if i ~= nil then
+        AuctionTooltip.draw(self._workshop, i)
+    end
 end
 
 function GuildAuctionTab:draw()

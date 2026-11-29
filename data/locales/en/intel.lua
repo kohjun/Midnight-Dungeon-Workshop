@@ -19,6 +19,8 @@ return {
         advice_line = "Advice: {advice}",
         resist_tag = "{kind}-resistant",
         resist_line = "Resistant\n{list}",
+        buff_line = "Buff casters\n{list}",
+        buff_entry = "{name} ~{count}",
         resist_entry = "{kind} {pct}%",
     },
     meter = {

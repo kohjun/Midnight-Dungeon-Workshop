@@ -2,6 +2,7 @@
 -- 돌발 용사 매입 제안 창 (systems/SpecialBuyer 의 pending · accept · decline — 좌표 data/layout.lua 의 special_buyer, 문구 buyer.*).
 --   어두운 판(Frame.panel → ui/UiSkin panel_frame): 머리 "돌발 용사" · 용사 이름표(두건 표식 + 이름 색) / 지목한 진열장 유물 그림 ·
 --   +강화 이름 · 성급 · 각성 수 · 기준 가치 · 처분가 / 큰 금빛 제안가 + 배율 칩 "x1.42" / [판매 수락 N G] [거절].
+--   유물 그림 · 이름 쪽에 마우스를 올리면 창 오른쪽 옆에 그 유물 툴팁 (ui/Tooltip — 진열장에 놓인 값 그대로, item_rect()).
 --   Enter = 수락 · Esc = 거절 (게임 정지). SpecialBuyerModal.wants(workshop) = 답할 제안이 있는가 (ui/MorningGuild 가 연다).
 
 local Class = require("lib.classic")
@@ -17,6 +18,8 @@ local Button = require("ui.Button")
 local Lettering = require("ui.Lettering")
 local ItemRenderer = require("ui.ItemRenderer")
 local EvolutionText = require("ui.EvolutionText")
+local Tooltip = require("ui.Tooltip")
+local ITEMS = require("data.items")
 local BUYERS = require("data.special_buyers")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
@@ -52,11 +55,21 @@ function SpecialBuyerModal.button_rect(i)
     return { x = x, y = L.y + L.h - L.button_h - 44, w = L.button_w, h = L.button_h }
 end
 
+-- 유물 그림 + 이름 · 값 줄: 호버 툴팁 자리
+function SpecialBuyerModal.item_rect()
+    return { x = L.x + 40, y = L.y + 126, w = L.w - 80, h = 150 }
+end
+
+function SpecialBuyerModal:is_item_hovered()
+    local r = SpecialBuyerModal.item_rect()
+    return self.offer ~= nil and self._px >= r.x and self._px <= r.x + r.w and self._py >= r.y and self._py <= r.y + r.h
+end
+
 function SpecialBuyerModal:new(workshop)
     self._workshop, self.kind = workshop, "buyer"
     self.offer = workshop.buyer:pending()
     self.closed = self.offer == nil
-    self._time = 0
+    self._time, self._px, self._py = 0, -1, -1
     self._anim = { alpha = 0, rise = 24 }
     self._tweens = Tween.Group()
     self._tweens:to(self._anim, 0.3, { alpha = 1, rise = 0 }):ease("out_back")
@@ -80,7 +93,7 @@ function SpecialBuyerModal:decline()
 end
 
 function SpecialBuyerModal:update(dt, pointer_x, pointer_y)
-    self._time = self._time + dt
+    self._time, self._px, self._py = self._time + dt, pointer_x, pointer_y
     self._tweens:update(dt)
     for _, button in ipairs(self._buttons) do
         button:update(dt, pointer_x, pointer_y)
@@ -132,6 +145,11 @@ function SpecialBuyerModal:draw()
     Draw.label_text(name, hx - nw / 2 + 2, hy - 11, nw + 4, "left", "button", hero.color, a)
     local item, box = offer.item, { x = L.x + 40, y = L.y + 126, w = 150, h = 150 }
     Frame.inset(box.x, box.y, box.w, box.h, 10, { 0.10, 0.09, 0.12 })
+    if self:is_item_hovered() then
+        Draw.set_color(C.gold, 0.8 * a)
+        LG.setLineWidth(2)
+        LG.rectangle("line", box.x, box.y, box.w, box.h, 10, 10)
+    end
     ItemRenderer.draw(item, box.x + box.w / 2, box.y + box.h / 2 - 6, 104, { time = self._time })
     EvolutionText.draw_pips(item, box.x + box.w / 2, box.y + box.h - 14, box.w)
     local tx, tw = box.x + box.w + 24, L.w - box.w - 104
@@ -159,6 +177,10 @@ function SpecialBuyerModal:draw()
     end
     Draw.text(I18n.t("buyer.hint"), L.x, L.y + L.h - 34, L.w, "center", "label", C.text_dim, a)
     LG.pop()
+    if self:is_item_hovered() then
+        Tooltip.draw_beside(Tooltip.lines(item, self._workshop:grid_stats().stats[item], self._workshop), L.tip.x, L.tip.y,
+            ITEMS.grades[item.grade].color)
+    end
 end
 
 return SpecialBuyerModal

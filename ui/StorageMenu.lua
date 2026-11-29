@@ -1,14 +1,15 @@
 -- ui/StorageMenu.lua
--- 임시 거치대(storage) 유물 우클릭 컨텍스트 메뉴 (ui/WorkshopInput 이 소유).
--- 거치대 칸의 유물을 우클릭하면 아이템 분류(무기 · 방어구 · 유물)에 맞는 이동(장착 · 진열장 · 용광로 · 작업대)과
--- 즉시 판매(+N G) 선택지를 띄운다. UiSkin(tooltip_frame · btn_* · divider)을 우선 사용하고 에셋 누락 시 코드 폴백한다.
+-- 유물 우클릭 컨텍스트 메뉴 (ui/WorkshopInput 이 소유 — 줄 목록 ui/StorageMenuActions).
+-- 임시 거치대의 유물 · 진열장과 주인공 장비창의 무기를 우클릭하면 분류에 맞는 이동(장착 · 진열장 · 거치대 · 용광로 · 작업대)과
+-- 무기의 [흡수](ui/AbsorbSelect 재료 고르기), 거치대의 즉시 판매(+N G)를 띄운다.
+-- UiSkin(tooltip_frame · btn_* · divider)을 우선 사용하고 에셋 누락 시 코드 폴백한다.
 
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
 local Input = require("core.Input")
 local Viewport = require("core.Viewport")
 local I18n = require("systems.I18n")
-local HeroEquip = require("systems.HeroEquip")
+local StorageMenuActions = require("ui.StorageMenuActions")
 local Draw = require("ui.Draw")
 local Slots = require("ui.Slots")
 local UiSkin = require("ui.UiSkin")
@@ -28,9 +29,10 @@ local function inside(r, x, y)
     return r ~= nil and x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h
 end
 
-function StorageMenu:new(workshop)
-    self._workshop = workshop
-    self._index = nil
+-- on_absorb(item): [흡수] 를 누르면 부른다
+function StorageMenu:new(workshop, on_absorb)
+    self._workshop, self._on_absorb = workshop, on_absorb
+    self._area, self._index = nil, nil
     self._item = nil
     self._x, self._y = 0, 0
     self._px, self._py = -1, -1
@@ -44,7 +46,7 @@ function StorageMenu:is_open()
         return false
     end
     local w = self._workshop
-    local current = w.inventory:get("storage", self._index)
+    local current = w.inventory:get(self._area, self._index)
     if not w:is_day() or current == nil or current ~= self._item or not current.owned or w.forge:is_locked(current) then
         self:close()
         return false
@@ -54,55 +56,15 @@ end
 
 function StorageMenu:close()
     local was = self._index ~= nil
-    self._index, self._item, self._rows, self._rect = nil, nil, {}, nil
+    self._area, self._index, self._item, self._rows, self._rect = nil, nil, nil, {}, nil
     return was
-end
-
-function StorageMenu:_build_actions(item, index)
-    local w = self._workshop
-    local actions = {}
-    local function add(id, label, enabled, style, run)
-        actions[#actions + 1] = { id = id, label = label, enabled = enabled, style = style or "normal", run = run }
-    end
-    if item.category == "armor" then
-        local slot = HeroEquip.slot_index(item.equip_slot)
-        local worn = w.inventory:get(HeroEquip.AREA, slot) ~= nil
-        add("equip", I18n.t(worn and "hero.rack_menu.equip_swap" or "hero.rack_menu.equip"), w:gear_open(), "normal", function()
-            w:move_item("storage", index, HeroEquip.AREA, slot)
-        end)
-    elseif item.category == "weapon" then
-        local worn = w.inventory:get(HeroEquip.AREA, HeroEquip.slot_index("weapon")) ~= nil
-        add("equip", I18n.t(worn and "hero.rack_menu.weapon_swap" or "hero.rack_menu.equip_weapon"), w:gear_open(), "normal", function()
-            w:move_item("storage", index, HeroEquip.AREA, HeroEquip.slot_index("weapon"))
-        end)
-    end
-    if item.category == "weapon" or item.category == "relic" then
-        add("grid", I18n.t("hero.rack_menu.to_grid"), w:free_grid_cell() ~= nil, "normal", function()
-            local cell = w:free_grid_cell()
-            if cell ~= nil then
-                w:move_item("storage", index, "grid", cell)
-            end
-        end)
-    end
-    add("furnace", I18n.t("hero.rack_menu.to_furnace"), w.forge.forging == nil, "normal", function()
-        w:move_item("storage", index, "furnace", 1)
-    end)
-    add("bench", I18n.t("hero.rack_menu.to_bench"), not w.appraisal:has_customer(), "normal", function()
-        w:move_item("storage", index, "bench", 1)
-    end)
-    actions[#actions + 1] = { divider = true }
-    add("sell", I18n.t("hero.rack_menu.sell", { price = w:sale_price(item) }), w:allows("sell"), "accent", function()
-        local cx, cy = Slots.center("storage", index)
-        w.appraisal:sell_slot("storage", index, cx, cy)
-    end)
-    return actions
 end
 
 function StorageMenu:_layout()
     if self._item == nil then
         return
     end
-    local actions = self:_build_actions(self._item, self._index)
+    local actions = StorageMenuActions.build(self._workshop, self._area, self._index, self._item, self._on_absorb)
     local h = PAD * 2 + HEAD_H + DIV_H
     for _, entry in ipairs(actions) do
         h = h + (entry.divider and DIV_H or (ROW_H + GAP))
@@ -126,15 +88,16 @@ function StorageMenu:_layout()
     end
 end
 
-function StorageMenu:open(index)
+-- 그 칸의 유물이 메뉴를 여는 것이 아니면 false (호출 측이 빠른 교체를 한다)
+function StorageMenu:open(area, index)
     local w = self._workshop
-    local item = w.inventory:get("storage", index)
-    if not w:is_day() or item == nil or not item.owned or w.forge:is_locked(item) then
+    local item = w.inventory:get(area, index)
+    if not w:is_day() or not StorageMenuActions.handles(area, item) or not item.owned or w.forge:is_locked(item) then
         self:close()
         return false
     end
-    local sx, sy, size = Slots.rect("storage", index)
-    self._index, self._item = index, item
+    local sx, sy, size = Slots.rect(area, index)
+    self._area, self._index, self._item = area, index, item
     self._x, self._y = sx + size / 2 - WIDTH / 2, sy + size + 6
     self._open_t = 0
     self:_layout()
@@ -165,7 +128,7 @@ function StorageMenu:hovered_action(x, y)
     return nil
 end
 
--- 스모크 테스트용 버튼 좌표 조회 ("equip" | "grid" | "furnace" | "bench" | "sell")
+-- 스모크 테스트용 버튼 좌표 조회 ("absorb" | "equip" | "grid" | "rack" | "furnace" | "bench" | "sell")
 function StorageMenu:action_rect(id)
     if not self:is_open() then
         return nil
@@ -184,9 +147,7 @@ function StorageMenu:mousepressed(x, y, button)
     end
     if Input.is_mouse_action(button, "cancel") then
         local area, index = Slots.at(x, y)
-        if area == "storage" and self._workshop.inventory:get("storage", index) ~= nil then
-            self:open(index)
-        else
+        if area == nil or not self:open(area, index) then
             self:close()
         end
         return true

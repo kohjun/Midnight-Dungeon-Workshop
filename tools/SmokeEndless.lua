@@ -102,7 +102,8 @@ local function check_elite(e)
     e.combat:set_dawn_gate(false)
     check(e:start_night() and e.phase == "portal" and e.portal ~= nil, "the elite night enters the portal")
     local boss = e.portal.boss
-    check(math.abs(boss.max_hp - require("data.portal_combat").bosses.warden.hp * ENDLESS.portal.hp_base) < 1e-6
+    local ramp = require("systems.DayHpRamp").portal(e.difficulty_id, e.day)     -- 패치 E 일차 체력 곡선 몫 (포탈 보스)
+    check(math.abs(boss.max_hp - require("data.portal_combat").bosses.warden.hp * ENDLESS.portal.hp_base * ramp) < 1e-6
         and e.portal.damage_mult == ENDLESS.portal.damage_base, "the elite warden is empowered")
     e.portal.intro = 0
     boss.hp = 1

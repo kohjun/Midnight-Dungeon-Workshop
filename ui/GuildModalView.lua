@@ -190,6 +190,10 @@ function GuildModalView:draw()
     self:tab_view():draw()                    -- 갱신일 아침 잠금 안내는 의뢰 탭 갱신 패널이 붉게 맥동한다
     self._close:draw()
     LG.pop()
+    local view = self:tab_view()
+    if view.draw_overlay ~= nil then          -- 경매 매물 정보 툴팁
+        view:draw_overlay()
+    end
 end
 
 return GuildModalView
