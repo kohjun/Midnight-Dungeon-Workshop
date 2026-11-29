@@ -1,8 +1,10 @@
 -- data/forge.lua
 -- 연금술 용광로 +1 ~ +10 강화 (systems/Forge · entities/Item · ui/FurnaceView · ui/ForgeDrama · ui/ForgeTier). 로직 없음.
 --   levels[N] = +N 으로 올리는 시도: gold · stones(연마석) 비용(시작할 때 낸다, 실패해도 돌려주지 않음), chance(기본 성공률),
---               fail = 실패 시 결과 — "keep"(단계 유지) | "down"(-1 하락) | "risk"(destroy 확률로 파괴, 나머지는 -1 하락)
---               (+1 은 실패가 없다). 성공률에는 난이도·영구 스탯·공방 개조 보정을 더한다 (max_chance 상한, 100% 단계는 그대로)
+--               fail = 실패 시 결과 — "keep"(단계 유지) | "down"(-1 하락) | "risk"(destroy 확률로 파괴, 나머지는 -1 하락).
+--               성공률에는 난이도·영구 스탯·공방 개조 보정을 더한다 (max_chance 상한 — +1 도 95% 를 넘지 않는다).
+--               골드 비용은 예전 표(40 · 60 · 90 · 135 · 195 · 270 · 375 · 510 · 675 · 900) × (1.1 + 0.07 × (N − 1)), 5 G 단위 —
+--               높은 단계일수록 더 가파르게 오른다 (+1 x1.1 → +10 x1.73)
 --   power[N]  = +N 의 화력 배율 — 지수 곡선 4.8^(N/10) (+10 = x4.8). 증폭기·유물의 시너지 배율도 같은 배율로 커진다
 --   판매가는 기준 가치(성급 기본가 + 기대 강화 비용, systems/ItemValuation)의 50% — 되팔려고 강화하면 언제나 손해
 --   강화에 성공하면 내구도가 100% 로 돌아오고(실패는 그대로), +10 은 '불멸 각인' (data/durability.lua)
@@ -13,16 +15,16 @@ return {
     max_level = 10,
     max_chance = 0.95,
     levels = {
-        { gold = 40, stones = 0, chance = 1.00 },
-        { gold = 60, stones = 1, chance = 0.88, fail = "keep" },
-        { gold = 90, stones = 1, chance = 0.76, fail = "keep" },
-        { gold = 135, stones = 2, chance = 0.64, fail = "down" },
-        { gold = 195, stones = 2, chance = 0.52, fail = "down" },
-        { gold = 270, stones = 3, chance = 0.40, fail = "risk", destroy = 0.15 },
-        { gold = 375, stones = 3, chance = 0.30, fail = "risk", destroy = 0.20 },
-        { gold = 510, stones = 4, chance = 0.22, fail = "risk", destroy = 0.25 },
-        { gold = 675, stones = 5, chance = 0.14, fail = "risk", destroy = 0.30 },
-        { gold = 900, stones = 6, chance = 0.08, fail = "risk", destroy = 0.35 },
+        { gold = 45, stones = 0, chance = 0.95, fail = "keep" },
+        { gold = 70, stones = 1, chance = 0.88, fail = "keep" },
+        { gold = 110, stones = 1, chance = 0.76, fail = "keep" },
+        { gold = 175, stones = 2, chance = 0.64, fail = "down" },
+        { gold = 270, stones = 2, chance = 0.52, fail = "down" },
+        { gold = 390, stones = 3, chance = 0.40, fail = "risk", destroy = 0.15 },
+        { gold = 570, stones = 3, chance = 0.30, fail = "risk", destroy = 0.20 },
+        { gold = 810, stones = 4, chance = 0.22, fail = "risk", destroy = 0.25 },
+        { gold = 1120, stones = 5, chance = 0.14, fail = "risk", destroy = 0.30 },
+        { gold = 1560, stones = 6, chance = 0.08, fail = "risk", destroy = 0.35 },
     },
     power = { 1.17, 1.37, 1.60, 1.87, 2.19, 2.56, 3.00, 3.51, 4.10, 4.80 },
 

@@ -2,10 +2,11 @@
 -- 작업대 아래 용광로 구역 (ui/WorkbenchView 가 부른다, 좌표 LAYOUT.day.furnace_*). 규칙 계산 없음 — systems/Forge 에 묻는다.
 --   왼쪽 용광로 칸: 열기 · 바닥 모루(ui_anvil, 원화가 없으면 코드 모루) · 유물은 모루 윗면(작업면)에 얹힌다 — 접지 그림자 ·
 --                  화로 반사광 · 강화 중이면 박자 맞춰 두드리는 망치와 불티 (모루 위치 · 작업면 비율은 data/art.lua 의 anvil)
---   오른쪽 안내판(간결 · 심볼 위주): 큰 "+4 → +5"(다음 등급 색) · 지금 내구도 % · [금화] 비용 [숫돌] 연마석(보유 n) 칩 ·
+--   오른쪽 안내판(간결 · 심볼 위주): 큰 "+4 → +5"(다음 등급 색) · 지금 내구도 % · [금화] 비용 [숫돌] 연마석(보유 n) 칩
+--                  (ui/FurnaceCostRow — 아이콘은 상단 HUD 와 같은 원화, 한 줄이 안내판 폭에 맞게 글자 크기를 고른다) ·
 --                  결과 확률 막대(성공 초록 · 유지 회색 · 하락 호박 · 파괴 붉은색)와 수치 · [체크] "성공 = 내구도 100%"
 --   빈 용광로: "유물을 모루에 올려 강화하세요" + +1~+10 성공률 미니 막대그래프(막대 높이 = 성공률, 색 = 실패하면 어떻게 되나) ·
---             색 범례(안전 · 유지 · -1 · 파괴 위험) · [체크] "성공 = 내구도 100%" · +10: 불멸 안내 · 강화 중: 진행 막대
+--             색 범례(표에 나오는 것만 — 유지 · -1 · 파괴 위험) · [체크] "성공 = 내구도 100%" · +10: 불멸 안내 · 강화 중: 진행 막대
 
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
@@ -13,9 +14,8 @@ local Frame = require("ui.Frame")
 local Slots = require("ui.Slots")
 local ItemRenderer = require("ui.ItemRenderer")
 local ItemStatus = require("ui.ItemStatus")
-local ForgeTier = require("ui.ForgeTier")
+local FurnaceCostRow = require("ui.FurnaceCostRow")
 local SpriteBank = require("ui.SpriteBank")
-local WorkbenchFlow = require("ui.WorkbenchFlow")
 local HudSymbols = require("ui.HudSymbols")
 local FORGE = require("data.forge")
 local ART = require("data.art")
@@ -149,15 +149,6 @@ local function draw_odds_labels(odds, x, y, w)
     end
 end
 
--- [심볼] 숫자 칩 (가격표 바탕) — 끝 x 를 돌려준다
-local function chip(symbol, text, x, y, color)
-    local font = Draw.font({ role = "ui", size = 17 })
-    WorkbenchFlow.price_tag(text, SIZE.small, x + 18, y, color)
-    HudSymbols.draw(symbol, x + 8, y + 10, 18)
-    Draw.label_text(text, x + 20, y + 1, font:getWidth(text) + 4, "left", { role = "ui", size = 17 }, color)
-    return x + 34 + font:getWidth(text)
-end
-
 -- [체크] 성공 = 내구도 100%
 local function reset_line(x, y, w, color)
     HudSymbols.draw("check", x + 7, y + 8, 14)
@@ -176,22 +167,13 @@ local function draw_item_panel(workshop, forge, item, info)
         Draw.label_text(I18n.t("bench.forge_immortal_note"), info.x, info.y + 66, info.w, "left", SIZE.small, C.text_dim)
         return
     end
-    local tier = ForgeTier.of(item.level + 1)
-    local step = I18n.t("bench.forge_step", { from = item.level, to = item.level + 1 })
-    Draw.label_text(step, info.x, info.y + 24, 120, "left", { role = "ui", size = 24 }, tier and tier.color or C.text)
-    local gold, stones = forge:cost(item)
-    local x = chip("coin", tostring(gold), info.x + 110, info.y + 30, workshop.gold < gold and C.danger or C.gold)
-    if stones > 0 then
-        x = chip("whetstone", tostring(stones), x + 2, info.y + 30, workshop.tempering_stones < stones and C.danger or C.stone)
-        Draw.label_text(I18n.t("bench.forge_have", { have = workshop.tempering_stones }), x - 4, info.y + 33, info.x + info.w - x + 4,
-            "left", "label", C.text_dim)
-    end
+    FurnaceCostRow.draw(workshop, item, info.x, info.y + 41, info.w)      -- "+4 → +5" · [금화] · [숫돌] · 보유 n
     FurnaceView.draw_odds(odds, info.x, info.y + 62, info.w, 12)
     draw_odds_labels(odds, info.x, info.y + 80, info.w)
     reset_line(info.x, info.y + 106, info.w, state == "broken" and C.danger or C.link_boost)
 end
 
--- 실패하면 어떻게 되나: 없음(안전) · 유지 · 하락 · 파괴 위험
+-- 실패하면 어떻게 되나: 없음(안전) · 유지 · 하락 · 파괴 위험 (지금 표에는 실패 없는 단계가 없다 — +1 도 5% 유지)
 local function fail_kind(spec)
     return spec.fail == nil and "success" or (spec.fail == "risk" and "destroy" or spec.fail)
 end
@@ -210,13 +192,19 @@ local function draw_empty_panel(forge, info)
         LG.rectangle("fill", x + 3, bottom - h, cell - 6, h, 2, 2)
         Draw.text("+" .. i, x, bottom + 1, cell, "center", 11, C.text_dim)
     end
-    local x = info.x                                         -- 색 범례
+    local used = {}                                          -- 색 범례 (표에 실제로 나오는 실패 결과만)
+    for _, spec in ipairs(FORGE.levels) do
+        used[fail_kind(spec)] = true
+    end
+    local x = info.x
     for _, key in ipairs(ODDS_ORDER) do
-        local text = I18n.t("bench.furnace_legend_" .. key)
-        Draw.set_color(ODDS[key])
-        LG.rectangle("fill", x, info.y + 100, 9, 9, 2, 2)
-        Draw.label_text(text, x + 12, info.y + 97, 70, "left", SIZE.tiny, C.text)
-        x = x + 18 + Draw.font(SIZE.tiny):getWidth(text)
+        if used[key] then
+            local text = I18n.t("bench.furnace_legend_" .. key)
+            Draw.set_color(ODDS[key])
+            LG.rectangle("fill", x, info.y + 100, 9, 9, 2, 2)
+            Draw.label_text(text, x + 12, info.y + 97, 70, "left", SIZE.tiny, C.text)
+            x = x + 18 + Draw.font(SIZE.tiny):getWidth(text)
+        end
     end
     reset_line(info.x, info.y + 116, info.w, C.link_boost)
 end

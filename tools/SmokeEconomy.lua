@@ -219,8 +219,8 @@ local function check_difficulties()
     local apprentice = Workshop({ difficulty = "apprentice" })
     local blade = Item("flame_sword", {})
     blade.level = 3                              -- +4 기본 64% + 견습 10%p
-    check(math.abs(apprentice.forge:chance(blade) - 0.74) < 1e-9 and apprentice.forge:chance(Item("flame_sword", {})) == 1,
-        "apprentice forge bonus: +4 74%, +1 stays 100%")
+    check(math.abs(apprentice.forge:chance(blade) - 0.74) < 1e-9 and apprentice.forge:chance(Item("flame_sword", {})) == 0.95,
+        "apprentice forge bonus: +4 74%, +1 capped at 95%")
     apprentice:destroy()
     return abyss_cursed, apprentice_cursed
 end

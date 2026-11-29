@@ -135,7 +135,7 @@ local function check_stones_and_forge()
     w.gold, w.tempering_stones = 1000, 3
     check(w.forge:start() and w.tempering_stones == 2 and w.gold == 1000 - FORGE.levels[2].gold, "+2 spends gold and one stone")
     w.forge.forging = nil
-    item.level = 9
+    item.level, w.gold = 9, 100000                          -- 골드는 넉넉히 — 연마석 부족이 사유가 되게
     local g10, s10 = w.forge:cost(item)
     check(g10 == FORGE.levels[10].gold and s10 == 6 and w.forge:cost_block(item) == "disabled.forge_no_stones", "+10 costs six stones")
     w:destroy()

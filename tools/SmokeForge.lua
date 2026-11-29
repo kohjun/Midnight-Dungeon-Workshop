@@ -1,11 +1,12 @@
 -- tools/SmokeForge.lua
 -- 용광로 +1 ~ +10 헤드리스 검사 (SmokeTest 가 SmokeQuests 다음에 실행) — data/forge.lua · systems/Forge · ui/FurnaceView · ui/ForgeTier:
---   결과 확률표(합 1 · +1 100% · +2~3 유지 · +4~5 하락 · +6 이상 하락/파괴 비율) · 지수 화력 곡선(+10 = x4.8) · 증폭기 시너지 배율
+--   결과 확률표(합 1 · +1 95% (실패 = 유지) · 보정해도 95% 상한 · 골드 비용 증가 폭이 단계마다 커진다 · +2~3 유지 · +4~5 하락 · +6 이상 하락/파괴 비율) · 지수 화력 곡선(+10 = x4.8) · 증폭기 시너지 배율
 --   기준 가치: 기대 강화 비용 = Σ(비용 / 성공률) · 기준 가치 = 성급 기본가 + 그 합 · 일반 판매 50% · [판매] = 그 값 · 3성 = 성급 x9 ·
 --     모든 원형(전설 · 세척) +1 되팔기 손해
 --   결과 경로(고정): 성공 = +1 · 내구도 100% / 유지 = 단계·내구도 그대로 / 하락 = -1 · 내구도 그대로 / 파괴 = 사라짐 · 고철 · 잃은 수 +1
 --   +10 = 불멸 각인(강화 불가 · 확률표 없음 · 사유 forge_max) · 실제 난수 +4 시도 300번 ≈ 64% (파괴 0)
---   시각 등급(+5 황금 · +7 자홍 룬 · +9 심연) · 확률 막대 픽셀 · 용광로 안내판(빈 칸 · +4 · +10) 오프스크린 렌더
+--   시각 등급(+5 황금 · +7 자홍 룬 · +9 심연) · 확률 막대 픽셀 · 용광로 안내판(빈 칸 · +4 · +10) 오프스크린 렌더 ·
+--   비용 줄이 ko · en 모든 단계(+1 ~ +10, 연마석 999)에서 안내판 폭 안 · 칩끼리 안 겹침 · 보유 줄 유지
 --   (--shots 면 smoke_furnace.png — 확률 막대 · 안내판 3종 · 등급 테두리/게이지 견본)
 
 local SmokeForge = {}
@@ -79,7 +80,12 @@ local function check_table()
         check(near(o.success + o.keep + o.down + o.destroy, 1), "odds add up to 1 at +" .. level)
     end
     item.level = 0
-    check(w.forge:odds(item).success == 1, "+1 never fails")
+    check(near(w.forge:odds(item).success, 0.95) and near(w.forge:odds(item).keep, 0.05), "+1 succeeds 95%, a miss keeps the level")
+    check(near(w.forge:chances()[1], FORGE.max_chance), "bonuses never lift +1 past the 95% cap")
+    for level = 2, FORGE.max_level do                       -- 비용은 단계가 오를수록 더 가파르게
+        local a, b = FORGE.levels[level - 1].gold, FORGE.levels[level].gold
+        check(b > a and (level < 3 or b - a > a - FORGE.levels[level - 2].gold), "forge gold rises faster each level (+" .. level .. ")")
+    end
     item.level = 1
     check(near(w.forge:odds(item).keep, 0.12) and w.forge:odds(item).destroy == 0, "+2 failure keeps the level")
     item.level = 3
@@ -111,8 +117,8 @@ local function check_paths()
     item.durability = 20
     w.inventory:place(item, "furnace", 1)
     local gold = w.gold
-    check(forge(w).outcome == "success" and item.level == 1 and item.durability == 100 and w.gold == gold - FORGE.levels[1].gold,
-        "+1: gold only, always succeeds, durability back to 100%")
+    check(forge(w, "success").outcome == "success" and item.level == 1 and item.durability == 100
+        and w.gold == gold - FORGE.levels[1].gold, "+1: gold only, success brings durability back to 100%")
     item.durability = 33
     check(forge(w, "keep").outcome == "keep" and item.level == 1 and item.durability == 33, "a kept level keeps the durability")
     item.level, item.durability = 3, 41
@@ -146,6 +152,27 @@ local INPUT = {
     time = 0, is_drop_candidate = function() return false end, drop_target = function() return nil end,
     hovered_slot = function() return nil end, hovered_item = function() return nil end, is_dragging = function() return false end,
 }
+
+-- 비용 줄("+9 → +10" · 4자리 골드 · 연마석 · 보유 n)이 ko · en 모두 안내판 폭 안에서 겹치지 않는다 (ui/FurnaceCostRow)
+local function check_cost_row(w)
+    local I18n, FurnaceCostRow = require("systems.I18n"), require("ui.FurnaceCostRow")
+    local width = require("data.layout").day.furnace_info.w
+    local item = require("systems.ItemFactory").make_ready("flame_sword", "rare", 0)
+    for _, lang in ipairs({ "ko", "en" }) do
+        I18n.set_language(lang)
+        for level = 0, 9 do
+            item.level = level
+            local texts = FurnaceCostRow.texts(w, item)
+            local row = FurnaceCostRow.layout(texts, width)
+            check(row.width <= width, string.format("%s +%d cost row fits the panel (%d > %d)", lang, level, row.width, width))
+            for i = 2, #row.parts do
+                check(row.parts[i].x >= row.parts[i - 1].x + row.parts[i - 1].w, lang .. " cost row parts do not overlap")
+            end
+            check(texts.stones == nil or row.parts[#row.parts].kind == "have", lang .. " +" .. level .. " keeps the stones held count")
+        end
+    end
+    I18n.set_language("ko")
+end
 
 local function check_visuals(shots)
     local Viewport = require("core.Viewport")
@@ -196,6 +223,7 @@ local function check_visuals(shots)
     if shots then
         canvas:newImageData():encode("png", "smoke_furnace.png")
     end
+    check_cost_row(w)
     w:destroy()
 end
 
@@ -204,7 +232,7 @@ function SmokeForge.run(log, shots)
     check_table()
     check_paths()
     check_visuals(shots)
-    log("forge ok (+1~+10 odds table, x4.8 power curve, expected-value base price + 50%% sale, no +1 resale profit, +10 amplifier x3.4, "
+    log("forge ok (+1~+10 odds table, +1 95%%, steeper costs, cost row fits ko/en, x4.8 power curve, expected-value base price + 50%% sale, no +1 resale profit, +10 amplifier x3.4, "
         .. "success/keep/drop/shatter paths with durability reset, "
         .. "+10 immortal cap, +4 ~64%% over 300 rolls, tiers +5/+7/+9, odds bar pixels, furnace panels)")
 end

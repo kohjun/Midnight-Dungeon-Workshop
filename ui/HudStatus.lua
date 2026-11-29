@@ -66,6 +66,7 @@ local function symbol(name, cx, cy, size, time)
         HudSymbols.draw(name, cx, cy, size, time)
     end
 end
+HudStatus.symbol = symbol       -- 용광로 비용 칩(ui/FurnaceView)도 상단 HUD 와 같은 금화 · 연마석 그림을 쓴다
 
 -- 칩 바탕: 먹 외곽선 + 어두운 바탕 + 황동 안쪽 선 (border = 경고 색 테두리)
 local function card(r, fill, border, border_alpha)

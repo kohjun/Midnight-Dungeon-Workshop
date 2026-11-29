@@ -51,8 +51,10 @@ function Tutorial:start()
             end, { owner = self, priority = -50 })
         end
     end
-    EventBus.subscribe("forge:failed", function()
-        EventBus.emit("ui:message", { text = I18n.t("tutorial.exploded"), kind = "warn" })
+    EventBus.subscribe("forge:failed", function(p)
+        if p.outcome == "destroyed" then        -- 유지 · 하락은 유물이 남는다 (+1 도 5% 는 유지)
+            EventBus.emit("ui:message", { text = I18n.t("tutorial.exploded"), kind = "warn" })
+        end
     end, { owner = self, priority = -50 })
 
     self:_go_to(1)

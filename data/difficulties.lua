@@ -16,7 +16,8 @@
 --   interference  : true 면 사계절 대신 달마다 포탈 균열 간섭이 단계적으로 커진다 (data/master_trace.lua 의 interference)
 --   hp_ramp       : 30일차(data/combat.lua 의 day_hp_ramp.pivot)에 닿는 마물 체력 추가 배율 — 8일차부터 부드럽게 오른다 (systems/DayHpRamp).
 --                   패치 E 에서 이 곡선 · 몬스터 버프 스킬 · 보급품 값 2배를 넣으며 pace 를 다시 맞췄다
---                   (견습 0.52 → 0.44 · 브로커 0.41 → 0.335 · 베테랑 0.205 → 0.20 · 악몽 0.2425 → 0.235 · 스승의 흔적 0.335 → 0.24 + 초기 400 → 600 G)
+--                   (견습 0.52 → 0.44 · 브로커 0.41 → 0.335 · 베테랑 0.205 → 0.20 · 악몽 0.2425 → 0.235 · 스승의 흔적 0.335 → 0.24 + 초기 400 → 600 G),
+--                   용광로 비용 곡선 · +1 95% 뒤 브로커 0.335 → 0.3325 · 스승의 흔적 0.24 → 0.25
 --   night         : 밤 레인 압박 (systems/WaveSpawner) — bonus = 밤 길이에 더하는 초(data/waves.lua 의 night 위에) ·
 --                   mid_mix = 중간급 3역할 가중치 배율 · variance = 일반 몬스터 이동속도 · 체력 편차 배율
 -- 이름·요약·브리핑 문구는 data/locales/<언어>/game.lua 의 difficulty.<id>. 로직 없음.
@@ -36,7 +37,7 @@ return {
         },
         broker = {
             tier_color = "accent", days = 60, start_gold = 400, max_hp = 100, forge_bonus = 0, tribute_mult = 1.4,
-            rp_mult = 1.5, pace = 0.335, supply_mult = 1.0, quest_tier = 2, hp_ramp = 1.75,
+            rp_mult = 1.5, pace = 0.3325, supply_mult = 1.0, quest_tier = 2, hp_ramp = 1.75,
             night = { bonus = 1, mid_mix = 1.0, variance = 1.0 },
             customer = { honest_chance = 0.45, overclaim_chance = 0.8, flaw_chance = 0.4 },
             overclock = { rate_mult = 2.5, gold_mult = 2, overheat_chance = 0.035 },
@@ -62,7 +63,7 @@ return {
         -- 사계절 대신 달마다 포탈 균열 간섭. 은빛 인장 → 스승의 수기 6편, 봉인 공명 슬롯 4칸, 마지막 밤 최종 보스 (data/master_trace.lua)
         master_trace = {
             tier_color = "uv", veiled = true, campaign = "master_trace", unlock_after = { "abyss" }, days = 60, start_gold = 600,
-            max_hp = 100, forge_bonus = 0, tribute_mult = 0.9, rp_mult = 3.0, pace = 0.24, supply_mult = 1.1, quest_tier = 3,
+            max_hp = 100, forge_bonus = 0, tribute_mult = 0.9, rp_mult = 3.0, pace = 0.25, supply_mult = 1.1, quest_tier = 3,
             interference = true, hp_ramp = 2.2,
             night = { bonus = 2, mid_mix = 1.4, variance = 1.3 },
             customer = { honest_chance = 0.38, overclaim_chance = 0.85, flaw_chance = 0.5, flaw_weights = { crack = 1, curse = 2 },
