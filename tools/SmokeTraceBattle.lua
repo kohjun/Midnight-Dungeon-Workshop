@@ -33,9 +33,19 @@ end
 -- 툴팁 줄 목록에 채워지지 않은 자리표시자가 없는지 ({ text } 표 또는 { 문구, 색 } 또는 문자열)
 local function no_holes(lines, what)
     for _, line in ipairs(lines) do
-        local chips = type(line) == "table" and line.chips or nil     -- 심볼 칩 줄: 칩마다 숫자 문구
-        local text = chips ~= nil and (chips[1] and chips[1].text or "") or (type(line) == "table" and (line.text or line[1]) or line)
-        check(type(text) == "string" and text ~= "" and not text:find("{", 1, true), what .. " has an unfilled line: " .. tostring(text))
+        local texts = {}
+        if type(line) == "table" and line.rows ~= nil then           -- 이름 / 값 표 (ui/TooltipBlocks): 칸마다 · 성급 문구
+            for _, row in ipairs(line.rows) do
+                texts[#texts + 1], texts[#texts + 2] = row[1], row[2]
+            end
+            texts[#texts + 1] = line.stars and line.stars.text or nil
+        else
+            local chips = type(line) == "table" and line.chips or nil     -- 심볼 칩 줄: 칩마다 숫자 문구
+            texts[1] = chips ~= nil and (chips[1] and chips[1].text or "") or (type(line) == "table" and (line.text or line[1]) or line)
+        end
+        for _, text in ipairs(texts) do
+            check(type(text) == "string" and text ~= "" and not text:find("{", 1, true), what .. " has an unfilled line: " .. tostring(text))
+        end
     end
 end
 
@@ -161,12 +171,12 @@ local function check_day(w, ui, shots)
         "an empty gold socket shows its coin glyph")
     local lines = Tooltip.lines(dim_curse, nil, w)
     local tip = t("trace.resonance.tip", { archetype = t("trace.resonance.archetypes.curse"), level = 5, mult = "1.5" })
-    local at = nil                                      -- 슬롯 줄은 효과 영역 끝 (그 뒤는 배치 안내 힌트 영역)
+    local at = nil                                      -- 슬롯 줄은 효과 영역 끝 (배치 안내 줄은 없다 — 튜토리얼에)
     for i, line in ipairs(lines) do
         at = line.text == tip and i or at
     end
     check(at ~= nil and lines[at].section == "effects" and lines[at - 1].text:find(t("trace.resonance.dark_state"), 1, true) ~= nil
-        and lines[#lines].section == "hint", "a dark curse socket appends its state and rule lines to the effects block")
+        and lines[#lines].section ~= "hint", "a dark curse socket appends its state and rule lines to the effects block")
     no_holes(lines, "curse socket tooltip")
     local empty = ResonanceView.slot_lines(w, SLOT.gold)
     check(empty ~= nil and #empty == 2 and empty[1].size == "tooltip_name", "an empty socket gets its own small box")
@@ -194,8 +204,11 @@ local function check_night(w, ui, shots)
     check(w.master_trace:is_complete(), "precondition: all four sockets lit")
     local gold = w.inventory:get("grid", SLOT.gold)
     local lines = require("ui.Tooltip").lines(gold, w:grid_stats().stats[gold], w)
-    check(lines[#lines - 1].text == t("trace.resonance.immortal") and lines[#lines - 1].section == "effects",
-        "a +10 relic in a socket notes its wear immunity (last effects line, before the placement hint)")
+    local last = nil
+    for _, line in ipairs(lines) do
+        last = line.section == "effects" and line or last
+    end
+    check(last ~= nil and last.text == t("trace.resonance.immortal"), "a +10 relic in a socket notes its wear immunity (last effects line)")
     no_holes(lines, "gold socket tooltip")
     w.day, w.max_hp, w.hp = 21, 100000, 100000
     check(w:start_night() and w.phase == "night" and w.portal == nil, "a plain campaign night starts")

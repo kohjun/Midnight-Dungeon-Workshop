@@ -5,8 +5,8 @@
 --   발사      : 무기 한 발마다 per_shot % 더
 --   과부하 ON : 두 마모 모두 Workshop:overclock_wear_mult() 배 (견습 = 1 — 가속 없음). "combat:wear_check" 수정자
 --              (냉각 핀·균열 프리즘)가 가속분(extra = 배율 - 1)을 줄인다 — 틱마다 한 번 발행
---   균열 결함 : x Item:wear_mult(), 그리고 진열장 상하좌우 이웃 칸의 유물도 x neighbor_wear (작동 중인 균열 유물 하나마다 곱한다 —
---              Wear.neighbor_mult)
+--   균열 결함 : x Item:wear_mult(), 그리고 진열장 인접한 칸의 유물도 x neighbor_wear (작동 중인 균열 유물 하나마다 곱한다 —
+--              Wear.neighbor_mult) · 저주 결함: 인접한 무기만 x neighbor_wear (neighbor_target)
 --   봉인 공명 슬롯('스승의 흔적' 캠페인): 그 칸에 놓인 유물은 x MasterTrace:wear_mult(index) (data/master_trace.lua 의 resonance)
 -- 경계: warn_below 아래로 내려가는 순간 "combat:item_wear_warning", 0% 가 되는 순간 "combat:item_worn_out"
 -- (Workshop 이 진열장 스탯을 다시 계산하고 ItemEffects 가 그 유물의 효과 구독을 끊는다 — 공격·증폭·시너지 정지).
@@ -27,7 +27,8 @@ function Wear:new(workshop)
     self._field = {}
 end
 
--- 균열 유물이 이웃에게 주는 마모 배율: 칸 → 배율 (작동 중인 균열 유물 하나마다 곱한다)
+-- 결함 유물(균열 · 저주)이 인접한 칸에 주는 마모 배율: 칸 → 배율 (작동 중인 결함 유물 하나마다 곱한다 —
+-- neighbor_target 이 있으면 그 분류의 유물에만: 저주 = 인접한 무기)
 function Wear.crack_field(inventory)
     local field = {}
     for index = 1, inventory:size("grid") do
@@ -35,7 +36,10 @@ function Wear.crack_field(inventory)
         local flaw = item and item:flaw_info()
         if flaw ~= nil and flaw.neighbor_wear ~= nil and not item:is_worn_out() then
             for _, neighbor in ipairs(Grid.neighbors(index)) do
-                field[neighbor] = (field[neighbor] or 1) * flaw.neighbor_wear
+                local target = inventory:get("grid", neighbor)
+                if flaw.neighbor_target == nil or (target ~= nil and target.category == flaw.neighbor_target) then
+                    field[neighbor] = (field[neighbor] or 1) * flaw.neighbor_wear
+                end
             end
         end
     end

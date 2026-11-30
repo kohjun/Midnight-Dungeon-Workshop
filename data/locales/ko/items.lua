@@ -9,9 +9,9 @@ return {
     elements = { fire = "화염", ancient = "고대", arcane = "증폭" },
 
     flaws = {
-        crack = { name = "균열", summary = "마모 x1.6\n이웃 마모 x1.35\n가치 -40%" },
-        forged = { name = "위조", summary = "화력 x0.35\n가치 -60%\n흡수 불가" },
-        curse = { name = "저주", summary = "자신 공격 +50%\n인접 유물 공격 -25%\n가치 -50%", label = "저주 공격 -25%" },
+        crack = { name = "균열", summary = "가치 -40%\n자신 마모 x1.6\n인접한 유물 마모 x1.35" },
+        forged = { name = "위조", summary = "가치 -60%\n화력 x0.35\n흡수 불가" },
+        curse = { name = "저주", summary = "가치 -50%\n인접한 무기 공격 +20%\n인접한 무기 마모 +20%", label = "저주 공격 +20%" },
     },
 
     monsters = {
@@ -32,12 +32,12 @@ return {
         frost_crossbow = { name = "서리 석궁", description = "적중한 적을 1.5초간 50% 둔화시킨다." },
         cursed_dagger = { name = "저주받은 단검", description = "강력하지만 매일 밤 방벽 내구도를 1 빼앗는다. (저주 대가는 한 밤에 모두 합쳐 최대 3)" },
         mana_crystal = {
-            name = "마력 증폭 수정", description = "상하좌우 무기의 공격력과 연사 속도 +42%.",
+            name = "마력 증폭 수정", description = "인접한 무기의 공격력과 연사 속도 +42%.",
             label = "공격 +42%, 연사 +42%",
         },
-        tuning_fork = { name = "공명 소리굽쇠", description = "상하좌우 무기의 연사 속도 +68%.", label = "연사 +68%" },
+        tuning_fork = { name = "공명 소리굽쇠", description = "인접한 무기의 연사 속도 +68%.", label = "연사 +68%" },
         rune_tablet = {
-            name = "고대 룬 석판", description = "상하좌우 모든 유물의 공격력 +21%, 일일 수익 +20%.",
+            name = "고대 룬 석판", description = "인접한 모든 유물의 공격력 +21%, 일일 수익 +20%.",
             label = "공격 +21%, 수익 +20%",
         },
         golden_chalice = { name = "고대 황금 성배", description = "진열장 전체의 일일 수익 +12%.", label = "수익 +12%" },
@@ -45,20 +45,20 @@ return {
         greed_pouch = { name = "탐욕의 금화 주머니", description = "몬스터 처치 골드 +20%." },
         inferno_musket = { name = "폭염 화승총", description = "적중 시 주변 적에게 피해 40% 화염 스플래시. 화상 3중첩된 적을 폭발시켜 주변에 45 피해." },
         ember_brazier = {
-            name = "잉걸불 화로", description = "상하좌우 무기 공격 +17%, 그 무기의 적중에 화상을 더한다.",
+            name = "잉걸불 화로", description = "인접한 무기 공격 +17%, 그 무기의 적중에 화상을 더한다.",
             label = "공격 +17%, 화상 부여",
         },
         phoenix_feather = { name = "불사조 깃털", description = "모든 화상 피해 +60%." },
         magma_core = { name = "용암 핵", description = "불타는 적이 죽으면 주변에 30 폭발 피해 (연쇄 가능)." },
         storm_rod = { name = "폭풍 피뢰침", description = "적중 시 감전과 경직. 진열장 무기가 25회 발사할 때마다 모든 적에게 낙뢰 24." },
         overdrive_coil = {
-            name = "과속 코일", description = "상하좌우 무기의 연사 +30%, 공격 +8%.",
+            name = "과속 코일", description = "인접한 무기의 연사 +30%, 공격 +8%.",
             label = "연사 +30%, 공격 +8%",
         },
         cooling_fins = { name = "냉각 핀", description = "과부하 마모 가속 -50%." },
         bloodstone_idol = { name = "혈석 우상", description = "진열장의 저주 유물 1개마다 모든 무기 공격 x1.2 (곱연산)." },
         hex_scythe = { name = "저주 낫", description = "저주받은 고화력 무기. 처치할 때마다 방벽 내구도 +1." },
-        grave_lantern = { name = "묘지 등불", description = "저주받았지만 상하좌우 무기 공격 +40%.", label = "공격 +40%" },
+        grave_lantern = { name = "묘지 등불", description = "인접한 무기 공격 +40%.", label = "공격 +40%" },
         blood_pact_scroll = { name = "피의 계약서", description = "매일 밤 방벽 내구도 2를 바쳐 12 G를 얻는다. (저주 대가는 한 밤에 합쳐 최대 3, 넘치면 바친 만큼만)" },
         midas_gauntlet = { name = "미다스의 건틀릿", description = "보유 골드 500 G마다 공격력 +100% (최대 +200%). 묵직한 일격이 적을 포탈 쪽으로 밀어낸다." },
         merchant_scale = { name = "상인의 저울", description = "모든 판매가 +6%." },
@@ -69,12 +69,12 @@ return {
             name = "핏빛 달 성배",
             description = "저주 유물 1개마다 모든 무기 공격 x1.15. 매일 밤 방벽 내구도 1을 바쳐 12 G를 얻는다. (저주 대가는 한 밤에 합쳐 최대 3, 넘치면 바친 만큼만)",
         },
-        abyss_crown = { name = "심연의 왕관", description = "저주받았지만 상하좌우 무기 공격 +60%, 연사 +10%.", label = "공격 +60%, 연사 +10%" },
+        abyss_crown = { name = "심연의 왕관", description = "인접한 무기 공격 +60%, 연사 +10%.", label = "공격 +60%, 연사 +10%" },
         golem_heart = { name = "문지기의 심장석", description = "방벽이 받는 피해 -35%. 진열장 전체 일일 수익 +6%.", label = "수익 +6%" },
         raider_sack = { name = "약탈자의 끝없는 자루", description = "몬스터 처치 골드 +32%. 모든 판매가 +4%." },
         necro_codex = { name = "사령술사의 금서", description = "서리 광선: 2마리에게 연쇄하며 둔화시킨다. 처치할 때마다 방벽 내구도 +1." },
         rift_prism = {
-            name = "균열 프리즘", description = "상하좌우 무기 공격과 연사 +30%. 과부하 마모 가속 -40%.", label = "공격 +30%, 연사 +30%",
+            name = "균열 프리즘", description = "인접한 무기 공격과 연사 +30%. 과부하 마모 가속 -40%.", label = "공격 +30%, 연사 +30%",
         },
         tycoon_ledger = { name = "대상인의 금장부", description = "진열장 전체 일일 수익 +16%. 모든 판매가 +5%.", label = "수익 +16%" },
     },

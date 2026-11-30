@@ -38,11 +38,6 @@ return {
         unarmed = "무기 — 맨손 망치",
         summary = "HP {hp} | 공격 {attack} | 방어 {defense} | 이속 {speed}%",
         category = "{category} | {slot}",
-        place = {
-            weapon = "진열장이나 주인공 무기 슬롯에 놓을 수 있음",
-            armor = "주인공 전용 — 진열장 배치 불가",
-            relic = "진열장 전용 — 주인공 장착 불가",
-        },
         stat = {
             crit = "치명타 +{value}%",
             resist = "저주와 상태이상 저항 +{value}%",
@@ -55,8 +50,8 @@ return {
         },
         worn_out = "완전 마모 — 스탯이 적용되지 않는다 (강화 성공으로 복구)",
         flaws = {
-            curse = "저주 각인 — 스탯 +30%, 대신 1.5배 빨리 닳는다",
-            crack = "균열 — 가치 -40%, 1.6배 빨리 닳는다",
+            curse = "가치 -50%\n스탯 +30%\n자신 마모 x1.5",
+            crack = "가치 -40%\n자신 마모 x1.6",
         },
         tooltip = {
             title = "당신 | 공명 건틀릿과 망치",

@@ -10,7 +10,7 @@ function CoreEffects.adjacent_boost(item, effect, ctx)
     return Helpers.adjacent_modifier(item, effect, ctx.inventory, "boost")
 end
 
--- 저주 결함: 상하좌우 유물 약화
+-- 저주 결함: 인접한 무기 공격 강화 (마모도 함께 빨라진다 — systems/Wear.crack_field 의 neighbor_target)
 function CoreEffects.adjacent_curse(item, effect, ctx)
     return Helpers.adjacent_modifier(item, effect, ctx.inventory, "curse")
 end

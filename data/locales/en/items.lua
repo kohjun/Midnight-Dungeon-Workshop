@@ -9,9 +9,9 @@ return {
     elements = { fire = "Fire", ancient = "Ancient", arcane = "Arcane" },
 
     flaws = {
-        crack = { name = "Crack", summary = "Wear x1.6\nNeighbor wear x1.35\nValue -40%" },
-        forged = { name = "Forged", summary = "Firepower x0.35\nValue -60%\nNo absorb" },
-        curse = { name = "Curse", summary = "Own attack +50%\nAdjacent attack -25%\nValue -50%", label = "Curse: ATK -25%" },
+        crack = { name = "Crack", summary = "Value -40%\nOwn wear x1.6\nAdjacent relics wear x1.35" },
+        forged = { name = "Forged", summary = "Value -60%\nFirepower x0.35\nNo absorb" },
+        curse = { name = "Curse", summary = "Value -50%\nAdjacent weapons ATK +20%\nAdjacent weapons wear +20%", label = "Curse: ATK +20%" },
     },
 
     monsters = {
@@ -67,7 +67,7 @@ return {
             description = "All weapons deal x1.2 attack per cursed relic on display (multiplicative).",
         },
         hex_scythe = { name = "Hex Scythe", description = "A cursed heavy weapon. Each kill restores 1 wall HP." },
-        grave_lantern = { name = "Grave Lantern", description = "Cursed, but adjacent weapons gain +40% attack.", label = "ATK +40%" },
+        grave_lantern = { name = "Grave Lantern", description = "Adjacent weapons gain +40% attack.", label = "ATK +40%" },
         blood_pact_scroll = { name = "Blood Pact Scroll", description = "Each night, sacrifices 2 wall HP for 12 G. (Curse tolls cap at 3 a night; pays only for what it takes.)" },
         midas_gauntlet = { name = "Midas Gauntlet", description = "+100% attack per 500 G held (max +200%). Heavy blows knock enemies back toward the portal." },
         merchant_scale = { name = "Merchant's Scale", description = "All sale prices +6%." },
@@ -81,7 +81,7 @@ return {
             description = "All weapons x1.15 ATK per cursed relic. Each night, sacrifices 1 wall HP for 12 G. (Curse tolls cap at 3 a night; pays only for what it takes.)",
         },
         abyss_crown = {
-            name = "Abyssal Crown", description = "Cursed, but adjacent weapons gain +60% attack and +10% fire rate.",
+            name = "Abyssal Crown", description = "Adjacent weapons gain +60% attack and +10% fire rate.",
             label = "ATK +60%, Rate +10%",
         },
         golem_heart = {

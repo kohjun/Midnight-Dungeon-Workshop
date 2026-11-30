@@ -255,18 +255,22 @@ local function check_armor_rules()
         end
         check(joined:find(I18n.item_name(sword), 1, true) and joined:find("+3", 1, true) and not joined:find("[Q]", 1, true)
             and not joined:find("[R]", 1, true) and joined:find("%%"), "hero tooltip lists gear +N and %, no skills")
-        local found_stat, found_place, found_chips = false, false, false
-        for _, line in ipairs(Tooltip.lines(plate, nil, w)) do
+        local found_stat, found_chips, hint = false, false, false
+        local tooltip = Tooltip.lines(plate, nil, w)
+        require("tools.SmokeTraceBattle").kit.no_holes(tooltip, "armor tooltip (" .. code .. ")")
+        for _, line in ipairs(tooltip) do
             if line.chips ~= nil then
                 found_chips = #line.chips == 2 and line.chips[1].symbol == "heart" and line.chips[2].symbol == "shield"
+            elseif line.rows ~= nil then
+                for _, row in ipairs(line.rows) do       -- 기본 정보 표: 부위 칸
+                    found_stat = found_stat or row[2] == I18n.t("hero.slots.chest")
+                end
             else
-                check(not line.text:find("{", 1, true), "armor tooltip has an unfilled line: " .. line.text)
                 check(not line.text:find("[E]", 1, true), "armor tooltip shows no E skill")
-                found_stat = found_stat or line.text:find(I18n.t("hero.slots.chest"), 1, true) ~= nil
-                found_place = found_place or line.text == I18n.t("hero.place.armor")
             end
+            hint = hint or line.section == "hint"
         end
-        check(found_stat and found_place and found_chips, "armor tooltip: slot, heart + shield chips, hero-only note (" .. code .. ")")
+        check(found_stat and found_chips and not hint, "armor tooltip: slot row, heart + shield chips, no placement note (" .. code .. ")")
         check(I18n.t("grid.core_title") ~= "grid.core_title" and I18n.t("grid.core_title"):lower():find(code == "ko" and "공명 회로" or "circuit"),
             "the centre cell is named the resonance circuit core (" .. code .. ")")
     end

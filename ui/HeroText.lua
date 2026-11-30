@@ -2,7 +2,6 @@
 -- 주인공 · 방어구 문구 만들기 (로케일 hero.* — 규칙 계산은 systems/HeroStats 가 한다).
 --   armor_lines(item)   : 방어구 유물 툴팁의 스탯 줄 — 심볼 칩 한 줄 { chips = { 체력 · 방어 · 이속 } } (완전 마모면 경고 줄 먼저)
 --   stat_chips(stats)   : 주인공 스탯 칩 [하트 HP] [검 공격] [방패 방어] [장화 이속%] (툴팁 · 장비창 요약 줄)
---   place_line(item)    : 3분류 배치 안내 한 줄 (무기 = 진열장 + 주인공 / 방어구 = 주인공 전용 / 유물 = 진열장 전용)
 --   category_line(item) : 방어구·무기의 "분류 · 부위" 표기
 --   summary(stats)      : 장비창 아래 스탯 요약 줄 (HP / 공격력 / 방어력 / 이동속도)
 --   tooltip(workshop)   : 주인공 전용 툴팁 — 제목, 줄 목록 (ui/HoverTooltip 형식): 스탯 칩 한 줄 · 장착 4부위(이름 +N · 내구도 %).
@@ -80,10 +79,6 @@ function HeroText.stat_chips(stats)
         { symbol = "shield", text = whole(stats.defense), color = CHIP_COLORS.shield },
         { symbol = "boot", text = whole(stats.move_speed * 100) .. "%", color = CHIP_COLORS.boot },
     }
-end
-
-function HeroText.place_line(item)
-    return I18n.t("hero.place." .. item.category)
 end
 
 function HeroText.category_line(item)

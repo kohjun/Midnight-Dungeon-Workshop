@@ -39,11 +39,6 @@ return {
         unarmed = "Weapon — bare hammer",
         summary = "HP {hp} | ATK {attack} | DEF {defense} | SPD {speed}%",
         category = "{category} | {slot}",
-        place = {
-            weapon = "Fits the showcase or the hero's weapon slot",
-            armor = "Hero only — cannot go on the showcase",
-            relic = "Showcase only — the hero cannot wear it",
-        },
         stat = {
             crit = "Crit chance +{value}%",
             resist = "Curse & status resist +{value}%",
@@ -56,8 +51,8 @@ return {
         },
         worn_out = "Worn out — its stats do not apply (a successful forge restores it)",
         flaws = {
-            curse = "Curse mark — stats +30%, but it wears 1.5x faster",
-            crack = "Crack — value -40%, wears 1.6x faster",
+            curse = "Value -50%\nStats +30%\nOwn wear x1.5",
+            crack = "Value -40%\nOwn wear x1.6",
         },
         tooltip = {
             title = "You | resonance gauntlet & hammer",

@@ -106,9 +106,6 @@ function EvolutionText.effect_lines(item)
     end
     local star = item:star_level()
     local color = star >= EVOLUTION.max_star and COLORS.ultimate or COLORS.star
-    if star < EVOLUTION.unlock_star then
-        push(lines, I18n.t("evolution.locked"), C.text_dim, "effects")
-    end
     local arch = item.proto.archetype
     for _, id in ipairs(EVOLUTION.branch_order) do
         if star >= 3 and (star >= EVOLUTION.max_star or item.evo_branch == id) then
@@ -141,6 +138,8 @@ local function fill_star(x, y, r)
     end
     LG.polygon("fill", pentagon)
 end
+
+EvolutionText.fill_star = fill_star          -- 유물 툴팁 기본 정보의 성급 별 (ui/TooltipBlocks)
 
 -- 칸 아래쪽 가운데 성급 칩 (무기는 1성부터 — 먹색 칩 + 별 + 숫자, 1성 = 흐린 별 · 2~4성 금빛 · 5성 궁극 색) — size = 칸 크기
 function EvolutionText.draw_pips(item, cx, y, size)

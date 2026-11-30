@@ -201,12 +201,10 @@ function Item:restore_durability()
     self.durability = self.max_durability
 end
 
--- 저주 결함은 자신의 화력을 올린다 (인접 디버프는 ItemEffects 의 adjacent_curse) · 위조는 크게 낮춘다 · 성급 배율
+-- 위조는 화력을 크게 낮춘다 (저주 결함은 자신이 아니라 인접한 무기를 강화한다 — ItemEffects 의 adjacent_curse) · 성급 배율
 function Item:attack()
-    local flaw = self:flaw_info()
-    local cursed = flaw and flaw.self_attack_mult or 1
     local star = EVOLUTION.attack_mult[self:star_level()] or 1
-    return (self.proto.attack or 0) * self:power_mult() * cursed * self:forged_mult() * star
+    return (self.proto.attack or 0) * self:power_mult() * self:forged_mult() * star
 end
 
 -- 초당 발사 수

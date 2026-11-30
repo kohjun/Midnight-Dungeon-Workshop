@@ -66,8 +66,8 @@ function AwakenText.tooltip_lines(item)
     if #owned == 0 and item.awaken_offer == nil then
         return lines
     end
-    lines[#lines + 1] = { text = I18n.t("awaken.tooltip_title", { count = #owned }), color = GOLD, size = UI.font_size.small,
-        section = "awaken" }
+    lines[#lines + 1] = { block = "heading", text = I18n.t("awaken.tooltip_title", { count = #owned }), color = GOLD,
+        size = UI.font_size.small, section = "awaken" }      -- 영역 소제목 (ui/TooltipBlocks — 가운데 · 양옆 선)
     for _, id in ipairs(owned) do
         lines[#lines + 1] = { text = I18n.t("awaken.tooltip_line", { name = AwakenText.name(id), desc = AwakenText.desc(id) }),
             color = AwakenText.tier_color(AwakenText.tier(id)), size = UI.font_size.small, section = "awaken" }

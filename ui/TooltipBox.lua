@@ -7,10 +7,13 @@
 --   테마: "ink"(어두운 유물 툴팁 — 위 띠 · 테두리 = accent) · "parchment"(어두운 양피지 · 잉크 · 황동 테두리 — HUD 호버).
 --   place(): 커서 오른쪽 아래(없으면 왼쪽 · 위)로, 화면 밖으로 잘리지 않게 클램핑.
 --   심볼 칩 줄: { chips = { { symbol, text, color }, … }, section } — 심볼(ui/StatSymbols) + 숫자를 한 줄에 나란히 (넘치면 다음 행).
+--   특별한 줄 { block = "title" | "heading" | "rows", … } 은 ui/TooltipBlocks 가 재고 그린다 (소제목으로 시작하는 영역은 구분선 대신
+--   소제목의 양옆 선). 일반 줄의 indent(들여쓰기 px) · align("center" 등)도 받는다.
 
 local Draw = require("ui.Draw")
 local UiSkin = require("ui.UiSkin")
 local StatSymbols = require("ui.StatSymbols")
+local TooltipBlocks = require("ui.TooltipBlocks")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -72,6 +75,10 @@ local function chip_rows(chips, width)
 end
 
 local function line_height(line, width)
+    if line.block ~= nil then                       -- 제목 · 소제목 · 이름/값 표 (ui/TooltipBlocks)
+        return TooltipBlocks.height(line, width)
+    end
+    width = width - (line.indent or 0)
     if line.chips ~= nil then
         local rows, step = chip_rows(line.chips, width)
         return math.max(1, #rows) * step
@@ -104,8 +111,12 @@ function TooltipBox.divider(x, y, w, color, alpha)
     LG.line(x, y + 0.5, x + w, y + 0.5)
 end
 
--- 줄 하나를 행 단위로 (행간 line_height) 찍고 다음 y 를 돌려준다
-function TooltipBox.print_line(line, x, y, width, color)
+-- 줄 하나를 행 단위로 (행간 line_height) 찍고 다음 y 를 돌려준다 (rule = 소제목 양옆 선 색)
+function TooltipBox.print_line(line, x, y, width, color, rule)
+    if line.block ~= nil then
+        return TooltipBlocks.draw(line, x, y, width, rule)
+    end
+    x, width = x + (line.indent or 0), width - (line.indent or 0)
     if line.chips ~= nil then
         local rows, step = chip_rows(line.chips, width)
         for _, row in ipairs(rows) do
@@ -117,7 +128,7 @@ function TooltipBox.print_line(line, x, y, width, color)
     local size = line.size or UI.font_size.small
     local rows, step = TooltipBox.rows(line.text, size, width)
     for _, row in ipairs(rows) do
-        Draw.text(row, x, y, width, "left", size, line.color or color)
+        Draw.text(row, x, y, width, line.align or "left", size, line.color or color)
         y = y + step
     end
     return y
@@ -176,15 +187,17 @@ function TooltipBox.draw(sections, pointer_x, pointer_y, width, pad, theme_id, a
     frame(theme, x, y, width, h, accent)
     local inner, ty = width - pad * 2, y + pad
     for s, section in ipairs(sections) do
-        if s > 1 then
+        if s > 1 then                       -- 소제목(양옆 선)으로 시작하는 영역은 구분선 대신 그 소제목이 영역을 나눈다
             ty = ty + BOX.section_gap
-            TooltipBox.divider(x + pad, ty, inner, accent or theme.divider)
+            if section[1].block ~= "heading" then
+                TooltipBox.divider(x + pad, ty, inner, accent or theme.divider)
+            end
             ty = ty + 1 + BOX.section_gap
         end
         local start = ty
         for i, line in ipairs(section) do
             ty = TooltipBox.print_line(line, x + pad, ty + (i > 1 and BOX.line_gap or 0), inner,
-                section_of(line) == "hint" and theme.hint or theme.text)
+                section_of(line) == "hint" and theme.hint or theme.text, accent or theme.divider)
         end
         if section_of(section[1]) == "awaken" then           -- 강화 각성: 황금 블록 (옅은 금빛 바탕 + 왼쪽 금 띠)
             LG.setBlendMode("add")

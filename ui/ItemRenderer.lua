@@ -17,7 +17,6 @@ local SpriteCatalog = require("ui.SpriteCatalog")
 local Foil = require("ui.Foil")
 local ForgeTier = require("ui.ForgeTier")
 local SealSigil = require("ui.SealSigil")
-local EvolutionText = require("ui.EvolutionText")
 local ITEMS = require("data.items")
 local UI = require("data.ui")
 
@@ -115,7 +114,6 @@ local function draw_badges(item, cx, cy, size, time, seal_dot)
     else
         Draw.shadow_text("?", gx - 20, gy - Draw.font(small):getHeight() / 2, 40, "center", small, UI.color.text_dim)
     end
-    EvolutionText.draw_pips(item, cx, cy + half - badge, size)          -- 무기 성급 칩 (1성부터 — 별 + 숫자)
     if item.flaw ~= nil and item.revealed.flaw then
         local color = item.flaw == "curse" and UI.color.link_curse or UI.color.danger
         Draw.set_color(color)

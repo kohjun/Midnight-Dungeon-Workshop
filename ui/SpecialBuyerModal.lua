@@ -151,7 +151,6 @@ function SpecialBuyerModal:draw()
         LG.rectangle("line", box.x, box.y, box.w, box.h, 10, 10)
     end
     ItemRenderer.draw(item, box.x + box.w / 2, box.y + box.h / 2 - 6, 104, { time = self._time })
-    EvolutionText.draw_pips(item, box.x + box.w / 2, box.y + box.h - 14, box.w)
     local tx, tw = box.x + box.w + 24, L.w - box.w - 104
     local title = (item.level > 0 and ("+" .. item.level .. " ") or "") .. I18n.item_name(item)
     Lettering.draw(title, tx, box.y + 4, tw, "left", Draw.fit_size(title, tw, { "item_name", SIZE.body }), "gold", a)

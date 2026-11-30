@@ -128,6 +128,8 @@ function SmokeScenario.build(ctx)
         saved.day, saved.gold, saved.relic = w.day, w.gold, relic and relic.proto_id
     end))
     add(SmokeMenuScenario.leave_to_title(S, "pause_menu"))
+    local full = ctx.full                -- 핵심 실행: A · B · C · G · H(퇴거까지) / --full: 나머지 흐름 전부
+    if full then
 
     -- A1. [타이틀로 돌아가기] = 저장 → 맨 위 [이어하기] · 그 아래 [새 게임] → [이어하기]로 같은 날 · 골드 · 진열장 복귀
     add(S.wait(10), S.check("title shows [Continue] above [New Game]", function()
@@ -177,13 +179,16 @@ function SmokeScenario.build(ctx)
         return ctx.last["tutorial:completed"].skipped and not workshop().tutorial:is_active() and Progress.tutorial_done()
     end))
     add(SmokeMenuScenario.leave_to_title(S, "pause_menu_replay"))
+    end
 
     -- C. 브로커 고정 시드 본편: 낮 보관함·진열장·[길드] → 밤 화면 (tools/SmokeDayNightScenario.lua)
     add(SmokeDayNightScenario.build(S, ctx, { seed = SEED, night_timeout = NIGHT_TIMEOUT_SECONDS,
         first_shot_timeout = FIRST_SHOT_TIMEOUT_SECONDS }))
 
     -- E. 공방 개조 트리 · F. 길드 창 의뢰 탭(후보 수락) · 상점 탭 (tools/SmokeGuildScenario.lua)
-    add(require("tools.SmokeGuildScenario").build(S, workshop))
+    if full then
+        add(require("tools.SmokeGuildScenario").build(S, workshop))
+    end
 
     -- 테스트가 날짜를 건너뛰면 아침 자동 오픈(ui/MorningGuild)이 새 아침으로 여기지 않게 한다
     local function quiet_morning(w)
@@ -230,6 +235,7 @@ function SmokeScenario.build(ctx)
         local result = ctx.last["run:ended"]
         return result.reason == "bankrupt" and result.rp.total > 0
     end), S.wait(30), S.shot("gameover"))
+    if full then
     add(S.click_rect(LAYOUT.gameover.meta_button, "open meta upgrades"), S.wait(10), S.shot("meta_modal"))
     add(S.click_rect(Modal.row_button_rect(1), "buy start capital"), S.expect_event("meta:upgraded"))
     add(S.click_rect(Modal.footer_rect(1, 1), "close meta modal"), S.wait(5))
@@ -261,10 +267,11 @@ function SmokeScenario.build(ctx)
     -- J. 유물 도감 · 업적 해금 · 승리 → 엔딩 → 결과 (SmokeEndScenario) / K. '스승의 흔적' 포탈 원정 결투 (SmokePortalScenario)
     add(SmokeEndScenario.build(S, ctx))
     add(require("tools.SmokePortalScenario").build(S, ctx))
+    end
 
-    -- 마무리: 소리가 실제로 재생되었고, 화면에 번역 키가 그대로 노출된 적이 없어야 한다
+    -- 마무리: 소리가 실제로 재생되었고(전체 실행만 — 핵심 실행은 흐름 일부만 돈다), 화면에 번역 키가 그대로 노출된 적이 없어야 한다
     add(S.check("every sound group was played during the scenario", function()
-        if ctx.missing_assets then
+        if ctx.missing_assets or not full then
             return true     -- 소리 파일 없이 끝까지 통과했는지만 본다
         end
         local played = require("systems.Audio").stats().played

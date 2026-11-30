@@ -46,10 +46,11 @@ return {
     flaws = {
         crack = { value_mult = 0.6, wear_mult = 1.6, neighbor_wear = 1.35, absorb_ratio = 0.45 },
         forged = { value_mult = 0.4, attack_mult = 0.35, no_absorb = true },       -- 균열: 가치 -40% · 내구도가 1.6배 빨리 닳는다 (data/durability.lua)
+        -- 저주: 가치 -50% · 인접한 무기 공격 +20% · 인접한 무기 마모 +20% (systems/Wear.neighbor_mult — neighbor_target)
         curse = {
             value_mult = 0.5,
-            self_attack_mult = 1.5,   -- 저주 = 인접 디버프 + 고화력
-            effects = { { type = "adjacent_curse", attack_mult = 0.75, label_key = "flaws.curse.label" } },
+            neighbor_wear = 1.2, neighbor_target = "weapon",
+            effects = { { type = "adjacent_curse", attack_mult = 1.2, target = "weapon", label_key = "flaws.curse.label" } },
         },
     },
 

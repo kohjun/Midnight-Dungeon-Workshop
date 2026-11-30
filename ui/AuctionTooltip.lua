@@ -25,14 +25,15 @@ local function ratio_text(listing)
     return string.format("%.2f", listing.ratio or 1)
 end
 
--- 값 줄을 수치 영역(stats)의 맨 끝에 끼운다
+-- 경매가 · 제시가 줄을 가치 영역(price)의 맨 끝에 끼운다
 local function insert_price(lines, entry)
     local at = #lines + 1
     for i, existing in ipairs(lines) do
-        if existing.section == "stats" then
+        if existing.section == "price" then
             at = i + 1
         end
     end
+    entry.section = "price"
     table.insert(lines, at, entry)
     return lines
 end

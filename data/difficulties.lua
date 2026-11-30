@@ -44,7 +44,7 @@ return {
         },
         veteran = {
             tier_color = "overclock", days = 120, start_gold = 350, max_hp = 100, forge_bonus = 0, tribute_mult = 0.6,
-            rp_mult = 2.0, pace = 0.171, supply_mult = 1.1, quest_tier = 3, seasons = true, season_scale = 1.0, hp_ramp = 1.7,
+            rp_mult = 2.0, pace = 0.175, supply_mult = 1.1, quest_tier = 3, seasons = true, season_scale = 1.0, hp_ramp = 1.7,
             wear_destroys = true,      -- 내구도 0% = 부서져 사라진다 (쉬움 · 보통은 마모된 채 남는다)
             night = { bonus = 2, mid_mix = 1.3, variance = 1.3 },
             customer = { honest_chance = 0.42, overclaim_chance = 0.82, flaw_chance = 0.45 },
@@ -52,7 +52,7 @@ return {
         },
         abyss = {
             tier_color = "danger", unlock_after = { "apprentice", "broker", "veteran" }, days = 120, start_gold = 600, max_hp = 100, forge_bonus = 0,
-            tribute_mult = 0.5, rp_mult = 3.0, pace = 0.17, supply_mult = 1.2, quest_tier = 4, seasons = true, season_scale = 1.35,
+            tribute_mult = 0.5, rp_mult = 3.0, pace = 0.185, supply_mult = 1.2, quest_tier = 4, seasons = true, season_scale = 1.35,
             hp_ramp = 1.7, wear_destroys = true,
             night = { bonus = 3, mid_mix = 1.4, variance = 1.3 },
             customer = { honest_chance = 0.35, overclaim_chance = 0.85, flaw_chance = 0.6, flaw_weights = { crack = 1, curse = 3 },

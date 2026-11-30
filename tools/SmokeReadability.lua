@@ -86,22 +86,45 @@ local function check_tooltips(shots)
     local K, Tooltip, TooltipBox = require("tools.SmokeTraceBattle").kit, require("ui.Tooltip"), require("ui.TooltipBox")
     local w = require("systems.Workshop")({ difficulty = "broker" })
     local sword = K.ready(w, "flame_sword", 3, 13)
-    local lines = Tooltip.lines(sword, w:grid_stats().stats[sword], w)
-    local order, seen, last = { head = 1, stats = 2, effects = 3, hint = 4 }, {}, 0
+    local stat = w:grid_stats().stats[sword]
+    local lines = Tooltip.lines(sword, stat, w)
+    local order, last = { title = 1, head = 2, stats = 3, price = 4, effects = 5, awaken = 6 }, 0
     for _, line in ipairs(lines) do
         local rank = order[line.section]
-        check(rank ~= nil and rank >= last, "item tooltip sections run head -> stats -> effects -> hint (" .. tostring(line.section) .. ")")
-        last, seen[line.section] = rank, true
+        check(rank ~= nil and rank >= last, "item tooltip sections run title -> head -> stats -> price -> effects (" .. tostring(line.section) .. ")")
+        last = rank
     end
     local sections = TooltipBox.group(lines)
-    check(#sections == 4 and seen.head and seen.stats and seen.effects and seen.hint, "the item tooltip has four blocks")
-    local plain = 0
-    for _, section in ipairs(sections) do
-        for _, line in ipairs(section) do
-            plain = plain + #select(2, require("ui.Draw").font(line.size):getWrap(line.text, 276)) * require("ui.Draw").font(line.size):getHeight()
+    check(#sections == 5 and sections[1][1].block == "title", "the item tooltip has a centered title and four blocks")
+    local I18n = require("systems.I18n")
+    for s = 2, #sections do        -- 영역마다 가운데 소제목
+        check(sections[s][1].block == "heading", "block " .. s .. " starts with a centered subtitle")
+    end
+    local info = sections[2][2]
+    check(info.block == "rows" and info.stars ~= nil and info.stars.star == sword:star_level() and info.stars.cap == sword:max_star(),
+        "stars sit to the right of grade / type / element / archetype")
+    for _, line in ipairs(lines) do
+        for _, row in ipairs(line.rows or {}) do       -- 내구도 % · 오염도는 적지 않는다 (건강한 유물은 내구도 줄도 없다)
+            check(row[1] ~= I18n.t("tooltip.label.durability") and not tostring(row[2]):find("%", 1, true),
+                "no durability or grime percent in the tooltip (" .. tostring(row[1]) .. ")")
+        end
+        check(line.section ~= "hint", "no placement hint line on items (it lives in the tutorial)")
+    end
+    local unlock = I18n.t("evolution.unlock_at", { star = require("data.weapon_evolution").unlock_star })
+    for i, line in ipairs(lines) do        -- 1성: 잠긴 특성(설명)은 흐린 회색, 바로 아래 가운데 "2성 달성 시 해금"
+        if line.text == unlock then
+            check(line.align == "center" and lines[i - 1].color == require("ui.ItemTooltip").LOCKED, "a locked trait is greyed with a centred unlock note")
+            unlock = nil
         end
     end
-    check(TooltipBox.measure(sections, 300, 12) > plain + 3 * (require("data.ui").tooltip_box.section_gap * 2), "blocks add dividers, gaps and line height")
+    check(unlock == nil, "a 1-Star weapon shows when its traits unlock")
+    local synergy = Tooltip.synergy_lines(sword, stat, w)
+    check(synergy ~= nil and synergy[1].block == "heading" and #synergy >= 2, "a grid item gets a synergy card")
+    check(Tooltip.synergy_lines(sword, nil, w) == nil, "items off the showcase get no synergy card")
+    local lone = K.ready(w, "frost_crossbow", 0, 7)
+    local alone = Tooltip.synergy_lines(lone, w:grid_stats().stats[lone], w)
+    check(alone[#alone].text == I18n.t("tooltip.synergy_none"), "no synergy = 'no synergy' line")
+    check(TooltipBox.measure(sections, 300, 12) > TooltipBox.measure({ lines }, 300, 12), "blocks add dividers and gaps")
     local _, hero = require("ui.HeroText").tooltip(w)
     local kinds = {}
     for _, line in ipairs(hero) do
@@ -111,6 +134,22 @@ local function check_tooltips(shots)
     K.render("smoke_readability_tooltip.png", shots, function()
         Tooltip.draw(sword, w:grid_stats().stats[sword], 400, 120, w)
     end)
+    if shots then                -- 눈으로 보는 견본: 시너지를 받은 무기 · 저주를 들킨 손님 유물 · 방어구
+        K.ready(w, "mana_crystal", 0, 8)
+        local tablet = require("systems.ItemFactory").make_ready("rune_tablet", "rare", 0)
+        tablet.flaw, tablet.revealed.flaw = "curse", true        -- 저주 결함: 인접한 무기 공격 +20% · 마모 +20%
+        w.inventory:place(tablet, "grid", 12)
+        w._grid_stats = nil
+        local guest = require("entities.Item")("frost_crossbow", { grade = "rare", claimed_grade = "legendary", flaw = "curse" })
+        guest.revealed.flaw = true
+        local plate = require("systems.ItemFactory").make_ready("guild_plate", "rare", 2)
+        plate.owned = true
+        K.render("smoke_readability_tooltip_cases.png", shots, function()
+            Tooltip.draw(sword, w:grid_stats().stats[sword], 2, 2, w)
+            Tooltip.draw(guest, nil, 630, 2, w)
+            Tooltip.draw(plate, nil, 950, 2, w)
+        end)
+    end
     w:destroy()
 end
 

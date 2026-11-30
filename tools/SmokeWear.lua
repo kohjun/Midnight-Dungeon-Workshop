@@ -160,10 +160,12 @@ local function check_ui_and_save()
     local RunSave, Workshop = require("systems.RunSave"), require("systems.Workshop")
     local w = Workshop({ difficulty = "broker" })
     local found = false
-    for _, line in ipairs(Tooltip.lines(item, nil, w)) do
-        found = found or line.text == I18n.t("tooltip.durability_broken", { pct = 0 })
+    for _, line in ipairs(Tooltip.lines(item, nil, w)) do           -- 능력치 표의 내구도 칸: 상태 낱말만 (% 없음)
+        for _, row in ipairs(line.rows or {}) do
+            found = found or (row[1] == I18n.t("tooltip.label.durability") and row[2] == I18n.t("tooltip.durability_state.broken"))
+        end
     end
-    check(found, "the tooltip shows the worn-out line")
+    check(found, "the tooltip shows the worn-out state")
     ready("flame_sword", 2, 13, w).durability = 42.5
     local data = RunSave.deserialize(RunSave.serialize(RunSave.snapshot(w)))
     w:destroy()

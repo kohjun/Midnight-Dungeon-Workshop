@@ -2,9 +2,9 @@
 -- 자동 런타임 검증 러너:  lovec . --smoke-test [--shots]
 --   1) Lint (문법 / 300줄 / 금지 난수 API)
 --   2) RNG 결정론 · EventBus 동작 자가 검사
---   2-1) SmokeSystems — 다국어 키·언어 전환, 설정 저장, 화면 변환, 오디오·스프라이트 로딩, 버튼 비활성 규칙
---   3) SmokeSim — 모든 유물을 그리드에 깔고 과부하 밤 전투 헤드리스 시뮬레이션
---   4) SmokeScenario — 입력 이벤트를 주입해 실제 화면 흐름을 끝까지 진행
+--   3) tools/SmokeSuite — 핵심 스모크 모듈 (규칙 · 경제 · 전투 · 장비 · 진화 · 포탈 · 툴팁 · 로케일)
+--   4) SmokeScenario — 입력 이벤트를 주입해 화면 흐름을 진행 (핵심: 첫 플레이 · 튜토리얼 · 낮/밤 · 결계 유지비 · 퇴거)
+-- --full: 모든 스모크 모듈과 시나리오 전체(이어하기 · 계약서 · 길드 · 메뉴 · 엔딩 · 포탈 · 효과음 전수).
 -- 성공: "[SMOKE] PASS" 후 exit 0 / 실패: "[SMOKE] FAIL" + traceback 후 exit 1.
 -- --shots: 주요 화면을 세이브 디렉토리에 smoke_*.png 로 저장.
 -- --missing-assets: assets/ 의 소리·스프라이트가 없는 상태를 검증한다 (전부 없어야 하고, 무음·도형 폴백으로 끝까지 통과해야 한다).
@@ -17,12 +17,13 @@ local SmokeTest = {}
 local FLAG = "--smoke-test"
 local SHOTS_FLAG = "--shots"
 local MISSING_ASSETS_FLAG = "--missing-assets"
+local FULL_FLAG = "--full"
 local STEP_TIMEOUT_SECONDS = 8    -- 실시간 기준 (프레임 수는 vsync·창 상태에 따라 달라진다)
 local SELF_CHECK_SEED = 20261117
 local SAMPLE_COUNT = 8
 
 -- 시나리오와 공유하는 문맥: speed = 프레임당 update 횟수, events/last = 관찰한 이벤트
-local _context = { shots = false, missing_assets = false, speed = 1, events = {}, last = {} }
+local _context = { shots = false, missing_assets = false, full = false, speed = 1, events = {}, last = {} }
 local _script = nil
 local _index = 1
 local _step_frames = 0
@@ -184,6 +185,7 @@ function SmokeTest.install_if_requested(raw_args)
     love.errorhandler = fail_handler
     _context.shots = has_flag(raw_args, SHOTS_FLAG)
     _context.missing_assets = has_flag(raw_args, MISSING_ASSETS_FLAG)
+    _context.full = has_flag(raw_args, FULL_FLAG)
     -- 실제 세이브(진행도·튜토리얼 완료)를 건드리지 않고, 매번 첫 실행 상태에서 검증한다
     require("systems.Progress").use_memory_only()
     require("systems.RunSave").use_memory_only()
@@ -215,66 +217,7 @@ function SmokeTest.install_if_requested(raw_args)
         check_rng()
         check_event_bus()
         log("self-checks ok (RNG, EventBus)")
-        require("tools.SmokeSystems").run(log, _context.missing_assets)
-        require("tools.SmokeFonts").run(log)
-        require("tools.SmokeText").run(log, _context.shots)
-        require("tools.SmokeSim").run(_context.shots, log)
-        require("tools.SmokeEconomy").run(log)
-        require("tools.SmokeSummons").run(log)                                                -- 유료 점증 손님 호출 · 상한 · 아침 초기화
-        require("tools.SmokeUpgradeTree").run(log)                                            -- 개조 설계도 28노드 · 81단계 · 새 효과
-        require("tools.SmokeProgression").run(log, _context.shots)                            -- 1 · 2 · 3일차 해금 · 작업대 우클릭 · 감정 노드
-        require("tools.SmokeAwaken").run(log, _context.shots)                                 -- +5 · +8 · +10 돌파 각성 3택1
-        require("tools.SmokeContracts").run(log, _context.shots)
-        require("tools.SmokeGuild").run(log, _context.shots)
-        require("tools.SmokeQuests").run(log)
-        require("tools.SmokeGuildOverhaul").run(log, _context.shots, _context.missing_assets)   -- 길드 통합 · 엘리나 · 3택1 · 개조 트리
-        require("tools.SmokeShopArt").run(log, _context.shots, _context.missing_assets)         -- 길드 상점 품목 그림 훅 · 벡터 폴백
-        require("tools.SmokeForge").run(log, _context.shots)
-        require("tools.SmokeWear").run(log)
-        require("tools.SmokeCurse").run(log)
-        require("tools.SmokeBalanceReport").run(log)
-        require("tools.SmokeWaves").run(log, _context.shots)
-        require("tools.SmokeCrowd").run(log)
-        require("tools.SmokeNightRoles").run(log, _context.missing_assets)  -- 긴 밤 · 4단 웨이브 · 중간급 역할 · 주인공 요격
-        require("tools.SmokeBosses").run(log)
-        require("tools.SmokeCollection").run(log, _context.missing_assets)
-        require("tools.SmokeMasterTrace").run(log)                      -- '스승의 흔적' 캠페인 규칙
-        require("tools.SmokeTraceScreens").run(log, _context.shots, _context.missing_assets)
-        require("tools.SmokeTraceUI").run(log, _context.shots)
-        require("tools.SmokeTraceBattle").run(log, _context.shots)
-        require("tools.SmokeEvolution").run(log, _context.shots)        -- 결함 규칙 · 무기 1 ~ 5성 흡수 진화 (+ SmokeAbsorb 조작 · 호버)
-        require("tools.SmokeAuctionHistory").run(log, _context.shots)   -- 손님 이력 · 정가 50% · 길드 경매
-        require("tools.SmokePatchB").run(log, _context.shots)           -- 웨이브 제보 · 딜미터 · 정산 넘김 · 돌발 용사 · 해금 · 스승의 기록
-        require("tools.SmokePatchC").run(log, _context.shots)           -- 2x2 시작 · 속성 저항 · 흡수 환급 · D-0 결계 유지비
-        require("tools.SmokeLaneHero").run(log, _context.shots, _context.missing_assets)     -- 공명 회로 · 레인의 주인공
-        require("tools.SmokeNightUI").run(log, _context.shots)                               -- 등급 윤곽선 · 배속 · 새벽 막대
-        require("tools.SmokeReadability").run(log, _context.shots)                           -- 건너뛰기 글자 · 일수 표기 · 툴팁 · 튜토리얼
-        require("tools.SmokeHeroEquip").run(log, _context.shots, _context.missing_assets)    -- 3분류 · 주인공 장비창 · 거치대
-        require("tools.SmokePortalCombat").run(log, _context.shots, _context.missing_assets) -- 포탈 원정 2.5D 결투
-        require("tools.SmokePortalClimax").run(log, _context.shots, _context.missing_assets) -- 공명 필살기 · 반사 · 스타일 등급
-        require("tools.SmokeEndless").run(log, _context.shots)                               -- 심연 무한 모드
-        require("tools.SmokeSteam").run(log, _context.shots)                                 -- 도전과제 · 스팀 어댑터
-        require("tools.SmokeBuild").run(log, _context.shots, _context.missing_assets)        -- 버전 · Windows 빌드 매니페스트
-        require("tools.SmokeLocaleAudit").run(log, _context.shots)                           -- 영문 로케일 전수 감사 · 영문 화면
-        require("tools.SmokePolishTools").run(log, _context.shots, _context.missing_assets)   -- 9-슬라이스 스킨 · 효과음 지터 · 교체 소리
-        require("tools.SmokeVfx").run(log, _context.shots, _context.missing_assets)           -- 2D 전투 VFX 시트 · 11슬롯 스킨 · 먹선 VFX
-        require("tools.SmokePolishPanel").run(log, _context.shots)                           -- --tune 패널 · 메모리 세이브 · 오버라이드
-        require("tools.SmokePostFx").run(log, _context.shots)                                -- 화면 후처리(moonshine) · 폴백 · 색수차 · [후처리] 탭
-        require("tools.SmokePatchD").run(log, _context.shots)                                -- 패치 D-1: 가운뎃점 · 계약서 5열 · 빈 칸 실루엣 · 경매장 · 정산 분석판
-        require("tools.SmokeBattleAnim").run(log, _context.shots, _context.missing_assets)    -- 2D 격자 시트 애니메이션 (주인공 · 몬스터) · 폴백
-        require("tools.SmokeDemo").run(log, _context.shots)                                  -- 무료 체험판(데모 계약 · 본편 잠금 · 완료 화면)
-        require("tools.SmokeNightFeedback").run(log, _context.shots)                          -- 연쇄 카운터 · 새벽 정산 숫자 · 시너지 배율
-        require("tools.SmokeSfxDrafts").run(log, _context.shots, _context.missing_assets)      -- 효과음 시안 A/B · 적용 · 기본으로
-        require("tools.SmokeAudioD1").run(log, _context.shots, _context.missing_assets)        -- 무기 종류별 발사음 · 다중 결함 공개음
-        require("tools.SmokeCapture").run(log)                                                 -- 트레일러 촬영 장면 (--capture)
-        require("tools.SmokeTransitions").run(log)
-        require("tools.SmokeAnimation").run(log, _context.shots)
-        require("tools.SmokeCursor").run(log, _context.shots)
-        require("tools.SmokeCursorHammer").run(log, _context.shots)
-        require("tools.SmokeCombatFeel").run(log)
-        require("tools.SmokeNightClock").run(log, _context.shots)
-        require("tools.SmokeTitleFx").run(log, _context.shots, _context.missing_assets)
-        require("tools.SmokeTutorialScenario").check_skip_saves(log)    -- 끝나면 진행도를 처음 플레이 상태로 되돌린다
+        require("tools.SmokeSuite").run(_context, log)                 -- 핵심 모듈 (--full = 전부, tools/SmokeSuite)
         local Scenario = require("tools.SmokeScenario")
         watch_events(Scenario.WATCHED_EVENTS)
         _script = Scenario.build(_context)
