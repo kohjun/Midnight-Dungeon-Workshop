@@ -7,7 +7,7 @@
 --   하루 계획(plan_day, BalanceForge 보다 먼저) — 점화(+5)한 유물은 슬롯에서 1.5배로 닳으므로 늦게 켜고 보관함에서 아낀다:
 --     ① LIGHT_FROM 전: 후보를 HOLD_LEVEL(+4)까지 하루 GROW_PER_DAY 번 키운다. +4 에서 완전 마모된 후보는 보관함으로 (칸 비우기)
 --     ② LIGHT_FROM 부터: 하루 LIGHT_PER_DAY 번 +5 로 올린다 (성공 = 내구도 100%). 이미 +5 인데 남은 밤을 버틸 내구도
---        (남은 밤 × NIGHT_WEAR + FINAL_MARGIN)가 없으면 한 단계 더 (성공 = 100%, 위험). PLACE_FROM 전에는 +5 후보를 보관함에 (닳지 않게)
+--        (남은 밤 × NIGHT_WEAR + FINAL_MARGIN)가 없으면 한 단계 더 (성공 = 그 단계의 내구도 회복, 위험). PLACE_FROM 전에는 +5 후보를 보관함에 (닳지 않게)
 --     ③ PLACE_FROM 부터: +5 후보를 자기 슬롯에 넣는다 (그 자리 유물과 맞바꾼다)
 --   진열       : 일반 유물은 슬롯이 아닌 빈 칸을 먼저 쓴다 (tools/BalanceGrid.open_empty_cell)
 --   밤         : 점화된 슬롯이 있으면 과부하를 끈다 (마모 가속). 30 · 60일차 포탈 결투는 tools/BalancePortal
@@ -18,7 +18,7 @@ local ItemValuation = require("systems.ItemValuation")
 local BalanceTrace = {}
 
 local HOLD_LEVEL = 4
-local LIGHT_FROM = 45
+local LIGHT_FROM = 38           -- 45 → 38: 강화 성공이 내구도를 일부만 되살린 뒤 +5 까지 더 많은 시도가 필요하다
 local PLACE_FROM = 54
 local NIGHT_WEAR = 11           -- 슬롯에 놓인 점화 유물이 하룻밤에 닳는 정도 (%, 과부하 거의 없이)
 local FINAL_MARGIN = 6          -- 남은 밤을 버틸 내구도의 여유 몫 (%)

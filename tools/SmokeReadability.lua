@@ -82,6 +82,32 @@ local function check_days()
     end)
 end
 
+-- 결함 효과 칩은 데이터 배율에서 (저주 · 균열 · 위조 · 방어구 저주)
+local function check_flaw_chips(K, w)
+    local ItemChips, Item = require("ui.ItemChips"), require("entities.Item")
+    local function texts(item)
+        local out = {}
+        for _, chip in ipairs(ItemChips.flaw(item)) do
+            out[#out + 1] = chip.symbol .. ":" .. chip.text
+        end
+        return table.concat(out, " | ")
+    end
+    local function flawed(id, flaw, revealed)
+        local item = Item(id, { grade = "rare", claimed_grade = "rare", flaw = flaw })
+        item.revealed.flaw = revealed ~= false
+        return item
+    end
+    check(texts(flawed("frost_crossbow", "curse", false)) == "", "hidden flaws give no effect chips")
+    local curse = texts(flawed("frost_crossbow", "curse"))
+    check(curse:find("coin:.*%-50%%") and curse:find("sword:.*%+20%%") and curse:find("hourglass:.*x1%.2"), "curse chips: value, adjacent weapon attack and wear: " .. curse)
+    local crack = texts(flawed("flame_sword", "crack"))
+    check(crack:find("%-40%%") and crack:find("x1%.6") and crack:find("x1%.35") and crack:find("stun:.*45%%"), "crack chips: value, wear, adjacent wear, absorb: " .. crack)
+    local forged = texts(flawed("flame_sword", "forged"))
+    check(forged:find("%-60%%") and forged:find("sword:.*x0%.35") and forged:find("stun:"), "forged chips: value, attack, no absorb: " .. forged)
+    local plate = texts(flawed("guild_plate", "curse"))
+    check(plate:find("shield:.*x1%.3") and plate:find("hourglass:.*x1%.5") and not plate:find("sword:"), "armor curse chips: stats, wear: " .. plate)
+end
+
 local function check_tooltips(shots)
     local K, Tooltip, TooltipBox = require("tools.SmokeTraceBattle").kit, require("ui.Tooltip"), require("ui.TooltipBox")
     local w = require("systems.Workshop")({ difficulty = "broker" })
@@ -103,13 +129,35 @@ local function check_tooltips(shots)
     local info = sections[2][2]
     check(info.block == "rows" and info.stars ~= nil and info.stars.star == sword:star_level() and info.stars.cap == sword:max_star(),
         "stars sit to the right of grade / type / element / archetype")
+    local symbols = {}
     for _, line in ipairs(lines) do
-        for _, row in ipairs(line.rows or {}) do       -- 내구도 % · 오염도는 적지 않는다 (건강한 유물은 내구도 줄도 없다)
-            check(row[1] ~= I18n.t("tooltip.label.durability") and not tostring(row[2]):find("%", 1, true),
-                "no durability or grime percent in the tooltip (" .. tostring(row[1]) .. ")")
+        check(line.block ~= "rows" or line.section == "head", "stats and value are symbol chips, not label rows (" .. tostring(line.section) .. ")")
+        for _, chip in ipairs(line.chips or {}) do     -- 내구도 % · 오염도는 적지 않는다 (건강한 유물은 내구도 칩도 없다)
+            symbols[chip.symbol] = (symbols[chip.symbol] or 0) + 1
+            check(not chip.text:find("%", 1, true) and chip.symbol ~= "hourglass", "no durability or grime percent (" .. chip.text .. ")")
         end
         check(line.section ~= "hint", "no placement hint line on items (it lives in the tutorial)")
     end
+    check(symbols.sword == 1 and symbols.rate == 1 and symbols.stun == 1 and symbols.check == 1, "weapon stats: attack, fire rate, evolution, no flaw")
+    check(symbols.coin == 1 and symbols.bag == 1 and symbols.sun == nil, "value chips: base value, sale (a fire weapon has no daily income)")
+    local chalice = K.ready(w, "golden_chalice", 0, 18)              -- 황금/상인 유물만 진열 일일 수익
+    local income = 0
+    for _, line in ipairs(Tooltip.lines(chalice, w:grid_stats().stats[chalice], w)) do
+        for _, chip in ipairs(line.chips or {}) do
+            income = income + (chip.symbol == "sun" and 1 or 0)
+        end
+    end
+    check(chalice:has_income() and not sword:has_income() and sword:base_income() == 0 and income == 1,
+        "only gold/merchant relics earn and show daily income")
+    w.inventory:remove(chalice)
+    local crystal = K.ready(w, "mana_crystal", 0, 8)               -- 유물: '같은 유물 흡수 = 내구도 회복'은 툴팁이 아니라 튜토리얼에
+    local effects = 0
+    for _, line in ipairs(Tooltip.lines(crystal, nil, w)) do
+        effects = effects + ((line.section == "effects" and line.block == nil) and 1 or 0)
+    end
+    check(effects == 1, "a relic's effects block is just its description (no relic mend line)")
+    w.inventory:remove(crystal)
+    check_flaw_chips(K, w)
     local unlock = I18n.t("evolution.unlock_at", { star = require("data.weapon_evolution").unlock_star })
     for i, line in ipairs(lines) do        -- 1성: 잠긴 특성(설명)은 흐린 회색, 바로 아래 가운데 "2성 달성 시 해금"
         if line.text == unlock then
@@ -118,6 +166,11 @@ local function check_tooltips(shots)
         end
     end
     check(unlock == nil, "a 1-Star weapon shows when its traits unlock")
+    local common = require("systems.ItemFactory").make_ready("frost_crossbow", "common", 0)   -- 일반 = 1성 상한: 해금 안내 없이 회색만
+    local plain_lines = Tooltip.lines(common, nil, w)
+    for _, line in ipairs(plain_lines) do
+        check(line.text ~= I18n.t("evolution.unlock_at", { star = 2 }), "a common weapon (1-Star cap) shows no 2-Star unlock note")
+    end
     local synergy = Tooltip.synergy_lines(sword, stat, w)
     check(synergy ~= nil and synergy[1].block == "heading" and #synergy >= 2, "a grid item gets a synergy card")
     check(Tooltip.synergy_lines(sword, nil, w) == nil, "items off the showcase get no synergy card")
@@ -181,10 +234,11 @@ local function check_narrow_lines()
     if love.filesystem.getInfo("assets/fonts/ui.ttf") == nil then        -- 시스템 대체 글꼴은 폭이 달라 배포 글꼴에서만 검사
         return
     end
-    local keys = { "bench.furnace_drop", "bench.forge_reset" }            -- 간결해진 용광로 안내판 (그래프 · 범례 · 심볼 칩)
+    local keys = { { "bench.furnace_drop" }, { "bench.forge_reset", { amount = 100 } },     -- 간결해진 용광로 안내판 (그래프 · 범례 · 심볼 칩)
+        { "bench.forge_reset_range", { min = 20, max = 90 } } }
     each_language(function(code)
-        for _, key in ipairs(keys) do
-            local text = I18n.t(key)
+        for _, entry in ipairs(keys) do
+            local key, text = entry[1], I18n.t(entry[1], entry[2])
             check(Draw.font(12):getWidth(text) <= DAY.furnace_info.w - 18, code .. ": " .. key .. " fits the furnace panel")
         end
         local legend = 0

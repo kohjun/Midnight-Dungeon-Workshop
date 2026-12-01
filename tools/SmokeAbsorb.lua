@@ -4,7 +4,8 @@
 --   ② 재료 고르기: 진열장 · 장비창 · 거치대 · 작업대의 같은 무기 · 같은 계열이 후보(다른 계열 · 유물 제외) · 여러 개 클릭 · 다시 누르면 빠짐 ·
 --      위조 거절 · 5성이 되는 만큼만 · Esc / 우클릭 / [취소] = 아무것도 안 바뀜 · 고르는 동안 단축키 · 공방 버튼 잠김
 --   ③ [선택 완료] → 빨려 듦(ui:absorb_pull 한 번) → 닿는 순간 하나씩 흡수 · 그동안 입력 잠김 · 아침 자동 창 대기 · 밤 / 다른 창 = 마저 흡수
---   ④ 끌어 놓기: 거치대 · 작업대 → 바로 빨려 듦 / 진열장 · 장비창 → 그 재료가 골라진 채 열림 + [자리 교체](흡수 없이 맞바꿈) ·
+--   ④ 끌어 놓기: 작업대 → 바로 빨려 듦 / 진열장 · 장비창 무기를 끌었거나 보관함 무기를 진열장 · 장비창 무기에 놓음 → 그 재료가
+--      골라진 채 열림 + [자리 교체](흡수 없이 맞바꿈 — 보관함 ↔ 진열장도) ·
 --      메뉴의 [무기 교체] 는 같은 무기여도 흡수하지 않는다
 --   이어서 tools/SmokeHoverInfo (경매 · 돌발 용사 호버 · 도구 자동 꺼짐)
 --   (--shots: smoke_absorb_menu.png · smoke_absorb_select.png · smoke_absorb_swap.png · smoke_absorb_pull.png · smoke_absorb_land.png)
@@ -228,10 +229,20 @@ local function check_drag(K, shots)
     s.input:keypressed("return")
     s.step(2)
     check(w.inventory:locate(worn) == nil and base.evo_gauge == 25 and not absorb:is_busy(), "Enter absorbs the hero's kin weapon")
-    s.drag("storage", 1, "grid", 7)
-    check(absorb:is_pulling() and w.inventory:locate(racked) == "storage", "a racked weapon is pulled in right away")
+    s.drag("storage", 1, "grid", 7)                            -- 보관함 → 진열장의 같은 무기: 흡수할지 바꿀지 묻는다
+    check(absorb:is_open() and absorb.target == base and absorb:is_picked(racked) == 1 and w.inventory:locate(racked) == "storage",
+        "a stored weapon dropped on a showcase copy asks: absorb or swap")
+    s.input:keypressed("return")
+    check(absorb:is_pulling() and w.inventory:locate(racked) == "storage", "Enter pulls the stored weapon in")
     absorb:release()
     check(not absorb:is_busy() and w.inventory:locate(racked) == nil and base.evo_gauge == 125, "another window finishes the pull at once")
+    local second = weapon(w, "flame_sword", "storage", 1)
+    s.drag("storage", 1, "grid", 7)
+    s.press(Panel.button_rect(3))
+    check(not absorb:is_busy() and w.inventory:get("grid", 7) == second and w.inventory:get("storage", 1) == base
+        and base.evo_gauge == 125 and (second.evo_gauge or 0) == 0, "[Swap places] swaps the stored weapon with the showcase copy")
+    check(w:move_item("storage", 1, "grid", 7, true) and w.inventory:get("grid", 7) == base, "swap back for the next checks")
+    w.inventory:remove(second)
     local spare = weapon(w, "inferno_musket", "storage", 1)
     spare.level = 5
     absorb:pull(base, { spare }, nil, nil, true)
@@ -268,6 +279,8 @@ function SmokeAbsorb.run(log, shots)
         check_select(K, shots)
         check_drag(K, shots)
         require("tools.SmokeHoverInfo").run(K, shots, weapon, scene)
+        require("tools.SmokeRankUp").run(K, shots, weapon, scene)      -- 무기 성급 상승 연출 (ui/StarRankUp)
+        require("tools.SmokeRelicMend").run(K, shots, scene)           -- 같은 유물 끌어 놓기: 채우기 / 자리 교체 팝업
     end, debug.traceback)
     Slots.set_mode_provider(nil)
     if not ok then

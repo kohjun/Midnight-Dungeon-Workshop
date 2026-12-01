@@ -7,6 +7,8 @@
 --   buffs  : 밤 레인 = 주인공 앞 마물 넷에게 버프 4종 + 첫 마물 시전 예고 / 포탈 결투 = 보스에게 방어막 · 자기 강화
 --   absorb : 낮 공방 — 보이는 무기들이 첫 무기로 빨려 드는 연출만 (아무것도 흡수하지 않는다)
 --   portal : 포탈 결투 — 저스트 가드 슬로모션 · 줌 ↔ 공명 필살기 정지 (차례로)
+--   grade_reveal : 감정 등급 판명 연출 + 소리 — 희귀 → 유니크 → 전설 차례로 (낮 공방이면 작업대 위, 그 밖에는 화면 가운데)
+--   idle_motion : 생동감 상태 한 줄 — 대기 시트 수 · 셰이더 · 마스크 · 깜빡임 패치 (어느 화면에서나)
 --   ink_click · ink_strike · ink_link : 패치 F 먹선 이펙트 즉시 미리보기 — 커서 망치 클릭 셋(어디서나) · 주인공 타격(공방 · 밤 레인 ·
 --            포탈, 치명타와 번갈아) · 스킬 링크 리본(밤 레인 마물끼리 · 포탈 보스 자기 버프 — 실제 버프는 걸지 않는다)
 -- 반환: 짧은 알림 문구 (해당 화면이 아니면 어디서 되는지)
@@ -24,7 +26,8 @@ local Demos = {}
 local FORGE_KINDS = { "normal", "big", "break" }
 local GOBLINS = 3
 local ABSORB_AREAS, ABSORB_MAX = { "grid", "storage", "hero", "bench" }, 3
-local _forge_turn, _portal_turn = 0, 0
+local _forge_turn, _portal_turn, _rank_turn, _grade_turn = 0, 0, 0, 0
+local REVEAL_GRADES = { "rare", "unique", "legendary" }
 
 local function workshop()
     local state = StateManager.current()
@@ -111,6 +114,25 @@ local function absorb()
     end
     select:pull(target, weapons, nil, nil, true)
     return I18n.t("tune.demo.absorb", { count = #weapons })
+end
+
+-- 성급 상승 연출만 (규칙 그대로): 보이는 첫 무기로 2 → 3 → 4 → 5성 차례로
+local function rank_up()
+    local w = workshop()
+    if w == nil or w.phase ~= "day" then
+        return I18n.t("tune.demo.need_day")
+    end
+    for _, area in ipairs(ABSORB_AREAS) do
+        for index = 1, w.inventory:size(area) do
+            local item = w.inventory:get(area, index)
+            if item ~= nil and item.category == "weapon" then
+                _rank_turn = _rank_turn % 4 + 1
+                StateManager.current():get_ambient().rank_up:start(item, _rank_turn + 1)
+                return I18n.t("tune.demo.rank_up", { star = _rank_turn + 1 })
+            end
+        end
+    end
+    return I18n.t("tune.demo.need_weapon")
 end
 
 local function ramp()
@@ -209,8 +231,31 @@ local function ink_link()                                      -- 밤 레인: �
     return I18n.t("tune.demo.ink_link", { count = #targets })
 end
 
-local RUN = { forge = forge, lane = lane, portal = portal, absorb = absorb, ramp = ramp, buffs = buffs, ink_click = ink_click,
-    ink_strike = ink_strike, ink_link = ink_link }
+local function grade_reveal()                                  -- 감정 등급 판명: 희귀 → 유니크 → 전설 (연출 + 소리만)
+    local fx = require("ui.Effects").current()
+    if fx == nil then
+        return I18n.t("tune.demo.need_screen")
+    end
+    local x, y = 640, 360
+    local w = workshop()
+    if w ~= nil and w.phase == "day" then
+        x, y = require("ui.Slots").center("bench", 1)
+    end
+    _grade_turn = _grade_turn % #REVEAL_GRADES + 1
+    local grade = REVEAL_GRADES[_grade_turn]
+    require("ui.FeedbackGrades").play(fx, grade, x, y)
+    Audio.play(require("data.audio").grade_reveal[grade])
+    return I18n.t("tune.demo.grade_reveal", { grade = I18n.grade(grade) })
+end
+
+local function idle_motion()                                   -- 생동감: 시트 · 셰이더 · 마스크 · 깜빡임 패치 상태
+    local anim, sway = require("ui.PortraitAnim").status(), require("ui.IdleSwayShader").status()
+    return I18n.t("tune.demo.idle_motion", { sheets = anim.sheets, total = anim.total,
+        shader = I18n.t("tune.demo.idle_states." .. sway.state), masks = sway.masks, blinks = anim.blinks })
+end
+
+local RUN = { idle_motion = idle_motion, forge = forge, lane = lane, portal = portal, absorb = absorb, ramp = ramp, buffs = buffs, ink_click = ink_click,
+    ink_strike = ink_strike, ink_link = ink_link, rank_up = rank_up, grade_reveal = grade_reveal }
 
 function Demos.run(panel, id)
     local run = RUN[id]

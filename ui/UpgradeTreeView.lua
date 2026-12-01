@@ -1,7 +1,8 @@
 -- ui/UpgradeTreeView.lua
 -- 공방 개조 설계도 — 가지뻗기 분기 트리 (ui/UpgradeTreeModal 이 소유 — 규칙 systems/WorkshopUpgrades, 노드 data/upgrades.lua,
 -- 좌표 LAYOUT.upgrade_tree).
---   왼쪽 트리: 노드(원) + 부모 → 자식 연결선. 세 단계로 확실히 다르게 그린다 —
+--   왼쪽 트리: 가운데 기초 정비에서 갈래 여섯이 양쪽으로 — 갈래 영역 상자 · 이름(ui/UpgradeTreeZones) 위에
+--   노드(원) + 부모 → 자식 연결선. 세 단계로 확실히 다르게 그린다 —
 --     완료(1단계 이상): 가지 색 채움 + 황금 테두리 + 아이콘, 여러 단계면 아래 단계 눈금 / 개조 가능(공개 · 미완료): 밝은 양피지 + 호버 강조 /
 --     미공개(선행 미완료): 어두운 잠금 원 "???" + 흐린 점선 가지 — 이름 · 아이콘 · 효과 · 가격을 전혀 보여 주지 않는다.
 --     연결선: 둘 다 완료 = 황금 실선 · 자식이 공개만 = 흐린 황동 실선 · 자식 미공개 = 점선. 구매하면 새로 공개된 노드가 잠깐 빛난다.
@@ -18,6 +19,7 @@ local Icons = require("ui.Icons")
 local TooltipBox = require("ui.TooltipBox")
 local ShockwaveShader = require("ui.ShockwaveShader")
 local ParticleBrushes = require("ui.ParticleBrushes")
+local UpgradeTreeZones = require("ui.UpgradeTreeZones")
 local UPGRADES = require("data.upgrades")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
@@ -255,7 +257,8 @@ function UpgradeTreeView:_detail()
 end
 
 function UpgradeTreeView:draw()
-    Draw.text(I18n.t("guild_ui.tree_hint"), T.x, L.hint_y, D.x - T.x - 20, "left", SIZE.tiny, C.text_dim)
+    Draw.text(I18n.t("guild_ui.tree_hint"), T.zones.left.x, L.hint_y, D.x - T.zones.left.x - 20, "left", SIZE.tiny, C.text_dim)
+    UpgradeTreeZones.draw()
     self:_edges()
     for _, id in ipairs(UPGRADES.order) do
         self:_node(id)

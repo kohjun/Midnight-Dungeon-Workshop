@@ -19,6 +19,7 @@ local GuildQuestCards = {}
 local LG = love.graphics
 local C = UI.color
 local SIZE = UI.font_size
+local PENALTY_FONT = { { role = "ui", size = 18 }, { role = "ui", size = 16 }, SIZE.small }   -- 위약금 줄 (크게, 칸에 맞춰 줄임)
 local PAPER, PAPER_DIM, INK = { 0.84, 0.76, 0.58 }, { 0.42, 0.38, 0.30 }, { 0.16, 0.10, 0.06 }
 local BRASS, RED = { 0.80, 0.62, 0.30 }, { 0.62, 0.12, 0.10 }
 local RISK_COLORS = { none = { 0.30, 0.50, 0.30 }, low = { 0.35, 0.45, 0.20 }, mid = { 0.62, 0.42, 0.10 }, high = RED }
@@ -78,8 +79,8 @@ function GuildQuestCards.card(workshop, quest, r, state, anim)
     y = wrapped(text.reward, x, y + 36, w, SIZE.small, INK)
     local due = QuestText.deadline_short(workshop, quest)     -- 문구가 "기한 …" 으로 시작한다
     Draw.text(due, x, y + 6, w, "left", Draw.fit_size(due, w, { SIZE.tiny, 12, 11 }), INK, 0.85)
-    if text.penalty ~= nil then                                -- 기한을 넘기면 내는 위약금
-        Draw.text(text.penalty, x, y + 24, w, "left", Draw.fit_size(text.penalty, w, { SIZE.tiny, 12, 11 }), RED, 0.9)
+    if text.penalty ~= nil then                                -- 기한을 넘기면 내는 위약금 (숫자만, 크게)
+        Draw.text(text.penalty, x, y + 24, w, "left", Draw.fit_size(text.penalty, w, PENALTY_FONT), RED, 0.95)
     end
     if state == "closed" or state == "blocked" then
         Draw.set_color({ 0.05, 0.04, 0.04 }, 0.5)

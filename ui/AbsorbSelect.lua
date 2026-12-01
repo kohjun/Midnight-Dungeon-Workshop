@@ -1,9 +1,10 @@
 -- ui/AbsorbSelect.lua
 -- 무기 흡수 진화: 재료 고르기 + 빨려 드는 연출 (ui/WorkshopInput 이 소유 — 규칙 systems/WeaponEvolution, 그림 ui/AbsorbFx ·
 -- ui/AbsorbPanel, 시간 data/animations.lua 의 absorb).
---   열기 : 무기 우클릭 메뉴의 [흡수](ui/StorageMenu) → open(기준) / 진열장 · 주인공 장비창의 무기를 같은 계열 무기 위에 끌어 놓음 →
---          open(기준, 그 재료, 자리 교체 함수) — 실수로 무기를 잃지 않게 그 재료가 골라진 채 열리고 [자리 교체]가 함께 있다
---          (작업대 · 거치대에서 끌어 놓으면 예전처럼 바로 흡수 — drop 이 pull 로 넘긴다)
+--   열기 : 무기 우클릭 메뉴의 [흡수](ui/StorageMenu) → open(기준) / 진열장 · 주인공 장비창의 무기를 같은 계열 무기 위에 끌어 놓음,
+--          또는 전용 보관함의 무기를 진열장 · 장비창의 같은 계열 무기 위에 끌어 놓음 → open(기준, 그 재료, 자리 교체 함수) —
+--          실수로 무기를 잃지 않게 그 재료가 골라진 채 열리고 [자리 교체]가 함께 있다 (흡수 = [선택 완료], 맞바꿈 = [자리 교체])
+--          (작업대에서 끌어 놓거나 보관함끼리면 예전처럼 바로 흡수 — drop 이 pull 로 넘긴다)
 --   고르기: 화면이 어두워지고 기준(금빛) · 재료 후보(청록, +충전량) · 위조(붉게, 흡수 불가)만 밝다. 후보 칸을 눌러 고르고 다시 눌러 뺀다
 --          (여러 개). 고른 만큼으로 이미 5성이면 더 고를 수 없다. [선택 완료](Enter) · [취소](Esc · 우클릭)
 --   흡수 : 고른 순서대로 재료가 기준 무기로 빨려 들고(ui:absorb_pull 소리), 닿는 순간 하나씩 실제로 흡수된다(evolution:absorbed —
@@ -181,6 +182,11 @@ function AbsorbSelect:release()
     end
 end
 
+-- 끌어 놓기 중 고르기 화면(재료가 골라진 채 + [자리 교체])으로 물을 자리: 진열장 · 장비창 무기를 끌었거나,
+-- 전용 보관함의 무기를 진열장 · 장비창의 무기 위에 놓았다 (작업대 · 보관함끼리는 바로 흡수)
+local ASK_FROM = { grid = true, hero = true }
+local ASK_ONTO = { grid = true, hero = true }
+
 -- 끌어 놓기를 흡수로 처리했으면 true (아니면 호출 측이 평소처럼 옮긴다 — 거절 안내 · 맞바꿈)
 function AbsorbSelect:drop(drag, area, index, x, y)
     local w = self._workshop
@@ -188,10 +194,12 @@ function AbsorbSelect:drop(drag, area, index, x, y)
     if target == nil or not w:is_day() or not drag.item.owned or w.forge:is_locked(drag.item)
         or not w.evolution:can_target(target) or (WeaponEvolution.material_points(drag.item, target) or 0) <= 0 then
         return false
+    end
+    local ask = ASK_FROM[drag.area] or (drag.area == "storage" and ASK_ONTO[area])
+    if ask then                                       -- 흡수할지 서로 바꿀지 고른다
+        return self:open(target, drag.item, function() w:move_item(drag.area, drag.index, area, index, true) end)
     elseif w.evolution:wants_absorb(drag.item, drag.area, target) then
         return self:pull(target, { drag.item }, x, y)
-    elseif drag.area == "grid" or drag.area == "hero" then
-        return self:open(target, drag.item, function() w:move_item(drag.area, drag.index, area, index, true) end)
     end
     return false
 end

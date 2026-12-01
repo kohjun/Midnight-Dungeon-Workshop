@@ -37,7 +37,7 @@ return {
         },
         tuning_fork = { name = "Resonant Tuning Fork", description = "Adjacent weapons gain +68% fire rate.", label = "Rate +68%" },
         rune_tablet = {
-            name = "Ancient Rune Tablet", description = "Adjacent relics gain +21% attack and +20% daily income.",
+            name = "Ancient Rune Tablet", description = "All adjacent weapons gain +21% attack; adjacent cells gain +20% daily income.",
             label = "ATK +21%, Income +20%",
         },
         golden_chalice = {

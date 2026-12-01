@@ -126,9 +126,8 @@ local function describe_guild(workshop, entry)
         story = workshop:personalize(I18n.t(prefix .. ".story", vars(quest))),
         goal = I18n.t(prefix .. ".goal", vars(quest)) .. "\n" .. deadline,
         reward = QuestText.reward_text(quest.reward),
-        penalty = (quest.state == "offer" or quest.state == "accepted") and I18n.t("quest_ui.penalty_line",       -- 보유 골드의 몫 (지금 골드로 낸 값)
-            { percent = math.floor(QUESTS.penalty_share * 100 + 0.5), reward_pct = math.floor(QUESTS.penalty_reward_share * 100 + 0.5),
-              fine = QuestRules.penalty_for(workshop, quest) }) or nil,
+        penalty = (quest.state == "offer" or quest.state == "accepted") and I18n.t("quest_ui.penalty_line",       -- 지금 골드로 낸 위약금
+            { fine = QuestRules.penalty_for(workshop, quest) }) or nil,
         card_line = (quest.state == "offer" or quest.state == "accepted") and QuestText.deadline_short(workshop, quest) or nil,
         risk_level = quest.risk, progress = progress, tone = tone, category = quest.category,
     }

@@ -214,6 +214,14 @@ local function check_tree(shots)
     tab:select("synergy")
     view:update(0.4, 0, 0)
     kit().render("smoke_guild_tree_open.png", shots, function() view:draw() end)
+    if shots then                                                -- 다 개조한 설계도 (갈래 배치를 눈으로 본다)
+        w.gold = 1e9
+        for _, id in ipairs(UPGRADES.order) do
+            while w.upgrades:can_buy(id) do w.upgrades:buy(id) end
+        end
+        view:update(3, 0, 0)
+        kit().render("smoke_guild_tree_full.png", shots, function() view:draw() end)
+    end
     w:destroy()
 end
 

@@ -1,7 +1,8 @@
 -- systems/Forge.lua
 -- 연금술 용광로 +1 ~ +10 강화 도박 (data/forge.lua). 비용 = 골드 + 연마석(+2 부터) — 시작할 때 낸다 (실패해도 돌려주지 않음).
 -- 성공률 = 단계 기본값 + 난이도 + 영구 스탯(연금술 숙련) + 공방 개조(용광로 안정화), max_chance 상한 (+1 도 95%).
---   성공 : 강화 +1 · 내구도 100% 복구 (+10 에 닿으면 불멸 각인 — 마모 면역, entities/Item)
+--   성공 : 강화 +1 · 내구도 + 그 단계의 restore %p (+1 20 → +9 90, 100% 상한 — Forge.restore_amount) ·
+--          +10 에 닿으면 불멸 각인 (100% 고정 · 마모 면역, entities/Item)
 --   실패 : 단계표의 fail — keep(단계 유지) · down(-1 하락) · risk(destroy 확률로 파괴 + 고철 회수, 나머지는 -1 하락).
 --          파괴되지 않으면 내구도는 그대로다.
 -- 이벤트: forge:started / succeeded / failed(outcome = "keep"|"down"|"destroyed") / resolved. 판정은 "forge" 난수 스트림.
@@ -31,6 +32,12 @@ end
 local function furnace_center()
     local slot = LAYOUT.day.furnace_slot
     return slot.x + slot.w / 2, slot.y + slot.h / 2
+end
+
+-- +level 로 강화에 성공했을 때 오르는 내구도 %p (data/forge.lua 의 restore)
+function Forge.restore_amount(level)
+    local spec = FORGE.levels[level]
+    return spec and spec.restore or 0
 end
 
 function Forge:new(workshop)
@@ -218,9 +225,15 @@ function Forge:_resolve()
     local x, y = furnace_center()
     if outcome == "success" then
         item.level = item.level + 1
-        item:restore_durability()
+        local restore = Forge.restore_amount(item.level)
+        if item:is_immortal() then
+            item:restore_durability()                       -- +10 불멸 각인 = 100% 고정
+        else
+            item:repair_durability(restore)
+        end
         EventBus.emit("forge:succeeded", { item = item, level = item.level, from = forging.from, x = x, y = y,
-            overclock = forging.overclock, immortal = item:is_immortal(), breakthrough = BREAKTHROUGH[item.level] == true })
+            overclock = forging.overclock, immortal = item:is_immortal(), breakthrough = BREAKTHROUGH[item.level] == true,
+            restored = restore })
     elseif outcome == "destroyed" then
         local scrap_mult = workshop.upgrades:stat("scrap_mult", 1)
         local scrap = math.max(FORGE.scrap_min, math.floor(ItemValuation.sale_value(item) * FORGE.scrap_ratio * scrap_mult))

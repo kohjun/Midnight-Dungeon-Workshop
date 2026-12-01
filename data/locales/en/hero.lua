@@ -20,11 +20,11 @@ return {
 
     hero = {
         panel_title = "Hero Gear",
-        rack_title = "Spare Rack  ({count}/{max})",
+        rack_title = "Private Storage  ({count}/{max})",
         rack_hint = "right-click: absorb, move, sell",
         rack_menu = {
             absorb = "Absorb | {count}",
-            to_rack = "To rack",
+            to_rack = "To storage",
             equip = "Equip",
             equip_swap = "Swap gear",
             equip_weapon = "Equip hero",
@@ -33,6 +33,9 @@ return {
             to_furnace = "To furnace",
             to_bench = "To workbench",
             sell = "Sell +{price} G",
+            mend = "Restore +{amount}%",
+            mend_full = "Durability full",
+            swap = "Swap places",
         },
         slots = { weapon = "Weapon", helmet = "Helmet", chest = "Armor", boots = "Boots" },
         empty_slot = "{slot} — empty",
@@ -82,7 +85,7 @@ return {
         fx = {
             equipped = "{name} equipped — {slot}",
             routed_grid = "{name} → showcase",
-            routed_rack = "{name} → spare rack",
+            routed_rack = "{name} → private storage",
             gear_warning = "{name} is wearing thin! (hero {slot})",
             gear_worn_out = "{name} is worn out — the hero's {slot} stopped working",
             guard = "Guard -{amount}",

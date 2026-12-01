@@ -15,6 +15,7 @@ local FeedbackHero = require("ui.FeedbackHero")         -- 주인공 장비 · 3
 local FeedbackMarket = require("ui.FeedbackMarket")       -- 개편 패치 A: 정체 공개 · 흡수 진화 · 4성 스킬 · 길드 경매
 local FeedbackResist = require("ui.FeedbackResist")       -- 속성 저항 개체가 받은 피해 (회색 숫자 · 저항 칩)
 local FeedbackBuffs = require("ui.FeedbackBuffs")         -- 패치 E 몬스터 버프 (시전 · 방어막 파괴 · 시전 저지)
+local FeedbackGrades = require("ui.FeedbackGrades")       -- 감정 등급 판명 (희귀 · 유니크 · 전설은 높을수록 화려하게)
 local CalendarText = require("ui.CalendarText")
 local DayHpRamp = require("systems.DayHpRamp")
 local ITEMS = require("data.items")
@@ -62,6 +63,7 @@ function Feedback:new(fx, hud, workshop)
     FeedbackMarket.subscribe(self)
     FeedbackResist.subscribe(self)
     FeedbackBuffs.subscribe(self)
+    FeedbackGrades.subscribe(self)
 end
 
 function Feedback:destroy() EventBus.unsubscribe_owner(self) end
@@ -84,19 +86,6 @@ function Feedback:_subscribe_workbench()
         fx:ring(x, y, C.text_dim, { from = 20, to = 120, life = 0.5 })
         fx:burst(x, y, { count = 14, colors = DUST_COLORS, speed_max = 160, life_max = 0.6, shape = "smoke" })
         hud:toast(I18n.t("fx.customer_arrived", { item = I18n.item_name(p.item) }), "info")
-    end)
-    self:_on("appraisal:grade_revealed", function(p)
-        local item = p.item
-        local color = ITEMS.grades[item.grade].color
-        local diff = item:grade_info().rank - item:claimed_grade_info().rank
-        fx:ring(p.x, p.y, color, { from = 10, to = 110, life = 0.6, width = 4 })
-        local key = "fx.grade_revealed"
-        if not item.owned and diff > 0 then
-            key = "fx.grade_bargain"
-        elseif not item.owned and diff < 0 then
-            key = "fx.grade_forgery"
-        end
-        fx:float_text(p.x, p.y - 40, I18n.t(key, { grade = I18n.grade(item.grade) }), color, { size = SIZE.large })
     end)
     self:_on("appraisal:flaw_revealed", function(p)    -- 잉크 낙인 파동: 검은 잉크 고리 + 저주 보라 / 균열 붉은 고리 + 스파크
         local color = p.item.flaw == "curse" and C.link_curse or C.danger
@@ -168,9 +157,9 @@ function Feedback:_subscribe_combat()
         fx:ring(p.x, p.y, { 1, 1, 1 }, { from = 10, to = 110, life = 0.45, width = 3 })
         fx:flash(C.gold, 0.35, 0.4)
         fx:shake(0.5)
-        if not p.overclock then     -- 연마석 강화의 결과 배너는 ui/ForgeDrama (내구도 100% 복구 줄 포함)
+        if not p.overclock then     -- 연마석 강화의 결과 배너는 ui/ForgeDrama (내구도 회복 줄 포함)
             fx:float_text(p.x + 120, p.y - 40, I18n.t("fx.forge_success", { level = p.level }), C.gold, { size = SIZE.heading, life = 1.4 })
-            fx:float_text(p.x + 120, p.y - 4, I18n.t("forge_fx.restored"), C.link_boost, { size = SIZE.body, life = 1.4 })
+            fx:float_text(p.x + 120, p.y - 4, I18n.t("forge_fx.restored", { amount = p.restored or 0 }), C.link_boost, { size = SIZE.body, life = 1.4 })
         end
     end)
     self:_on("forge:failed", function(p)

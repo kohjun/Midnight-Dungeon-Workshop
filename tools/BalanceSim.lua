@@ -107,11 +107,34 @@ function BalanceSim.run_one(difficulty, seed)
 end
 
 -- 개발용 일괄 실험: BALANCE_SET="difficulties.modes.apprentice.pace=0.3;waves.lord.hp_mult=1.4" — data 숫자를 그 값으로 (여러 값을
--- 동시에 돌려 보려고 파일 대신 환경 변수로, systems/TuneOverrides.set 경로 규칙)
+-- 동시에 돌려 보려고 파일 대신 환경 변수로, systems/TuneOverrides.set 경로 규칙 — true / false 도 받는다)
 local function apply_env_overrides()
-    for path, value in (os.getenv("BALANCE_SET") or ""):gmatch("([%w_%.]+)=([%-%d%.]+)") do
-        local ok = require("systems.TuneOverrides").set(path, tonumber(value))
+    for path, value in (os.getenv("BALANCE_SET") or ""):gmatch("([%w_%.]+)=([%w%-%.]+)") do
+        local parsed = value == "true" or (value ~= "false" and tonumber(value))
+        local ok = require("systems.TuneOverrides").set(path, parsed)
         log("override %s = %s%s", path, value, ok and "" or " (ignored)")
+    end
+end
+
+-- BALANCE_SHOPLOG=1: 길드 상점 품목별 구매 수 · 골드 (런 평균) — 상점 지출이 어디로 가는지
+local function shop_tally()
+    local tally = {}
+    if os.getenv("BALANCE_SHOPLOG") ~= nil then
+        require("core.EventBus").subscribe("shop:purchased", function(p)
+            local entry = tally[p.id] or { count = 0, gold = 0 }
+            entry.count, entry.gold, tally[p.id] = entry.count + 1, entry.gold + (p.price or 0), entry
+        end, { owner = tally })
+    end
+    return tally
+end
+
+local function shop_report(tally, runs)
+    for _, id in ipairs(require("data.shop").order) do
+        local entry = tally[id]
+        if entry ~= nil then
+            log("shop %s: %.1f bought/run, %d G/run", id, entry.count / runs, math.floor(entry.gold / runs + 0.5))
+        end
+        tally[id] = nil
     end
 end
 
@@ -121,6 +144,7 @@ function BalanceSim.run(runs, only)
     local BalanceReport = require("tools.BalanceReport")
     local started = love.timer.getTime()
     local all, covered = {}, 0
+    local tally = shop_tally()
     for _, difficulty in ipairs(DIFFICULTIES.order) do
         if only == nil or only == difficulty then
             local records = {}
@@ -132,6 +156,7 @@ function BalanceSim.run(runs, only)
                 end
             end
             BalanceReport.summarize(difficulty, records)
+            shop_report(tally, runs)
             covered = covered + 1
         end
     end

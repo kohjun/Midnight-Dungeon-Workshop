@@ -44,7 +44,8 @@ local function check_rates()
     wear:update(10, true)
     check(near(before - sword.durability, tick * w:overclock_wear_mult(), 1e-4) and w:overclock_wear_mult() > 1.7,
         "broker overclock wears about x1.78 faster")
-    w.inventory:place(ready("cooling_fins"), "grid", 14)               -- 냉각 핀: 과부하 가속분 x0.5
+    local fins = require("systems.ItemFactory").make_ready("cooling_fins", "rare", 0)   -- 냉각 핀(희귀 = 원형 수치): 과부하 가속분 x0.5
+    w.inventory:place(fins, "grid", 14)
     before = sword.durability
     wear:update(10, true)
     check(near(before - sword.durability, tick * (1 + (w:overclock_wear_mult() - 1) * 0.5), 1e-4), "cooling fins halve the overclock extra")
@@ -62,7 +63,7 @@ local function check_rates()
     apprentice:destroy()
 end
 
--- 실제 밤 한 번 (헤드리스): 진열 무기가 per_second × 밤 길이 ~ 그 4배만큼 닳는다 (작성 시점 수치로 과부하 없이 약 6%)
+-- 실제 밤 한 번 (헤드리스): 진열 무기가 per_second × 밤 길이 ~ 그 4배만큼 닳는다 (작성 시점 수치로 과부하 없이 약 3.5%)
 local function check_night()
     local w = require("systems.Workshop")({ difficulty = "broker" })
     w.day, w.max_hp, w.hp = 3, 100000, 100000
@@ -89,9 +90,10 @@ local function check_worn_out()
     local w = require("systems.Workshop")({ difficulty = "broker" })
     local sword, crystal = ready("flame_sword", 0, 13, w), ready("mana_crystal", 0, 12, w)
     check(w:grid_stats().stats[sword].attack_mult > 1 and w.effects:is_active(crystal), "the amplifier boosts its neighbour")
+    local last = require("data.durability").wear.per_second / 2   -- 1초 활성 마모(per_second)면 0% 에 닿는 남은 내구도
     local worn, probe = 0, {}
     EventBus.subscribe("combat:item_worn_out", function(p) worn = worn + (p.item == crystal and 1 or 0) end, { owner = probe })
-    crystal.durability = 0.1
+    crystal.durability = last
     Wear(w):update(1, false)
     check(worn == 1 and crystal.durability == 0 and crystal:is_worn_out(), "hitting 0% fires combat:item_worn_out once")
     check(w:grid_stats().stats[crystal] == nil and w:grid_stats().stats[sword].attack_mult == 1 and not w.effects:is_active(crystal),
@@ -115,7 +117,7 @@ local function check_worn_out()
     local blade = ready("flame_sword", 0, 13, hard)
     local shattered = nil
     EventBus.subscribe("item:shattered", function(p) shattered = p.item end, { owner = probe })
-    blade.durability = 0.1
+    blade.durability = last
     Wear(hard):update(1, false)
     check(shattered == blade and hard.inventory:locate(blade) == nil and hard.stats.items_lost == 1, "hard contracts shatter a relic at 0%")
     EventBus.unsubscribe_owner(probe)
@@ -140,7 +142,8 @@ local function check_forge_and_immortal()
     while w.forge.forging ~= nil do
         w.forge:update(0.1)
     end
-    check(sword.durability == 100, "a successful forge resets durability to exactly 100%")
+    check(sword.durability == math.min(100, 40 + require("data.forge").levels[sword.level].restore),
+        "a successful forge restores that level's durability share")
     local seal = ready("storm_rod", 10, 13, w)
     Wear(w):update(3600, true)
     check(seal.durability == 100 and not seal:is_worn_out() and seal:durability_state() == "immortal", "+10 immortal relics never wear")
@@ -160,9 +163,9 @@ local function check_ui_and_save()
     local RunSave, Workshop = require("systems.RunSave"), require("systems.Workshop")
     local w = Workshop({ difficulty = "broker" })
     local found = false
-    for _, line in ipairs(Tooltip.lines(item, nil, w)) do           -- 능력치 표의 내구도 칸: 상태 낱말만 (% 없음)
-        for _, row in ipairs(line.rows or {}) do
-            found = found or (row[1] == I18n.t("tooltip.label.durability") and row[2] == I18n.t("tooltip.durability_state.broken"))
+    for _, line in ipairs(Tooltip.lines(item, nil, w)) do           -- 능력치의 모래시계 칩: 상태 낱말만 (% 없음)
+        for _, chip in ipairs(line.chips or {}) do
+            found = found or (chip.symbol == "hourglass" and chip.text == I18n.t("tooltip.durability_state.broken"))
         end
     end
     check(found, "the tooltip shows the worn-out state")
@@ -194,7 +197,7 @@ function SmokeWear.run(log)
     check_worn_out()
     check_forge_and_immortal()
     check_ui_and_save()
-    log("wear ok (100%% start, display-only wear per_second/s + per_shot/shot from data, one night ~5~20%%, overclock x1.78 broker / x1 apprentice, "
+    log("wear ok (100%% start, display-only wear per_second/s + per_shot/shot from data, one night per_second x night ~ 4x, overclock x1.78 broker / x1 apprentice, "
         .. "cooling fins, crack x1.6, 0%% → no attack/synergy, forge keep/drop keep durability, success = 100%%, +10 immortal, "
         .. "save, v2 save 2/3 → 66.7%%)")
 end

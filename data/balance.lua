@@ -88,6 +88,7 @@ return {
         -- 진열장이 5x5 로 넓어진 후반에 골드가 눈덩이처럼 불어나지 않게, 진열품이 적은 초반은 그대로)
         income_full = 12,
         income_tail_share = 0.4,
+        income_archetypes = { gold = true },     -- 진열 일일 수익을 내는 아키타입 (황금/상인만 — 그 밖의 유물은 수익 0, Item:has_income)
         kill_gold_mult = 0.45,      -- 밤 처치 골드 = 몬스터 gold(data/combat) × 이 배율 × 과부하 골드 배율 (감정·매매가 주 수입)
         -- 기준 가치(정가, systems/ItemValuation) = 성급 기본가 + 지금 강화 단계까지 기대 강화 비용 누적합
         --   기대 강화 비용(+N) = (골드 + 연마석 × stone_gold) / 기본 성공률 (data/forge.lua 의 levels — 난이도 · 개조 보정 없이)

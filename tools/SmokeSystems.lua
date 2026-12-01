@@ -193,6 +193,9 @@ local function check_buttons()
     check(not enabled("uv"), "dead UV battery disables the scanner")
     check(input:button("uv"):key_hint() == "1" and input:button("forge"):key_hint() == "4"
         and input:button("start_night"):key_hint() == "Space", "buttons carry their key hints")
+    w.phase = "night"                                  -- 밤: [영업 마감] 자리에 남은 초 · 소탕 문구를 띄우지 않고 숨긴다
+    check(not input:button("start_night"):is_visible(), "the close-shop button hides at night")
+    w.phase = "day"
     input:destroy()
     w:destroy()
 end

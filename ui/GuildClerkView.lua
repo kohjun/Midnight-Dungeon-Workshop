@@ -14,6 +14,8 @@ local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
 local Frame = require("ui.Frame")
 local SpriteBank = require("ui.SpriteBank")
+local IdleSwayShader = require("ui.IdleSwayShader")
+local PortraitAnim = require("ui.PortraitAnim")
 local CLERK = require("data.guild_clerk")
 local ART = require("data.art")
 local UI = require("data.ui")
@@ -122,9 +124,17 @@ local function silhouette(w, h)
     LG.ellipse("line", 0, -h * 0.80, w * 0.16, h * 0.13, 28)
 end
 
+-- 대기 시트(ui/PortraitAnim)가 있으면 그 시트 — 바닥 가운데를 카운터 경계선에 고정. 없으면 정지 원화 + 부분 흔들림 셰이더 +
+-- 눈 깜빡임 패치 (그림 전체를 늘이는 호흡은 셰이더가 꺼졌을 때만)
 function GuildClerkView:_draw_figure(cx, bottom, height)
-    local image = SpriteBank.image(CLERK.poses[self.pose])
-    local breathe = math.sin(self._time * CLERK.breathe.speed)
+    LG.setColor(1, 1, 1, 1)
+    if PortraitAnim.draw_sheet(PortraitAnim.clerk_sheet(self.pose), cx, bottom, height, self._time, { key = self }) then
+        return
+    end
+    local name = CLERK.poses[self.pose]
+    local image = SpriteBank.image(name)
+    local sway = image ~= nil and IdleSwayShader.active()
+    local breathe = sway and 0 or math.sin(self._time * CLERK.breathe.speed)
     local pop = 1 + (CLERK.pop.scale - 1) * self._pop
     LG.push()
     LG.translate(cx, bottom + breathe * CLERK.breathe.bob)
@@ -134,7 +144,14 @@ function GuildClerkView:_draw_figure(cx, bottom, height)
         local iw, ih = image:getDimensions()
         local s = height / ih
         LG.setColor(1, 1, 1, 1)
+        local swaying = IdleSwayShader.begin(name, self, self._time, "elina")
         LG.draw(image, 0, 0, 0, s, s, iw * 0.5, ih)
+        if swaying then
+            IdleSwayShader.finish()
+        end
+        PortraitAnim.draw_blink(name, self, self._time, function(patch)
+            LG.draw(patch, 0, 0, 0, s, s, iw * 0.5, ih)
+        end)
     else
         silhouette(height * 0.62, height)
     end

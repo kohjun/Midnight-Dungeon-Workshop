@@ -8,8 +8,8 @@
 -- 몸놀림은 ui/LaneHeroMotion: 보이는 위치는 실제 위치를 스프링으로 따라가고, 걸음은 움직인 거리로 진행하며(멈추면 다리도 멈춘다),
 -- 속도에 비례해 앞으로 기울고, 돌아설 때 잠깐 오므라든다. 타격은 선딜(뒤로 젖혀 망치를 당긴다) → 타격(앞으로 급가속) →
 -- 후딜(탄성 복귀) 3단계.
---   대기      : protagonist_idle + 미세한 호흡. 장착한 무기(장비창 무기 칸) — 없으면 공명 회로 중앙 코어(systems/Grid.CORE)의
---               유물, 그것도 비었으면 진열장 최고 강화 유물 — 의 속성 색으로 망치 끝과 건틀릿에 오라가 감돈다 (focus)
+--   대기      : protagonist_idle + 미세한 호흡. 장착한 무기(장비창 무기 칸) — 없으면 진열장 최고 강화 유물 — 의 속성 색으로
+--               망치 끝과 건틀릿에 오라가 감돈다 (focus)
 --   근접 내려찍기 : combat:hero_strike — 주인공이 장착 무기로 방벽 앞 마물을 실제로 칠 때 protagonist_attack 으로
 --               그 마물에게 먹선 타격을 남긴다 (패치 F — 붓터치 궤적 · 짧은 먹선 임팩트 균열 · 각진 파편 · 잉크 비말,
 --               ui/InkRecipes.hero_strike — 반격은 방어 포즈를 유지한 채 타격만)
@@ -24,6 +24,7 @@ local Grid = require("systems.Grid")
 local LaneHeroArt = require("ui.LaneHeroArt")
 local LaneHeroMotion = require("ui.LaneHeroMotion")
 local SheetBodies = require("ui.SheetBodies")
+local IdleSwayShader = require("ui.IdleSwayShader")
 local ANIM = require("data.animations")
 local ART = require("data.art")
 local ITEMS = require("data.items")
@@ -51,16 +52,12 @@ function LaneHero.moving(workshop)
     return ai ~= nil and ai.moving
 end
 
--- 주인공이 동조하는 유물: 장착한 무기 → 공명 회로 중앙 코어의 작동 중인 유물 → 진열장에서 가장 높이 강화된 작동 중인 유물 (없으면 nil)
+-- 주인공이 동조하는 유물: 장착한 무기 → 진열장에서 가장 높이 강화된 작동 중인 유물 (같으면 앞 칸, 없으면 nil)
 function LaneHero.focus(workshop)
     local inventory = workshop.inventory
     local weapon = workshop:hero_gear().weapon
     if weapon ~= nil and not weapon:is_worn_out() then
         return weapon
-    end
-    local core = inventory:get("grid", Grid.CORE)
-    if core ~= nil and not core:is_worn_out() then
-        return core
     end
     local best = nil
     for index = 1, Grid.SIZE do
@@ -180,7 +177,8 @@ function LaneHero:draw(time)
     if SheetBodies.draw_hero(self.sheet, x, ground_y, height, facing) then
         return                                        -- 격자 시트: 몸짓은 클립이 맡고 위치만 따른다 (튀어 오름 · 기울기 없음)
     end
-    local breathe = SPEC.breathe.amount * math.sin(time * SPEC.breathe.speed)
+    -- 부분 흔들림 셰이더가 돌면 몸 전체를 늘이는 호흡은 쓰지 않는다 (ui/IdleSwayShader — 머리카락 · 옷자락만)
+    local breathe = IdleSwayShader.active() and 0 or SPEC.breathe.amount * math.sin(time * SPEC.breathe.speed)
     local sprite = self.pose == "block" and "block" or (self.pose == "attack" and "attack" or m.sprite)
     local feet_y = ground_y + m.hop
     love.graphics.push()

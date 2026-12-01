@@ -14,7 +14,7 @@ return {
         damage = { physical = "물리", fire = "화염", lightning = "번개", frost = "서리" },
         projectile = { bullet = "탄환", laser = "광선" },
         synergy = "시너지: {label}",
-        innate_curse = "고유 저주: 자신 공격 +50%\n인접 유물 공격 -25%",
+        innate_curse = "고유 저주: 가치 -50%\n인접한 무기 공격 +20%\n인접한 무기 마모 +20%",
         locked_name = "봉인된 특수 유물",
         unlock_condition = "해금 조건: {condition}",
         unlocked_by = "업적 '{name}' 달성으로 해금",

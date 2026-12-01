@@ -1,5 +1,5 @@
 -- systems/DayCycle.lua
--- 낮/밤/상점 전환 흐름: 밤 종료 → 일일 수익(수익이 큰 진열품 몇 점까지 전액, 나머지는 일부 — balance.economy) → 길드 의뢰 판정(보상 정산 · 기한 초과 위약금) →
+-- 낮/밤/상점 전환 흐름: 밤 종료 → 일일 수익(진열장의 황금/상인 유물 + 공방 개조 '보관함 수익'이면 전용 보관함 — 수익이 큰 몇 점까지 전액, 나머지는 일부) → 길드 의뢰 판정(보상 정산 · 기한 초과 위약금) →
 -- (그날 낮에 결계 유지비를 낸 밤이면) 길드 보급 상점 → 다음 날 아침(호출비 · 상점 하루 수량 초기화, 자원 보충,
 -- 결계 유지비는 새벽이 아니라 징수일(D-0) 낮에 낸다 — Workshop:settle_tribute · 모자라면 evict(퇴거 확정) = 파산.
 -- 길드 의뢰 갱신(2 · 5 · 8 …일) · 사계절 계약이면 새 계절 알림 calendar:season_changed,
@@ -11,12 +11,30 @@ local ECONOMY = require("data.balance").economy
 
 local DayCycle = {}
 
--- 진열 수익: 수익이 큰 income_full 점까지 전액, 나머지는 income_tail_share 만 (같은 수익이면 진열 순서)
+-- 전용 보관함 유물 하나의 일일 수익: 공방 개조 '보관함 수익'(storage_income 몫)이 있을 때만, 시너지 배율 없이
+function DayCycle.storage_income(workshop, item)
+    local share = workshop.upgrades:stat("storage_income", 0)
+    if share <= 0 or item == nil or not item.owned then
+        return 0
+    end
+    return math.floor(item:base_income() * share + 0.5)
+end
+
+-- 일일 수익: 진열장(시너지 배율 포함)의 황금/상인 유물 + (공방 개조 '보관함 수익'이 있으면) 전용 보관함의 몫 — 수익이 큰
+-- income_full 점까지 전액, 나머지는 income_tail_share 만 (같은 수익이면 진열장 → 보관함 순서)
 local function collect_income(workshop)
     local grid_stats = workshop:grid_stats()
     local total, entries = 0, {}
     for index, item in ipairs(grid_stats.order) do
         entries[#entries + 1] = { item = item, amount = grid_stats.stats[item].income, order = index }
+    end
+    local inventory = workshop.inventory
+    for index = 1, inventory:size("storage") do
+        local item = inventory:get("storage", index)
+        local amount = DayCycle.storage_income(workshop, item)
+        if amount > 0 then
+            entries[#entries + 1] = { item = item, amount = amount, order = #grid_stats.order + index }
+        end
     end
     table.sort(entries, function(a, b)
         if a.amount ~= b.amount then return a.amount > b.amount end

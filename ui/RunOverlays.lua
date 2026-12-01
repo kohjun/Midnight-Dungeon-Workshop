@@ -25,6 +25,7 @@ local CustomerHistoryModal = require("ui.CustomerHistoryModal")
 local EvolutionBranchModal = require("ui.EvolutionBranchModal")
 local SpecialBuyerModal = require("ui.SpecialBuyerModal")
 local EvictionModal = require("ui.EvictionModal")
+local StarRankUp = require("ui.StarRankUp")
 
 local RunOverlays = Class:extend()
 
@@ -95,9 +96,9 @@ function RunOverlays:any_open()
     return self.modal ~= nil or self.menu ~= nil
 end
 
--- 흡수 재료를 고르거나 빨아들이는 중 (ui/AbsorbSelect) — 스스로 열리는 창은 그 뒤에
+-- 흡수 재료를 고르거나 빨아들이는 중 (ui/AbsorbSelect) · 성급 상승 연출 중 (ui/StarRankUp) — 스스로 열리는 창은 그 뒤에
 function RunOverlays:is_busy()
-    return self._input.absorb:is_busy()
+    return self._input.absorb:is_busy() or StarRankUp.is_busy()
 end
 
 -- 승패가 정해졌다: 모두 닫고 잠근다

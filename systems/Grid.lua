@@ -16,7 +16,7 @@ local NEIGHBOR_OFFSETS = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }
 Grid.COLS = LAYOUT.grid_cols
 Grid.ROWS = LAYOUT.grid_rows
 Grid.SIZE = Grid.COLS * Grid.ROWS
-Grid.CORE = (LAYOUT.grid_core.row - 1) * Grid.COLS + LAYOUT.grid_core.col     -- 정중앙 직접 동조 슬롯 (ui/ConduitView · ui/LaneHero)
+Grid.CORE = (LAYOUT.grid_core.row - 1) * Grid.COLS + LAYOUT.grid_core.col     -- 정중앙 칸 (밤 도선 점등의 출발점 — ui/ConduitView)
 
 function Grid.to_row_col(index)
     return math.floor((index - 1) / Grid.COLS) + 1, (index - 1) % Grid.COLS + 1

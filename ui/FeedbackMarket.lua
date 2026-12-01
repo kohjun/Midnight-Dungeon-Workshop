@@ -63,14 +63,7 @@ function FeedbackMarket.subscribe(feedback)
                 { size = SIZE.body, life = 1.1 })
         end
     end)
-    on("evolution:star_up", function(p)
-        local x, y = slot_center(workshop, p.item)
-        local color = p.star >= EVOLUTION.max_star and ULTIMATE or STAR
-        if x ~= nil then
-            fx:ring(x, y, color, { to = 90, life = 0.6 })
-            fx:burst(x, y, { count = 40, colors = { color, { 1, 1, 1 } }, speed_max = 260 })
-        end
-        fx:flash(color, 0.25, 0.4)
+    on("evolution:star_up", function(p)                     -- 연출은 ui/StarRankUp (떠오름 · 터짐 · 별 찍기), 여기는 알림만
         hud:toast(I18n.t("fx.evo_star", { name = I18n.item_name(p.item), star = p.star }), "good")
     end)
     on("evolution:branch_chosen", function(p)

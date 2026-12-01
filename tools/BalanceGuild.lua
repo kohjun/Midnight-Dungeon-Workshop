@@ -15,11 +15,16 @@ local BalanceGuild = {}
 
 local STONE_RESERVE = 220       -- 연마석은 이 골드 + 다가오는 상납금 이상 남을 때만 산다
 local STONE_TARGET = 2          -- 이만큼 보유하면 더 사지 않는다
-local CAMPAIGN_STONES = 24     -- '스승의 흔적' 캠페인은 봉인 후보 4개를 +5 로 올릴 연마석을 따로 모은다 (하루 1개 제한)
+-- '스승의 흔적' 캠페인은 봉인 후보 4개를 +5 로 올릴 연마석을 따로 모은다 (하루 1개 제한 — 상점 값이 런 내내 오르므로
+-- 24 개를 모으면 그 골드가 정작 강화에 모자랐다: 24 → 14)
+local CAMPAIGN_STONES = 14
 local SUPPLY_BELOW = 35         -- UV·정화수가 이 % 아래면 보급품을 산다
 local SUPPLY_RESERVE = 60       -- 보급품은 이 골드 + 다가오는 상납금 이상 남을 때만
 local SAFE_OVERHEAT = 0.04      -- 과부하 시험은 초당 과열 위험이 이 이하일 때만 수락
 local REPAIR_BELOW = 0.6        -- 방벽이 이 비율 아래면 낮에도 수리 키트를 산다 (저주 유물이 매일 밤 내구도를 갉아먹는다)
+local REPAIR_CRITICAL = 0.3     -- 이 비율 아래면 결계 유지비 적립분을 깨서라도 수리한다
+local SUPPLY_PRICE_CAP = 2      -- 보급품이 기본가의 이 배를 넘으면 (SUPPLY_CRITICAL % 아래가 아닌 한) 더 사지 않는다
+local SUPPLY_CRITICAL = 10
 local MIN_WEAPONS = 3           -- 진열장 무기를 납품으로 빼더라도 이만큼은 남긴다
 local FORGED_MAX = 3            -- 단조 납품 의뢰는 이 강화 단계까지만 수락
 local STONE_VALUE = require("data.shop").offers.tempering_stone.price     -- 의뢰 후보를 고를 때 연마석 1개 = 길드 상점 값
@@ -155,7 +160,10 @@ end
 
 -- [길드] 창: UV 배터리 · 정화수가 떨어지기 전에 보급 (에너지 압박 — 감정·세척을 계속하려면 골드가 든다), 방벽 수리
 function BalanceGuild.buy_supplies(w)
-    while w.hp < w.max_hp * REPAIR_BELOW and w.shop:availability("repair_kit") do    -- 방벽이 무너지면 끝이니 유지비보다 먼저
+    -- 방벽이 REPAIR_CRITICAL 아래면 유지비보다 먼저, 그 위에서는 결계 유지비 적립분을 남길 때만 (수리 키트 값도 런 내내 오르므로
+    -- 무조건 사면 긴 계약에서 그 골드로 퇴거했다 — '스승의 흔적' 퇴거 20%+)
+    while w.hp < w.max_hp * REPAIR_BELOW and w.shop:availability("repair_kit")
+        and (w.hp < w.max_hp * REPAIR_CRITICAL or w.gold - w.shop:price("repair_kit") >= BalanceGuild.savings(w)) do
         w.shop:buy("repair_kit")
     end
     BalanceGuild.top_up(w, SUPPLY_BELOW)
@@ -163,10 +171,17 @@ end
 
 -- 손님을 받기 전 (영업 중): UV · 정화수가 below % 아래면 [길드]에서 한 통씩 산다 — 사람도 배터리가 떨어지면 낮에 다시 산다
 -- (도구 소모가 1.5배라 아침 한 번만 사면 오후 손님을 눈감고 감정하게 된다)
+-- 보급품 값이 기본가의 SUPPLY_PRICE_CAP 배를 넘으면 (런 내내 오르는 값) SUPPLY_CRITICAL % 아래일 때만 산다 — 사람도 값이 치솟으면
+-- 덜 훑고 아껴 쓴다 ('스승의 흔적' AI 가 모든 손님을 훑느라 남는 골드를 전부 보급품에 써 퇴거했다)
+function BalanceGuild.affordable_supply(w, kind, id)
+    local base = require("data.shop").offers[id].price
+    return w.shop:price(id) <= base * SUPPLY_PRICE_CAP or w.supplies:get(kind) < SUPPLY_CRITICAL
+end
+
 function BalanceGuild.top_up(w, below)
     for _, pair in ipairs({ { "uv", "uv_pack" }, { "water", "water_barrel" } }) do
         local kind, id = pair[1], pair[2]
-        if w.supplies:get(kind) < below and w.shop:availability(id)          -- 결계 유지비 적립분은 건드리지 않는다
+        if w.supplies:get(kind) < below and w.shop:availability(id) and BalanceGuild.affordable_supply(w, kind, id)     -- 결계 유지비 적립분은 건드리지 않는다
             and w.gold - w.shop:price(id) >= SUPPLY_RESERVE + math.max(due_soon(w, 2), BalanceGuild.savings(w)) then
             w.shop:buy(id)
         end
@@ -182,10 +197,11 @@ end
 local CORE_UPGRADES = { { "foundation", 1 }, { "conduit", 1 }, { "lens_tune", 1 }, { "supply_cache", 1 },
     { "conduit", 2 }, { "range", 1 }, { "range", 2 }, { "supply_cache", 2 }, { "salvage", 1 }, { "wall", 2 }, { "supply_cache", 3 }, { "salvage", 2 },
     { "range", 3 }, { "lens_tune", 3 }, { "conduit", 3 }, { "salvage", 3 }, { "wall", 5 } }
+-- (선행 노드가 늘 먼저 — 보관함 수익은 진열 조명 + 보관함 확장, 전위 결전은 망치 단련 + 야간 경계, 희귀 유물은 손님 유입 뒤)
 local EXTRA_UPGRADES = { "cooling", "synergy", "furnace", "hero_drill", "durability", "haggle", "precision", "swift_appraisal",
     "keen_insight",
-    "night_watch", "display_income", "guild_ledger", "master_forge", "resonance_core",
-    "vanguard", "rare_finds", "forge_thrift", "hero_armor", "hero_might", "forge_ward", "hero_stride", "legend_smith" }
+    "night_watch", "display_income", "rack_expand", "storage_income", "guild_ledger", "master_forge", "resonance_core",
+    "hero_might", "vanguard", "customer_flow", "rare_finds", "forge_thrift", "hero_armor", "forge_ward", "hero_stride", "legend_smith" }
 
 -- 공방 개조 '자동 판별 보조'(flaw_hint)가 있으면 전체를 훑지 않고 표식 자리만 본다: 결함 의심 자리 · (1단계이거나 위조 표식이
 -- 뜬 유물만) 가운데 등급 자리. 반환: 그렇게 끝냈으면 true (표식이 알려 주는 것만 쓴다 — 사람도 표식을 보고 그 자리만 훑는다)

@@ -108,7 +108,7 @@ local function check_table()
     check_valuation()
     -- 증폭기 시너지: 보너스 몫이 강화 배율만큼 커진다 (유물은 이제 강화할 수 없다 — 예전 저장의 +10 증폭기만)
     local bonus = require("data.items").prototypes.mana_crystal.effects[1].attack_mult - 1
-    local crystal = ItemFactory.make_ready("mana_crystal", "common", 0)
+    local crystal = ItemFactory.make_ready("mana_crystal", "rare", 0)          -- 희귀 = 원형 수치 그대로 (등급 효과 x1)
     w.inventory:place(plain, "grid", 13)
     w.inventory:place(crystal, "grid", 12)
     local base = w:grid_stats().stats[plain].attack_mult
@@ -116,6 +116,16 @@ local function check_table()
     w._grid_stats = nil
     check(not crystal:can_forge() and near(base, 1 + bonus) and near(w:grid_stats().stats[plain].attack_mult, 1 + bonus * 4.8),
         "an old +10 amplifier still scales its bonus x4.8 (relics cannot be forged now)")
+    local GRADES = require("data.items").grades                              -- 등급이 높을수록 효과 몫이 크다
+    for _, grade in ipairs({ "common", "unique", "legendary" }) do
+        w.inventory:remove(w.inventory:get("grid", 12))
+        w.inventory:place(ItemFactory.make_ready("mana_crystal", grade, 0), "grid", 12)
+        w._grid_stats = nil
+        check(near(w:grid_stats().stats[plain].attack_mult, 1 + bonus * GRADES[grade].effect),
+            grade .. " amplifier bonus x" .. GRADES[grade].effect .. " of the rare value")
+    end
+    check(GRADES.common.effect < GRADES.rare.effect and GRADES.rare.effect < GRADES.unique.effect
+        and GRADES.unique.effect < GRADES.legendary.effect, "effect strength climbs with grade")
     w:destroy()
 end
 
@@ -127,8 +137,15 @@ local function check_paths()
     item.durability = 20
     w.inventory:place(item, "furnace", 1)
     local gold = w.gold
-    check(forge(w, "success").outcome == "success" and item.level == 1 and item.durability == 100
-        and w.gold == gold - FORGE.levels[1].gold, "+1: gold only, success brings durability back to 100%")
+    check(forge(w, "success").outcome == "success" and item.level == 1 and item.durability == 20 + FORGE.levels[1].restore
+        and w.gold == gold - FORGE.levels[1].gold, "+1: gold only, success restores +" .. FORGE.levels[1].restore .. "%p durability")
+    item.level, item.durability = 5, 50
+    check(forge(w, "success").outcome == "success" and item.level == 6 and item.durability == math.min(100, 50 + FORGE.levels[6].restore)
+        and FORGE.levels[6].restore > FORGE.levels[1].restore, "higher levels restore more (+6: capped at 100%)")
+    item.level = 1
+    for level = 2, FORGE.max_level - 1 do
+        check(FORGE.levels[level].restore >= FORGE.levels[level - 1].restore, "restore grows with the forge level (+" .. level .. ")")
+    end
     item.durability = 33
     check(forge(w, "keep").outcome == "keep" and item.level == 1 and item.durability == 33, "a kept level keeps the durability")
     item.level, item.durability = 3, 41

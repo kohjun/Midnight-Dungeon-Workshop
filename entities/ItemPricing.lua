@@ -4,6 +4,7 @@
 --   is_forgery_revealed() : 스캔으로 드러난 진짜 등급이 주장보다 낮다 (위조 적발)
 --   is_defect_revealed()  : UV 로 확인한 저주 · 균열 (밝히고 판 고유 저주는 아니다)
 --   asking_price()        : 지금 제시가 — 위조가 드러나면 진짜 등급 + 위조 할인, 저주 · 균열을 확인하면 uv_discount(10 ~ 30%) 할인
+--   has_income() · base_income() : 진열 일일 수익 (황금/상인 아키타입만 — balance.economy.income_archetypes)
 
 local ITEMS = require("data.items")
 local BALANCE = require("data.balance")
@@ -44,6 +45,20 @@ function METHODS:asking_price()
         price = price * (1 - (self.uv_discount or 0))
     end
     return math.max(1, math.floor(price + 0.5))
+end
+
+-- 진열 일일 수익: 황금/상인 아키타입(economy.income_archetypes)만 낸다 — 그 밖의 유물은 0
+function METHODS:has_income()
+    return BALANCE.economy.income_archetypes[self.proto.archetype] == true
+end
+
+-- 기본 판매가 기반 일일 수익 (세척·강화 미반영, 시너지 배율은 Grid 가 곱한다)
+function METHODS:base_income()
+    if not self:has_income() then
+        return 0
+    end
+    local base = self.proto.value * BALANCE.economy.value_scale * self._grade_mult * self:flaw_value_mult()
+    return math.floor(base * BALANCE.economy.daily_income_ratio + 0.5)
 end
 
 function ItemPricing.install(class)

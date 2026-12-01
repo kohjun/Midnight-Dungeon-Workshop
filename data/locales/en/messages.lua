@@ -5,7 +5,7 @@
 return {
     msg = {
         finish_customer_first = "Finish the current customer's relic first.",
-        clear_bench_first = "Clear the workbench first. ([Auto-place] it, or move it to the showcase or the rack.)",
+        clear_bench_first = "Clear the workbench first. ([Auto-place] it, or move it to the showcase or storage.)",
         summon_short = "Not enough gold to summon. (Need {cost} G)",
         summon_cap = "All {cap} guests today",
         evo_forged = "Forged | cannot absorb",
@@ -17,8 +17,8 @@ return {
         not_enough_gold = "Not enough gold. (Need {price} G)",
         no_room = "No room for it — {reason}",
         armor_visit = "This guest brought armor — buy it and equip it straight onto your hero.",
-        gear_locked = "The hero's gear opens on the morning of Day 3 — use the showcase and the spare rack until then",
-        armor_not_on_grid = "Armor cannot go on the showcase — use the hero's {slot} slot or the spare rack.",
+        gear_locked = "The hero's gear opens on the morning of Day 3 — use the showcase and the private storage until then",
+        armor_not_on_grid = "Armor cannot go on the showcase — use the hero's {slot} slot or the private storage.",
         relic_not_on_hero = "The hero cannot wear a relic — relics belong on the 5x5 showcase.",
         wrong_hero_slot = "That is the {slot} slot — put it in the slot that matches.",
         nothing_to_sell = "Place a relic you own on the workbench to sell it.",
@@ -46,10 +46,10 @@ return {
         already_full = "already full",
         wall_intact = "wall is intact",
         sold_out = "sold out",
-        storage_full = "spare rack full",
-        rack_full = "the spare rack is full",
-        display_full = "the showcase and the spare rack are full",
-        hero_full = "that slot is in use and the spare rack is full",
+        storage_full = "private storage full",
+        rack_full = "the private storage is full",
+        display_full = "the showcase and the private storage are full",
+        hero_full = "that slot is in use and the private storage is full",
         no_gold = "not enough gold",
         sale_ended = "sale ended",
         max_level = "max level",
@@ -125,6 +125,7 @@ return {
     bonus = {
         adjacent = "{name}: {label}",
         curse_count = "{name}: {count} cursed → attack x{mult}",
+        parts = { attack = "Attack {value}%", rate = "Fire rate {value}%", income = "Income {value}%" },   -- bonus text from the real multipliers
     },
 
     -- boss pattern hints and feedback

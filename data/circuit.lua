@@ -6,7 +6,6 @@
 --               낮에는 불 꺼진 황동, 밤이 시작되면 정중앙 칸에서 바깥으로 ignite_step 초 간격으로 불이 번진다 (칸 사이 거리마다).
 --               밝기 alpha: sealed(봉인 칸에 걸친 도선) · idle(빈 칸) · live(양쪽에 작동 중인 유물) · link(시너지로 이어진 두 칸).
 --               pulse = 맥동 속도. 과부하를 켜면 mana 대신 overclock 색으로 고동친다
---   core_mark : 정중앙 직접 동조 슬롯(data/layout.lua 의 grid_core) 모서리 표식 — length · inset 은 칸 크기 배율 · px
 --   intro     : 인트로 circuit 장면의 코드 회로판(일러스트가 없을 때) — 소켓 간격 · 가운데 위치(화면 비율) · 불이 번지는 속도 ·
 --               주인공 위치와 키, 마력이 주인공에게 흘러드는 시각(장면 시작 뒤 초)
 
@@ -25,7 +24,6 @@ return {
         pulse = { live = 2.4, link = 5.0, overclock = 9.0 },
         glow_width = 9,
     },
-    core_mark = { color = { 1.00, 0.84, 0.36 }, alpha = 0.72, length = 0.2, inset = 6, width = 2 },
     intro = {
         board = { x = 0.37, y = 0.45, spacing = 74, socket = 20 },
         ignite_step = 0.38,

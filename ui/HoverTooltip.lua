@@ -14,6 +14,7 @@ local TooltipBox = require("ui.TooltipBox")
 local Drops = require("systems.Drops")
 local BALANCE = require("data.balance")
 local SHOP = require("data.shop")
+local FORGE = require("data.forge")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -148,7 +149,8 @@ local CONTENT = {
         return I18n.t("hover.furnace.title"), { { I18n.t("hover.furnace.body") },
             { I18n.t("hover.furnace.odds", { c2 = percent(chances[2]), c5 = percent(chances[5]), c8 = percent(chances[8]),
                 c10 = percent(chances[10]) }), C.gold }, { I18n.t("hover.furnace.power"), C.gold },
-            { I18n.t("hover.furnace.risk"), C.danger, "rules" }, { I18n.t("hover.furnace.durability"), C.link_boost, "rules" } }
+            { I18n.t("hover.furnace.risk"), C.danger, "rules" }, { I18n.t("hover.furnace.durability", { min = FORGE.levels[1].restore,
+                max = FORGE.levels[FORGE.max_level - 1].restore }), C.link_boost, "rules" } }
     end,
     journal = function(w)
         local status = w.master_trace:status()
@@ -198,10 +200,10 @@ CONTENT.hero = function(w)
     return HeroText.tooltip(w)
 end
 
--- 공명 진열장: 마력 도선으로 이어진 25칸 + 정중앙 직접 동조 슬롯
+-- 공명 진열장: 마력 도선으로 이어진 25칸
 CONTENT.grid = function()
     return I18n.t("hover.grid.title"), { { I18n.t("hover.grid.body") }, { I18n.t("hover.grid.income", { full = BALANCE.economy.income_full,
-        tail = math.floor(BALANCE.economy.income_tail_share * 100 + 0.5) }), C.gold }, { I18n.t("hover.grid.core"), C.gold } }
+        tail = math.floor(BALANCE.economy.income_tail_share * 100 + 0.5) }), C.gold } }
 end
 
 function HoverTooltip:new(workshop)

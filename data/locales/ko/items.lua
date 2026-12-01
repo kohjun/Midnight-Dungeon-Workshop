@@ -37,7 +37,7 @@ return {
         },
         tuning_fork = { name = "공명 소리굽쇠", description = "인접한 무기의 연사 속도 +68%.", label = "연사 +68%" },
         rune_tablet = {
-            name = "고대 룬 석판", description = "인접한 모든 유물의 공격력 +21%, 일일 수익 +20%.",
+            name = "고대 룬 석판", description = "인접한 모든 무기의 공격력 +21%, 인접 칸의 일일 수익 +20%.",
             label = "공격 +21%, 수익 +20%",
         },
         golden_chalice = { name = "고대 황금 성배", description = "진열장 전체의 일일 수익 +12%.", label = "수익 +12%" },

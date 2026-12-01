@@ -13,8 +13,10 @@ local Draw = require("ui.Draw")
 local AmbientEmitters = require("ui.AmbientEmitters")
 local ForgeDrama = require("ui.ForgeDrama")
 local ForgeStrike = require("ui.ForgeStrike")
+local StarRankUp = require("ui.StarRankUp")
 local FlawHint = require("ui.FlawHint")
 local GuestReaction = require("ui.GuestReaction")
+local FeedbackGrades = require("ui.FeedbackGrades")
 local ANIM = require("data.animations")
 local LAYOUT = require("data.layout")
 
@@ -34,8 +36,9 @@ local REACTIONS = {
     ["forge:succeeded"] = "bounce", ["forge:failed"] = "recoil",
 }
 
-function AmbientEffects:new(fx)
+function AmbientEffects:new(fx, workshop)
     self._fx = fx
+    self.rank_up = StarRankUp(fx, workshop) -- 무기 성급 상승: 가운데로 떠올라 터지고 별이 찍힌다 (RunState 가 버튼 위에 그린다)
     self.forge_drama = ForgeDrama(fx)       -- 용광로 오버클럭(+2 · +3) 가열 → 대성공 / 파괴 연출
     self.forge_strike = ForgeStrike(fx)     -- 모든 강화: 망치 모으기 → 내려찍기 · 불꽃 · 스파크 · 흔들림 (FurnaceView 가 망치를 그린다)
     self.flaw_hint = FlawHint()             -- 공방 개조 '자동 판별 보조': 결함 · 위조 의심 표식 (DayLayoutView 가 그린다)
@@ -59,6 +62,7 @@ end
 
 function AmbientEffects:destroy()
     EventBus.unsubscribe_owner(self)
+    self.rank_up:destroy()
     self.forge_drama:destroy()
     self.forge_strike:destroy()
     self.flaw_hint:destroy()
@@ -72,6 +76,13 @@ end
 
 function AmbientEffects:_react(kind, p, event)
     self._reaction = { kind = kind, t = 0 }
+    if event == "appraisal:grade_revealed" then                -- 유니크 · 전설 판명: 유물이 튀어 오른다 (반짝임은 ui/FeedbackGrades)
+        local tier = FeedbackGrades.tier(p.item)
+        if tier ~= nil and tier.hop then
+            self._hops[p.item] = 0
+        end
+        return
+    end
     local hop = event == "appraisal:cleaned" or event == "forge:succeeded"
     if hop and p.item ~= nil then                              -- 유물이 튀어 오르며 물방울·불꽃을 흩뿌린다
         self._hops[p.item] = 0
@@ -124,6 +135,7 @@ end
 
 function AmbientEffects:update(dt, phase)
     self._time = self._time + dt
+    self.rank_up:update(dt)
     self.forge_drama:update(dt)
     self.forge_strike:update(dt)
     self.flaw_hint:update(dt)

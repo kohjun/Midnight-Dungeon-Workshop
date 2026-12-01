@@ -23,7 +23,7 @@ local WorkshopButtons = {}
 -- 낮에만 보이는 버튼
 local DAY_ONLY = {
     summon = true, buy = true, dismiss = true, sell = true, stash = true, uv = true, brush = true,
-    forge = true, scroll = true, history = true, catalyst = true,
+    forge = true, scroll = true, history = true, catalyst = true, start_night = true,
 }
 
 local HINTS = CONTROLS.hints
@@ -216,13 +216,7 @@ function WorkshopButtons.build(input, w)
         { "scroll", label("buttons.scroll_short", function() return { count = w.scrolls } end),
             gated(blocks.scroll, { icon = "scroll", text = "button_small", visible = function() return w:is_day() and w.scrolls > 0 end,
                 on_click = function() appraisal:use_scroll() end }) },
-        { "start_night", function()
-            if w.phase == "night" then
-                if w.combat:in_overtime() then
-                    return I18n.t("buttons.night_overtime", { count = w.combat:alive_count() })
-                end
-                return I18n.t("buttons.night_running", { seconds = math.ceil(w.combat:time_left()) })
-            end
+        { "start_night", function()        -- 밤에는 숨긴다 (새벽까지 남은 시간 · 소탕은 새벽 막대가 보여 준다)
             return I18n.t(PortalExpedition.tonight(w) ~= nil and "portal.button" or "buttons.start_night")
         end, {
             style = "accent", key_hint = HINTS.start_night, icon = "moon", emphasis = true,

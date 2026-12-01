@@ -39,9 +39,12 @@ local function no_holes(lines, what)
                 texts[#texts + 1], texts[#texts + 2] = row[1], row[2]
             end
             texts[#texts + 1] = line.stars and line.stars.text or nil
+        elseif type(line) == "table" and line.chips ~= nil then           -- 심볼 칩 줄: 칩마다 문구
+            for _, chip in ipairs(line.chips) do
+                texts[#texts + 1] = chip.text
+            end
         else
-            local chips = type(line) == "table" and line.chips or nil     -- 심볼 칩 줄: 칩마다 숫자 문구
-            texts[1] = chips ~= nil and (chips[1] and chips[1].text or "") or (type(line) == "table" and (line.text or line[1]) or line)
+            texts[1] = type(line) == "table" and (line.text or line[1]) or line
         end
         for _, text in ipairs(texts) do
             check(type(text) == "string" and text ~= "" and not text:find("{", 1, true), what .. " has an unfilled line: " .. tostring(text))

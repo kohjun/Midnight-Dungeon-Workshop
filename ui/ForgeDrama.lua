@@ -46,7 +46,8 @@ function ForgeDrama:new(fx)
         self.state = { phase = "heat", t = 0, duration = p.duration or 0.42, x = p.x, y = p.y }
     end)
     on("forge:succeeded", function(p)
-        self.state = { phase = "success", t = 0, duration = BANNER_TIME, level = p.level, x = p.x, y = p.y, immortal = p.immortal }
+        self.state = { phase = "success", t = 0, duration = BANNER_TIME, level = p.level, x = p.x, y = p.y, immortal = p.immortal,
+            restored = p.restored }
         fx:flash(C.gold, 0.6, 0.55)
         fx:shake(0.7)
         for i, radius in ipairs({ 260, 180, 110 }) do
@@ -169,7 +170,7 @@ function ForgeDrama:draw(time)
         draw_banner(state, "forge_fx." .. state.outcome, "silver", DUD_BORDER, { from = state.from, level = state.level })
     elseif state.phase == "success" then
         draw_banner(state, "forge_fx.overclock_success", "gold", C.gold, nil,
-            I18n.t(state.immortal and "forge_fx.immortal" or "forge_fx.restored"))
+            I18n.t(state.immortal and "forge_fx.immortal" or "forge_fx.restored", { amount = state.restored or 0 }))
     end
 end
 

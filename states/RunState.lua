@@ -96,7 +96,7 @@ function RunState:enter(params)
     self._feedback = Feedback(self._fx, self._hud, workshop)
     self._attacks = AttackEffects(self._fx)
     self._motion = EntityMotion(self._fx, workshop)        -- 몬스터 보행·방벽 공격·피격 모션
-    self._ambient = AmbientEffects(self._fx)               -- 주인장 반응·유물 튀어 오름·진열장 부유·포탈·금빛 먼지
+    self._ambient = AmbientEffects(self._fx, workshop)     -- 주인장 반응·유물 튀어 오름·진열장 부유·포탈·금빛 먼지·성급 상승
     self._layers = { attacks = self._attacks, motion = self._motion, ambient = self._ambient }
     self._hitstop = HitStop(self._fx)                      -- 번개·치명타 명중 시 전투만 잠깐 멈춘다
     self._tutorial_view = TutorialView(workshop)
@@ -137,7 +137,7 @@ end
 
 -- 개발 도구(스모크 테스트)용 연출 계층 접근자
 for name, field in pairs({ get_tutorial_view = "_tutorial_view", get_hud = "_hud", get_dawn = "_dawn", get_hover = "_hover",
-    get_hitstop = "_hitstop", get_workshop = "_workshop", get_input = "_input", get_morning = "_morning" }) do
+    get_hitstop = "_hitstop", get_workshop = "_workshop", get_input = "_input", get_morning = "_morning", get_ambient = "_ambient" }) do
     RunState[name] = function(self) return self[field] end
 end
 
@@ -247,6 +247,7 @@ function RunState:draw()
     end
     self._hud:draw(workshop, time)
     input:draw()
+    self._ambient.rank_up:draw()        -- 무기 성급 상승 연출 (버튼 위 · 불티 아래)
     self._fx:draw()
     self._fx:pop_shake()
 

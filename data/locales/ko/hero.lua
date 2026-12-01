@@ -19,11 +19,11 @@ return {
 
     hero = {
         panel_title = "주인공 장비",
-        rack_title = "임시 거치대  ({count}/{max})",
+        rack_title = "전용 보관함  ({count}/{max})",
         rack_hint = "우클릭: 흡수, 이동, 판매",
         rack_menu = {
             absorb = "흡수 | 재료 {count}",
-            to_rack = "거치대로",
+            to_rack = "보관함으로",
             equip = "장착하기",
             equip_swap = "교체 장착",
             equip_weapon = "주인공 장착",
@@ -32,6 +32,9 @@ return {
             to_furnace = "용광로로",
             to_bench = "작업대로",
             sell = "판매 +{price} G",
+            mend = "내구도 채우기 +{amount}%",
+            mend_full = "내구도 가득",
+            swap = "자리 교체",
         },
         slots = { weapon = "무기", helmet = "투구", chest = "갑옷", boots = "신발" },
         empty_slot = "{slot} — 비어 있음",
@@ -81,7 +84,7 @@ return {
         fx = {
             equipped = "{name} 장착 — {slot}",
             routed_grid = "{name} → 진열장",
-            routed_rack = "{name} → 임시 거치대",
+            routed_rack = "{name} → 전용 보관함",
             gear_warning = "{name} 마모 위험! (주인공 {slot})",
             gear_worn_out = "{name} 완전 마모 — 주인공 {slot} 효과가 멈췄다",
             guard = "방어 -{amount}",

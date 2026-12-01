@@ -19,9 +19,8 @@ return {
         gauge = "게이지 {gauge} / {need}",
         max = "궁극",
         capped = "등급 상한",
-        relic_mend = "같은 유물 흡수 = 내구도 회복",
         unlock_at = "{star}성 달성 시 해금",
-        cap_note = "등급 상한 {cap}성",
+        rank_up = { [2] = "특성 해금", [3] = "분기 선택", [4] = "액티브 스킬", [5] = "궁극" },   -- 성급 상승 연출 키워드 (ui/StarRankUp)
         offer_pending = "3성 분기 선택 대기",
         no_absorb = "흡수 불가",
         crack_rule = "이웃 마모 x{mult}\n흡수 {pct}%",

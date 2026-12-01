@@ -15,7 +15,8 @@ local MATERIAL_SAME = 1.6       -- 같은 원형 진열 무기의 재료 = 그 �
 local MATERIAL_KIN = 0.35       -- 같은 계열 다른 무기 재료
 local RESALE_SHARE = 0.85       -- 되팔기는 처분가의 이 몫까지만 값어치로 친다
 
--- 지금 아는 정보로 본 일일 수익 (주장 등급 · 드러난 결함)
+-- 지금 아는 정보로 본 진열 값어치 (주장 등급 · 드러난 결함 — 원형 가치 기반. 실제 일일 수익은 황금/상인 유물만 내지만
+-- AI 는 이 값을 진열 · 재료 가치의 대리값으로 쓴다)
 local function income_guess(item)
     local grade = item.revealed.grade and item.grade or item.claimed_grade
     local flaw = item.revealed.flaw and item:flaw_info() or nil
@@ -61,7 +62,7 @@ function BalanceBuy.worth(w, item, resale)
     if item:is_weapon() and not (item.revealed.flaw and item:is_forged()) then
         local kin, other = kinship(w, item)
         if kin ~= nil then
-            local base = other:base_income() * DISPLAY_DAYS
+            local base = income_guess(other) * DISPLAY_DAYS
             worth = math.max(worth, base * (kin == 1 and MATERIAL_SAME or MATERIAL_KIN))
         end
     end

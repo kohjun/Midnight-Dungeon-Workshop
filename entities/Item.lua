@@ -16,6 +16,7 @@ local DURABILITY = require("data.durability")
 local AWAKENING = require("data.awakening")
 local EVOLUTION = require("data.weapon_evolution")
 local ItemPricing = require("entities.ItemPricing")
+local GradeEffects = require("entities.GradeEffects")
 
 local Item = Class:extend()
 ItemPricing.install(Item)
@@ -201,6 +202,13 @@ function Item:restore_durability()
     self.durability = self.max_durability
 end
 
+-- 내구도 amount %p 회복 (100% 상한 — 강화 성공의 단계별 회복, data/forge.lua 의 restore). 실제로 오른 양
+function Item:repair_durability(amount)
+    local before = self.durability
+    self.durability = math.min(self.max_durability, self.durability + math.max(0, amount or 0))
+    return self.durability - before
+end
+
 -- 위조는 화력을 크게 낮춘다 (저주 결함은 자신이 아니라 인접한 무기를 강화한다 — ItemEffects 의 adjacent_curse) · 성급 배율
 function Item:attack()
     local star = EVOLUTION.attack_mult[self:star_level()] or 1
@@ -217,13 +225,8 @@ function Item:flaw_value_mult()
     return flaw and flaw.value_mult or 1
 end
 
--- 기본 판매가 기반 일일 수익 (세척·강화 미반영, 시너지 배율은 Grid 가 곱한다)
-function Item:base_income()
-    local base = self.proto.value * BALANCE.economy.value_scale * self._grade_mult * self:flaw_value_mult()
-    return math.floor(base * BALANCE.economy.daily_income_ratio + 0.5)
-end
-
--- 손님 제시가 (list_price · asking_price · is_forgery_revealed · is_defect_revealed)는 entities/ItemPricing 믹스인
+-- 손님 제시가 (list_price · asking_price · is_forgery_revealed · is_defect_revealed) · 일일 수익(has_income · base_income)은
+-- entities/ItemPricing 믹스인
 -- 유물(relic — 증폭기 · 성배 · 계약서 등)은 용광로에 올릴 수 없다 (내구도는 같은 유물을 흡수해 되살린다 — systems/WeaponEvolution)
 function Item:can_forge()
     return self.category ~= "relic" and self.level < FORGE.max_level
@@ -268,9 +271,10 @@ end
 function Item:effects()
     local list = {}
     local locked = self.category == "weapon" and self:star_level() < EVOLUTION.unlock_star
+    local grade = GradeEffects.mult(self.grade)          -- 등급이 높을수록 원형 효과가 세다 (entities/GradeEffects)
     for _, effect in ipairs(self.proto.effects or {}) do
         if not locked or EVOLUTION.locked_exempt[effect.type] then
-            list[#list + 1] = effect
+            list[#list + 1] = GradeEffects.scale(effect, grade)
         end
     end
     evolution_effects(self, list)

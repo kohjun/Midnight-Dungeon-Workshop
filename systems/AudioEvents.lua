@@ -6,6 +6,8 @@
 --   AudioEvents.weapon_sound(proto)        → 발사음 종류, 소리 이름 (data/audio.lua 의 weapon_sounds — 모양에 종류가 없으면 nil)
 --   AudioEvents.shot_for(proto, loaded)    → 그 무기의 발사에 낼 소리 (종류 소리가 loaded(이름)이 아니면 예전 공용 발사음)
 --   AudioEvents.reveal_for(payload, loaded) → 정체 공개음 (숨은 문제 둘 이상 = 무거운 다중 결함음 · 하나 = 적발음 · 없으면 nil)
+--   AudioEvents.grade_sound(item, loaded)   → 감정 등급 판명음 (data/audio.lua 의 grade_reveal — 희귀 · 유니크 · 전설은 각자,
+--                                              일반 · 위조가 드러난 손님 유물 · 파일 없음 = 예전 판명음)
 
 local EventBus = require("core.EventBus")
 local AUDIO = require("data.audio")
@@ -14,6 +16,7 @@ local AudioEvents = {}
 
 local WEAPONS = AUDIO.weapon_sounds
 local REVEAL = AUDIO.blind_reveal
+local GRADE = AUDIO.grade_reveal
 
 function AudioEvents.weapon_sound(proto)
     local kind = WEAPONS.by_shape[proto.shape]
@@ -34,6 +37,15 @@ function AudioEvents.reveal_for(payload, loaded)
         return REVEAL.multi
     end
     return (defects > 0 or payload.hidden) and REVEAL.single or nil
+end
+
+function AudioEvents.grade_sound(item, loaded)
+    local forged = not item.owned and item:is_forgery_revealed()
+    local name = not forged and GRADE[item.grade] or nil
+    if name ~= nil and loaded(name) then
+        return name
+    end
+    return GRADE.common
 end
 
 function AudioEvents.install(Audio, on_settings)
@@ -58,6 +70,9 @@ function AudioEvents.install(Audio, on_settings)
         if name ~= nil then
             Audio.play(name)
         end
+    end)
+    on("appraisal:grade_revealed", function(payload)      -- 감정 등급 판명: 희귀 · 유니크 · 전설은 높을수록 화려하게
+        Audio.play(AudioEvents.grade_sound(payload.item, Audio.has))
     end)
     on("forge:started", function(p) Audio.play(p.overclock and "forge_heat" or "forge_charge") end)     -- +1 / +2 이상 가열
     on("forge:succeeded", function(p)     -- 묵직한 타격 + 성공(+1) · 대성공(연마석) · 구간 돌파(+5 · +8 · +10) 차등

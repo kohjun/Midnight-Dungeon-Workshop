@@ -12,7 +12,7 @@ return {
     top_bar = { x = 0, y = 0, w = 1280, h = 60 },
     grid_cols = 5,
     grid_rows = 5,
-    grid_core = { row = 3, col = 3 },   -- 정중앙 '직접 동조 슬롯' (systems/Grid.CORE — 밤에 문 앞 주인공이 동조하는 주력 무기 자리, 연출만)
+    grid_core = { row = 3, col = 3 },   -- 진열장 정중앙 칸 (systems/Grid.CORE — 밤 마력 도선이 여기서 바깥으로 점등된다)
 
     -- 상단 HUD (ui/Hud · ui/HudStatus): 철제·황동 이중 테두리 바. 왼쪽 = 상태 칩 3장 / 정중앙 = 큰 시계 (그 아래 [영업 마감]) / 오른쪽 = 메뉴 버튼 5개
     --   badge: 날짜·페이즈 배지 · ward: 방벽 내구도 · tribute: 결계 유지비 카드 · purse: 골드(gold) · 연마석(stones)
@@ -53,7 +53,7 @@ return {
         -- ui/HeroEquipView · ui/Slots ("hero" / "storage" 영역). hero_title · hero_stats 는 주인공 툴팁이 뜨는 줄
         storage_section = { x = 732, y = 98, w = 520, h = 150 },
         hero_slots = { x = 748, y = 124, size = 64, gap = 6, item_size = 50 },
-        storage_slots = { x = 1040, y = 124, size = 64, gap = 6, item_size = 50 },
+        storage_slots = { x = 1040, y = 124, size = 64, gap = 6, item_size = 50, max_cols = 4 },   -- 한 줄 최대 4칸, 넘치면 아랫줄
         hero_title = { x = 744, y = 100, w = 282, h = 22 },
         hero_stats = { x = 744, y = 210, w = 282, h = 30 },
         rack_title = { x = 1036, y = 100, w = 212, h = 22 },
@@ -99,7 +99,7 @@ return {
         compendium = { x = 970, y = 10, w = 84, h = 40 },
         upgrades = { x = 1060, y = 10, w = 104, h = 40 },
         settings = { x = 1170, y = 10, w = 96, h = 40 },
-        -- [영업 마감]: 상단 정중앙 시계 바로 아래 (밤에는 새벽까지 · 소탕 중 표시) — 유지비 경고 띠 · 포탈 예고 띠는 양옆
+        -- [영업 마감]: 상단 정중앙 시계 바로 아래 (낮에만 — 밤에는 숨긴다) — 유지비 경고 띠 · 포탈 예고 띠는 양옆
         start_night = { x = 555, y = 62, w = 170, h = 34 },
         -- D-0 낮 [유지비 납부] (ui/TributeButtons — 그날 아직 안 냈을 때만): '나의 작업대' 간판과 [영업 마감] 사이
         pay_tribute = { x = 436, y = 63, w = 114, h = 32 },
@@ -185,7 +185,10 @@ return {
     upgrade_tree = { x = 50, y = 50, w = 1180, h = 634, title_y = 60,
         header = { x = 80, y = 108, w = 1120, h = 26 },
         close = { x = 1118, y = 60, w = 98, h = 36 },
-        tree = { x = 96, y = 150, col = 120, row = 54, radius = 19, tick = 7 },     -- 열 0~6 · 행 0~8 (25노드)
+        -- 열 0~7 · 행 0~8 (34노드 — 열 3 = 기초 정비). zones = 갈래 영역 상자(왼쪽 · 오른쪽 x · 폭, 행 중심 위 top · 아래 bottom 여백)
+        -- 와 바깥쪽 갈래 이름 칸 폭 label_w
+        tree = { x = 130, y = 150, col = 92, row = 54, radius = 19, tick = 7,
+            zones = { left = { x = 64, w = 314 }, right = { x = 494, w = 408 }, top = 22, bottom = 30, label_w = 66 } },
         detail = { x = 906, y = 146, w = 300, h = 508 }, hint_y = 646, button_h = 40 },
 
     -- 점진적 해금 안내 (ui/UnlockNotice): clerk = 엘리나 안내 창(2 · 3일차 아침 — 왼쪽 counter 에 엘리나) · card = 짧은 카드(1일차 밤)

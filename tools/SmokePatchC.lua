@@ -1,6 +1,6 @@
 -- tools/SmokePatchC.lua
 -- 개편 패치 C 검사 (SmokeTest 가 SmokePatchB 다음에 실행):
---   ① 2x2 시작 진열장: 새 런 = 가운데 2x2(7 · 8 · 12 · 13번) · 시작 무기는 그 안 · 2x2 → 3x3 → 4x4 → 5x5 · 첫 확장이 싸다 ·
+--   ① 2x2 시작 진열장: 새 런 = 가운데 2x2(7 · 8 · 12 · 13번) · 시작 무기는 그 안 · 2x2 → 3x3 → 4x4 → 5x5 · 단계마다 비싸진다 ·
 --      예전(버전 12) 저장의 진열장 단계(3x3 · 3x4 · 4x4 · 4x5 · 5x5)는 연 칸과 그 칸의 유물을 잃지 않는 새 단계로
 --   ② 몬스터 속성 저항(systems/MonsterResist): 종류별 40 ~ 60% · 면역 없음 · 우두머리 없음 · 1 ~ 10일 비중 낮고 중반부터 오른다 ·
 --      누적 몫으로 고르게(난수 없음) · DamageRules 감소 + "resisted" · 전투 이벤트 resist · 낮 제보 지배적 저항 태그 · 툴팁 줄 · 몬스터 툴팁
@@ -41,7 +41,7 @@ local function check_grid(Workshop, shots)
     check(Grid.stage_count() == 4 and Grid.stage_label(1) == "2x2" and Grid.stage_label(2) == "3x3" and Grid.stage_label(4) == "5x5",
         "stages 2x2 -> 3x3 -> 4x4 -> 5x5")
     local levels = UPGRADES.nodes.conduit.levels
-    check(#levels == 3 and levels[1].cost <= 100 and levels[1].cost * 4 < levels[2].cost, "the first expansion is cheap")
+    check(#levels == 3 and levels[1].cost < levels[2].cost and levels[2].cost < levels[3].cost, "each expansion costs more than the last")
     local ui = K.attach_ui(w)
     K.render("smoke_patchc_grid_2x2.png", shots, function()
         require("ui.DayLayoutView").draw(w, ui.input, 1.0, nil)
@@ -205,7 +205,7 @@ function SmokePatchC.run(log, shots)
     check_refund(Workshop)
     require("tools.SmokePatchCTribute").run(K, shots)
     require("ui.Slots").set_mode_provider(nil)
-    log("patch C ok (2x2 start 7/8/12/13 -> 3x3 -> 4x4 -> 5x5, cheap first step, v12 saves keep opened cells + relics; "
+    log("patch C ok (2x2 start 7/8/12/13 -> 3x3 -> 4x4 -> 5x5, rising step costs, v12 saves keep opened cells + relics; "
         .. "element resist 40-60%% per type, none on headliners, low share days 1-10 rising mid-game, even ledger, resisted hits, "
         .. "intel resist tag + tooltip, monster tooltip; +N absorb refund 45%% of forge cost <= sale price + toast; "
         .. "D-0 upkeep: due day pay button, auto-pay on Close Shop, short = eviction warning (raise funds / evict), "

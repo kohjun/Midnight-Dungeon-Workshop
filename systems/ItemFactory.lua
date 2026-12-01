@@ -176,12 +176,20 @@ local function pick_prototype(rng, rules, unlocked, adventurer)
     return rng:weighted_pick(entries).id
 end
 
-local function pick_grade(rng, day, rules, adventurer)
+-- 등급 가중치 진행도 0~1: 1일차 0 → grade_ramp.full_day 일차 1 (곡선 curve — 처음엔 천천히)
+local function ramp_progress(day)
+    local ramp = ITEMS.grade_ramp
+    local p = math.max(0, math.min(1, ((day or 1) - 1) / math.max(1, ramp.full_day - 1)))
+    return p ^ ramp.curve
+end
+
+local function grade_entries(day, rules, adventurer)
     local legendary_mult = (setting(rules, "legendary_mult") or 1) * trait(adventurer, "legendary_mult")
+    local progress = ramp_progress(day)
     local entries = {}
     for _, id in ipairs(ITEMS.grade_order) do
         local grade = ITEMS.grades[id]
-        local weight = math.max(0, grade.weight + (grade.weight_per_day or 0) * (day - 1))
+        local weight = math.max(0, grade.weight + (grade.weight_late - grade.weight) * progress)
         if id == "legendary" then
             weight = weight * legendary_mult
         end
@@ -190,7 +198,24 @@ local function pick_grade(rng, day, rules, adventurer)
         end
         entries[#entries + 1] = { id = id, weight = weight }
     end
-    return rng:weighted_pick(entries).id
+    return entries
+end
+
+-- 손님 유물의 등급별 확률 { common = 0.72, … } (day 일차, 난이도 규칙 · 모험가 id 반영)
+function ItemFactory.grade_odds(day, rules, adventurer_id)
+    local entries = grade_entries(day, rules, adventurer_id and ADVENTURERS.list[adventurer_id] or nil)
+    local total, odds = 0, {}
+    for _, entry in ipairs(entries) do
+        total = total + entry.weight
+    end
+    for _, entry in ipairs(entries) do
+        odds[entry.id] = entry.weight / total
+    end
+    return odds
+end
+
+local function pick_grade(rng, day, rules, adventurer)
+    return rng:weighted_pick(grade_entries(day, rules, adventurer)).id
 end
 
 local function shift_grade(grade, delta)

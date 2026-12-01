@@ -81,7 +81,7 @@ local function check_shop_and_supplies()
     check(w.shop:price("uv_pack") == pack.price and w.shop:buy("uv_pack") and math.floor(w.supplies.uv + 0.5) == 10 + pack.amount
         and w.gold == paid - pack.price, "a UV pack adds its amount for its base price")
     local second = math.floor(pack.price * (1 + SHOP.escalation.step) + 0.5)
-    check(w.shop:price("uv_pack") == second and w.shop:bought("uv_pack") == 1, "the second pack today costs more")
+    check(w.shop:price("uv_pack") == second and w.shop:bought("uv_pack") == 1, "the second pack costs more")
     paid = w.gold
     check(w.shop:buy("uv_pack") and w.gold == paid - second and w.shop:price("uv_pack") > second, "and the third costs more again")
     w:damage_hp(40, "test")
@@ -95,7 +95,12 @@ local function check_shop_and_supplies()
     w:close_shop()
     check(w.supplies:morning_amount() == 0 and w.phase == "day" and w.day == 11 and w.supplies.uv == uv_before,
         "without the supply cache the morning refills nothing (only the guild shop refills)")
-    check(w.shop:price("uv_pack") == pack.price and w.shop:bought("uv_pack") == 0, "shop prices reset in the morning")
+    local third = math.floor(pack.price * (1 + SHOP.escalation.step * 2) + 0.5)          -- 값 오름은 아침에도 그대로 (런 내내 누적)
+    check(w.shop:price("uv_pack") == third and w.shop:bought("uv_pack") == 2, "shop price rises carry over to the next morning")
+    local save = require("systems.RunSave")
+    local back = save.resume(save.deserialize(save.serialize(save.snapshot(w))), Workshop)
+    check(back.shop:price("uv_pack") == third, "the accumulated shop price survives save/continue")
+    back:destroy()
 
     -- 즉시 감정 주문서 (손님은 유료 호출 — 규칙은 tools/SmokeSummons)
     check(w.appraisal:summon_customer(), "a called guest for the scroll")
@@ -275,6 +280,7 @@ end
 
 function SmokeEconomy.run(log)
     require("core.RNG").set_seed(9090)
+    require("tools.SmokeIncome").run(run_night)     -- 일일 수익: 황금/상인 유물만 · 진열장 + 전용 보관함
     check_tribute()
     check_shop_and_supplies()
     check_upgrades()

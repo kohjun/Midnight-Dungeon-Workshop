@@ -1,5 +1,5 @@
 -- ui/Effects.lua
--- 손맛 연출 엔진: 화면 흔들림(trauma), 파티클, 확산 링, 떠오르는 텍스트, 화면/영역 플래시.
+-- 손맛 연출 엔진: 화면 흔들림(trauma), 파티클, 확산 링, 떠오르는 텍스트, 화면/영역 플래시, 빛기둥.
 -- 게임 규칙과 무관하다. 무엇을 언제 보여줄지는 ui/Feedback.lua 가 결정한다.
 -- 패치 F: 파티클은 먹선 텍스처로 그리고(ui/EffectsParticles), 먹선 파편 · 스탬프 조합은 fx.ink(ui/InkFx) · fx:ink_fx(name, …).
 -- 화면 흔들림은 환경 설정의 강도(100% / 50% / 끄기)를 곱해 적용한다.
@@ -15,6 +15,7 @@ local ShockwaveShader = require("ui.ShockwaveShader")
 local EffectsParticles = require("ui.EffectsParticles")
 local InkFx = require("ui.InkFx")
 local InkRecipes = require("ui.InkRecipes")
+local LightBeam = require("ui.LightBeam")
 local UI = require("data.ui")
 
 local Effects = Class:extend()
@@ -30,6 +31,7 @@ function Effects:new()
     self._rings = {}
     self._texts = {}
     self._rect_flashes = {}
+    self._beams = {}
     self._vfx = VfxPlayer()
     self.ink = InkFx(self._rng)          -- 먹선 파편 · 스탬프 (패치 F — ui/InkRecipes 가 조합)
     self._flash = { color = { 1, 1, 1 }, alpha = 0, decay = 1 }
@@ -107,6 +109,11 @@ function Effects:flash_rect(x, y, w, h, color, duration)
     self._rect_flashes[#self._rect_flashes + 1] = { x = x, y = y, w = w, h = h, color = color, life = duration, max_life = duration }
 end
 
+-- 솟는 빛기둥: (x, y) = 기둥 바닥 가운데, w · h px, duration 초 (ui/LightBeam — 감정 전설 등급 판명)
+function Effects:beam(x, y, w, h, color, duration)
+    self._beams[#self._beams + 1] = { x = x, y = y, w = w, h = h, color = color, life = duration, max_life = duration }
+end
+
 -- 2D VFX 스프라이트 시트 재생 (에셋이 없거나 꺼져 있으면 false → 호출 측이 기존 코드 연출로 폴백)
 function Effects:vfx(id, x, y, opts)
     return VfxSprites.play(self._vfx, id, x, y, opts)
@@ -147,6 +154,7 @@ function Effects:update(dt)
     age(self._rings, dt)
     age(self._texts, dt)
     age(self._rect_flashes, dt)
+    age(self._beams, dt)
     self._vfx:update(dt)
     self.ink:update(dt)
     _current = self
@@ -197,6 +205,9 @@ function Effects:draw()
     for _, f in ipairs(self._rect_flashes) do
         Draw.set_color(f.color, f.life / f.max_life * 0.7)
         love.graphics.rectangle("fill", f.x, f.y, f.w, f.h)
+    end
+    for _, beam in ipairs(self._beams) do
+        LightBeam.draw(beam)
     end
     EffectsParticles.draw_all(self._particles)          -- 먹선 파편 · 비말 · 목판 연기 (ui/EffectsParticles)
     for _, r in ipairs(self._rings) do

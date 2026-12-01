@@ -86,6 +86,11 @@ return {
         -- 무기 흡수 진화 (ui/AbsorbSelect — tools/audio_absorb.py): 재료가 빨려 드는 소리 · 기준 무기에 닿아 스며드는 소리
         absorb_pull = { file = "assets/sfx/absorb_pull.wav", category = "world", volume = 0.7, min_interval = 0.2, voices = 1 },
         absorb_land = { file = "assets/sfx/absorb_land.wav", category = "hammer", volume = 0.7, min_interval = 0.05, voices = 3 },
+        -- 감정 등급 판명 (tools/audio_grades.py): 희귀 차임 · 유니크 아르페지오 · 전설 팡파르 (일반은 flaw_found 그대로 — grade_reveal)
+        grade_reveal_rare = { file = "assets/sfx/grade_reveal_rare.wav", category = "bell", volume = 0.75, min_interval = 0.2, voices = 1 },
+        grade_reveal_unique = { file = "assets/sfx/grade_reveal_unique.wav", category = "fanfare", volume = 0.8, min_interval = 0.3, voices = 1 },
+        grade_reveal_legendary = { file = "assets/sfx/grade_reveal_legendary.wav", category = "fanfare", volume = 0.9, min_interval = 0.5,
+            voices = 1 },
         -- 몬스터 버프 (패치 E — 팩 원본만 있는 소리, _research/sfx_mapping.md): 버프 시전 · 1회 방어막 파괴
         buff_cast = { file = "assets/sfx_custom/buff_cast.ogg", category = "world", volume = 0.45, min_interval = 0.18, voices = 2 },
         shield_break = { file = "assets/sfx_custom/shield_break.ogg", category = "impact", volume = 0.55, min_interval = 0.07, voices = 3 },
@@ -122,6 +127,10 @@ return {
     --   multi_at 개 이상 = multi (없으면 single) · 숨은 문제 하나 = single (UV 적발음과 같다) · 깨끗하면 소리 없음
     blind_reveal = { multi_at = 2, multi = "blind_buy_multi_defect", single = "uv_defect_reveal" },
 
+    -- 감정으로 진짜 등급이 드러날 때(appraisal:grade_revealed — systems/AudioEvents.grade_sound): 등급별 소리. 위조가 드러난
+    -- 손님 유물(진짜 등급 < 주장)은 축하하지 않고 common 소리 · 파일이 적재되지 않았으면 common
+    grade_reveal = { common = "flaw_found", rare = "grade_reveal_rare", unique = "grade_reveal_unique", legendary = "grade_reveal_legendary" },
+
     -- 누르고 있는 동안만 이어지는 입력 루프(UV · 세척)와 장면 배경음·앰비언스(scene = true — scenes 목록)
     loops = {
         uv_hum = { file = "assets/sfx/uv_hum.wav", category = "loop", volume = 0.5 },
@@ -152,7 +161,6 @@ return {
 
     -- 조건 없이 그대로 재생하는 이벤트 (발사 종류·과부하 켜짐 같은 조건부 매핑은 systems/Audio.lua)
     events = {
-        ["appraisal:grade_revealed"] = "flaw_found",            -- 등급 판명 (딸깍 + 맑은 울림)
         ["appraisal:flaw_revealed"] = "uv_defect_reveal",      -- 결함·위조 적발 (날카로운 감정 적발음)
         ["appraisal:forgery_revealed"] = "uv_defect_reveal",
         ["appraisal:item_bought"] = "coin_buy",

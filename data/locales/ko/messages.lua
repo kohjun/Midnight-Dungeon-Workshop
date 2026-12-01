@@ -5,7 +5,7 @@
 return {
     msg = {
         finish_customer_first = "지금 손님 유물을 먼저 마무리하세요.",
-        clear_bench_first = "작업대를 먼저 비우세요. ([자동 배치] 또는 진열장이나 거치대로 옮기기)",
+        clear_bench_first = "작업대를 먼저 비우세요. ([자동 배치] 또는 진열장이나 보관함으로 옮기기)",
         summon_short = "호출비가 부족합니다. (필요 {cost} G)",
         summon_cap = "오늘 손님 {cap}명 마감",
         evo_forged = "위조품 | 흡수 불가",
@@ -17,8 +17,8 @@ return {
         not_enough_gold = "골드가 부족합니다. (필요 {price} G)",
         no_room = "둘 자리가 없습니다 — {reason}",
         armor_visit = "방어구를 가져온 손님입니다 — 사면 주인공 장비창에 바로 장착할 수 있습니다.",
-        gear_locked = "주인공 장비창은 3일차 아침에 열립니다 — 그때까지는 진열장과 임시 거치대를 쓰세요",
-        armor_not_on_grid = "방어구는 진열장에 놓을 수 없습니다 — 주인공 {slot} 칸이나 임시 거치대로.",
+        gear_locked = "주인공 장비창은 3일차 아침에 열립니다 — 그때까지는 진열장과 전용 보관함을 쓰세요",
+        armor_not_on_grid = "방어구는 진열장에 놓을 수 없습니다 — 주인공 {slot} 칸이나 전용 보관함으로.",
         relic_not_on_hero = "유물은 주인공이 장착할 수 없습니다 — 5x5 진열장 전용입니다.",
         wrong_hero_slot = "이 칸은 {slot} 자리입니다 — 부위가 맞는 칸에 놓으세요.",
         nothing_to_sell = "판매할 유물을 작업대에 올려두세요.",
@@ -46,10 +46,10 @@ return {
         already_full = "이미 가득 참",
         wall_intact = "방벽이 멀쩡함",
         sold_out = "품절",
-        storage_full = "임시 거치대 가득",
-        rack_full = "임시 거치대가 가득 참",
-        display_full = "진열장과 임시 거치대가 가득 참",
-        hero_full = "그 부위는 착용 중이고 임시 거치대도 가득 참",
+        storage_full = "전용 보관함 가득",
+        rack_full = "전용 보관함이 가득 참",
+        display_full = "진열장과 전용 보관함이 가득 참",
+        hero_full = "그 부위는 착용 중이고 전용 보관함도 가득 참",
         no_gold = "골드 부족",
         sale_ended = "판매 종료",
         max_level = "최대 단계",
@@ -125,6 +125,7 @@ return {
     bonus = {
         adjacent = "{name}: {label}",
         curse_count = "{name}: 저주 {count}개 → 공격 x{mult}",
+        parts = { attack = "공격 {value}%", rate = "연사 {value}%", income = "수익 {value}%" },   -- 실제 배율로 만든 보너스 문구
     },
 
     -- 보스 패턴 안내·연출 문구

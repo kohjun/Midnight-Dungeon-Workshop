@@ -19,9 +19,8 @@ return {
         gauge = "Gauge {gauge} / {need}",
         max = "Ultimate",
         capped = "Grade cap",
-        relic_mend = "Absorb the same relic = mend",
         unlock_at = "Unlocks at {star}-Star",
-        cap_note = "Grade cap {cap}-Star",
+        rank_up = { [2] = "Traits unlocked", [3] = "Branch choice", [4] = "Active skill", [5] = "Ultimate" },   -- rank-up keyword (ui/StarRankUp)
         offer_pending = "3-Star branch pending",
         no_absorb = "No absorb",
         crack_rule = "Neighbor wear x{mult}\nAbsorb {pct}%",

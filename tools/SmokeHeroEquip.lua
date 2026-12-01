@@ -213,7 +213,8 @@ local function check_armor_rules()
         w:update(1 / 60)
         if w.forge.forging == nil then break end
     end
-    check(plate.level == 1 and plate.durability == 100 and w:move_item("furnace", 1, "hero", 3), "forging armor: +1 and durability 100%")
+    check(plate.level == 1 and plate.durability == 40 + require("data.forge").levels[1].restore and w:move_item("furnace", 1, "hero", 3),
+        "forging armor: +1 and its durability share")
     local forged = HeroStats.compute(w)
     local helm_def = helm_stats.defense * hm
     check(forged.defense - helm_def > 7 * m and forged.defense - helm_def < 7 * plate:quality_mult() * plate:forge_power(),
@@ -260,7 +261,7 @@ local function check_armor_rules()
         require("tools.SmokeTraceBattle").kit.no_holes(tooltip, "armor tooltip (" .. code .. ")")
         for _, line in ipairs(tooltip) do
             if line.chips ~= nil then
-                found_chips = #line.chips == 2 and line.chips[1].symbol == "heart" and line.chips[2].symbol == "shield"
+                found_chips = found_chips or (#line.chips == 2 and line.chips[1].symbol == "heart" and line.chips[2].symbol == "shield")
             elseif line.rows ~= nil then
                 for _, row in ipairs(line.rows) do       -- 기본 정보 표: 부위 칸
                     found_stat = found_stat or row[2] == I18n.t("hero.slots.chest")
@@ -271,8 +272,6 @@ local function check_armor_rules()
             hint = hint or line.section == "hint"
         end
         check(found_stat and found_chips and not hint, "armor tooltip: slot row, heart + shield chips, no placement note (" .. code .. ")")
-        check(I18n.t("grid.core_title") ~= "grid.core_title" and I18n.t("grid.core_title"):lower():find(code == "ko" and "공명 회로" or "circuit"),
-            "the centre cell is named the resonance circuit core (" .. code .. ")")
     end
     Settings.set("language", "ko")
     w:destroy()

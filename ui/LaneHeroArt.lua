@@ -10,6 +10,7 @@
 
 local Draw = require("ui.Draw")
 local SpriteBank = require("ui.SpriteBank")
+local IdleSwayShader = require("ui.IdleSwayShader")
 local ART = require("data.art")
 local ANIM = require("data.animations")
 
@@ -123,7 +124,11 @@ function LaneHeroArt.figure(pose, x, ground_y, height, time, opts)
     if image ~= nil then
         local iw, ih = image:getDimensions()
         LG.setColor(1, 1, 1, alpha)
+        local swaying = IdleSwayShader.begin(HERO.poses[pose].sprite, HERO, time, "hero")     -- 머리카락 · 옷자락만 흔든다
         LG.draw(image, cx, ground_y + HERO.pad * scale, 0, scale, scale * breathe, iw / 2, ih)
+        if swaying then
+            IdleSwayShader.finish()
+        end
         if (opts.flash or 0) > 0 then                 -- 황금 마력 섬광: 그림 전체가 잠깐 금빛으로
             LG.setBlendMode("add")
             Draw.set_color(SPEC.gold, 0.42 * opts.flash * alpha)

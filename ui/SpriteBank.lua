@@ -221,7 +221,12 @@ function SpriteBank.draw_monster(image, monster, x, y, size, tint, flash, art, p
         LG.setShader()
     else
         LG.setColor(tint[1], tint[2], tint[3], alpha)
+        local Sway = require("ui.IdleSwayShader")       -- 정지 원화의 부분 흔들림 (갈기 · 망토 · 옷자락 — 개체마다 위상이 다르다)
+        local swaying = monster ~= nil and Sway.begin(monster.art_id or monster.type_id, monster, pose.time or 0, "monster")
         paint()
+        if swaying then
+            Sway.finish()
+        end
     end
     if (pose.glow_alpha or 0) > 0.01 then          -- 방벽 공격 예비 동작의 붉은 기운
         local glow = pose.glow_color

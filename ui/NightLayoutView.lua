@@ -29,7 +29,7 @@ function NightLayoutView.draw(workshop, input, time, layers)
     local panel = NIGHT.grid_panel
     Frame.panel(panel.x, panel.y, panel.w, panel.h, {
         style = "iron", texture = "stone", texture_alpha = 0.45, fill_alpha = ART.panel_fill_alpha,
-        title = I18n.t("grid.board", { stage = Grid.stage_label(workshop.upgrades:grid_stage()) }),
+        title = I18n.t("grid.board", { stage = Grid.stage_label(workshop.upgrades:grid_stage()):gsub("x", " x ") }),   -- "진열장 4 x 4"
     })
     GridView.draw_grid(workshop, input, time)
     OverclockLever.draw(workshop, input, time, NIGHT.lever_panel)

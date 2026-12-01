@@ -36,7 +36,7 @@ end
 local function draw_grid_section(workshop, input, time)
     local section = DAY.grid_section
     Frame.inset(section.x, section.y, section.w, section.h, 10, SECTION_FILL)
-    local title = I18n.t("grid.board", { stage = Grid.stage_label(workshop.upgrades:grid_stage()) })
+    local title = I18n.t("grid.board", { stage = Grid.stage_label(workshop.upgrades:grid_stage()):gsub("x", " x ") })  -- "진열장 4 x 4"
     local width = DayLayoutView.grid_title_width(workshop.master_trace ~= nil)
     Draw.text(title, section.x + 16, section.y + 6, width, "left", Draw.fit_size(title, width, DayLayoutView.TITLE_SIZES), C.text)
     GridView.draw_grid(workshop, input, time)

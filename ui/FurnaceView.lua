@@ -149,10 +149,11 @@ local function draw_odds_labels(odds, x, y, w)
     end
 end
 
--- [체크] 성공 = 내구도 100%
-local function reset_line(x, y, w, color)
+-- [체크] 성공 = 내구도 +N% (그 단계의 data/forge.lua restore — level 이 없으면 +1 ~ +9 범위)
+local function reset_line(x, y, w, color, level)
     HudSymbols.draw("check", x + 7, y + 8, 14)
-    local text = I18n.t("bench.forge_reset")
+    local text = level and I18n.t("bench.forge_reset", { amount = FORGE.levels[level].restore })
+        or I18n.t("bench.forge_reset_range", { min = FORGE.levels[1].restore, max = FORGE.levels[FORGE.max_level - 1].restore })
     Draw.label_text(text, x + 18, y, w - 18, "left", Draw.fit_size(text, w - 18, FIT_LINE), color)
 end
 
@@ -176,7 +177,7 @@ local function draw_item_panel(workshop, forge, item, info)
     FurnaceCostRow.draw(workshop, item, info.x, info.y + 41, info.w)      -- "+4 → +5" · [금화] · [숫돌] · 보유 n
     FurnaceView.draw_odds(odds, info.x, info.y + 62, info.w, 12)
     draw_odds_labels(odds, info.x, info.y + 80, info.w)
-    reset_line(info.x, info.y + 106, info.w, state == "broken" and C.danger or C.link_boost)
+    reset_line(info.x, info.y + 106, info.w, state == "broken" and C.danger or C.link_boost, item.level + 1)
 end
 
 -- 실패하면 어떻게 되나: 없음(안전) · 유지 · 하락 · 파괴 위험 (지금 표에는 실패 없는 단계가 없다 — +1 도 5% 유지)

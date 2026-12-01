@@ -4,8 +4,8 @@
 --      코드)와 회로판 점등 픽셀 (--shots: smoke_circuit_scene.png — 시나리오의 smoke_intro_circuit.png 는 내레이션이 얹힌 실제 장면)
 --   ② 마력 도선(ui/ConduitView): 가로 20 + 세로 20 토막 · 낮에는 꺼짐 · 밤이 시작되면 정중앙에서 바깥으로 점등 ·
 --      상태 sealed / idle / live / link · 켜진 도선의 황금빛 픽셀 · 과부하면 붉은 주황 (--shots: smoke_conduits_day.png)
---   ③ 중앙 코어 (3,3): 모서리 표식 픽셀 · 빈 칸 안내 상자 · 유물 툴팁 끝 줄 · 진열장 머리 호버 문구
---   ④ 레인의 주인공(ui/LaneHero): 방벽선 앞 배치 · 동조 유물(중앙 → 최고 강화 → 없음)과 오라 색 · combat:fired 에는 반응 없음(근접만)
+--   ③ 진열장 머리 호버: 도선 설명 + 수익 줄 (공명 회로 중앙 코어는 없다)
+--   ④ 레인의 주인공(ui/LaneHero): 방벽선 앞 배치 · 동조 유물(장착 무기 → 최고 강화 → 없음)과 오라 색 · combat:fired 에는 반응 없음(근접만)
 --      · combat:hero_strike(주인공의 실제 타격) → 근접 내려찍기 · combat:wall_hit → 방어 + 룬 방패(방어 중에는 투사 안 함,
 --      반격은 방어 포즈 그대로) ·
 --      밤이 시작되면 초기화 · 원화 3포즈가 같은 배율 · 원화 없이도 실루엣으로 그려짐
@@ -54,7 +54,7 @@ local function check_intro(shots, missing_assets)
 end
 
 local function check_conduits(w, ui, shots)
-    local ConduitView, Grid, Slots, CIRCUIT = require("ui.ConduitView"), require("systems.Grid"), require("ui.Slots"), require("data.circuit")
+    local ConduitView, Grid = require("ui.ConduitView"), require("systems.Grid")
     local horizontal, vertical = 0, 0
     for _, segment in ipairs(ConduitView.SEGMENTS) do
         horizontal, vertical = horizontal + (segment.horizontal and 1 or 0), vertical + (segment.horizontal and 0 or 1)
@@ -84,40 +84,18 @@ local function check_conduits(w, ui, shots)
         require("ui.DayLayoutView").draw(w, ui.input, 1.0)
         ui.hud:draw(w, 1.0)
     end)
-    local data = kit().grid_only(w, ui, 1.0)         -- 중앙 코어 모서리 표식 (낮): 같은 자리의 다른 열린 칸보다 황금빛
-    local function warmth(index)
-        local x, y = Slots.rect("grid", index)
-        local best = -1
-        for dy = -1, 1 do
-            for dx = -1, 1 do
-                local r, _, b = data:getPixel(x + CIRCUIT.core_mark.inset + dx, y + CIRCUIT.core_mark.inset + dy)
-                best = math.max(best, r - b)
-            end
-        end
-        return best
-    end
-    check(warmth(Grid.CORE) > warmth(14) + 0.12, string.format("the centre core has golden corner marks (%.2f vs %.2f)", warmth(Grid.CORE), warmth(14)))
     return segment_of
 end
 
-local function check_core(w, ui)
-    local ConduitView, Grid, Tooltip, I18n = require("ui.ConduitView"), require("systems.Grid"), require("ui.Tooltip"), require("systems.I18n")
-    local lines = ConduitView.core_lines(Grid.CORE)
-    check(lines ~= nil and #lines == 2 and ConduitView.core_lines(12) == nil, "only the centre cell is the core")
-    kit().no_holes(lines, "core tooltip")
-    local found = false
-    for _, line in ipairs(Tooltip.lines(w.inventory:get("grid", Grid.CORE), nil, w)) do
-        found = found or line.text == I18n.t("grid.core_title")
-    end
-    check(found, "a relic in the core gets the core line in its tooltip")
+-- 공명 회로 중앙 코어는 없다: 진열장 머리 호버는 도선 설명 + 수익 줄뿐
+local function check_showcase_hover(w)
     local hover, header = require("ui.HoverTooltip")(w), require("data.layout").day.grid_section
     local pointer = { x = header.x + 40, y = header.y + 12 }
     for _ = 1, 3 do                                  -- 첫 프레임은 영역 진입, 그 뒤 0.35초를 넘겨야 뜬다
         hover:update(0.3, pointer, false)
     end
     local _, body = hover:content()
-    check(hover:visible_id() == "grid" and body ~= nil and #body == 3 and body[3][1] == I18n.t("hover.grid.core"),
-        "the showcase header hover explains the conduits and the centre core")
+    check(hover:visible_id() == "grid" and body ~= nil and #body == 2, "the showcase header hover has the conduit body and the income line")
     kit().no_holes(body, "showcase hover")
 end
 
@@ -127,11 +105,8 @@ local function check_night(w, ui, shots, segment_of)
     local ANIM, LAYOUT = require("data.animations").hero, require("data.layout")
     local wall_x = LAYOUT.night.wall.x + LAYOUT.night.wall.w
     local hero = ui.motion.hero
-    local core = w.inventory:get("grid", Grid.CORE)
-    check(LaneHero.focus(w) == core and hero:color() == ITEMS.elements[core.element].color, "the hero attunes to the core relic")
-    w.inventory:remove(core)
-    check(LaneHero.focus(w) == w.inventory:get("grid", 12), "an empty core falls back to the highest forged relic")
-    w.inventory:place(core, "grid", Grid.CORE)
+    local best = w.inventory:get("grid", 12)          -- +3 화염 검 (정중앙 칸이라고 먼저 고르지 않는다)
+    check(LaneHero.focus(w) == best and hero:color() == ITEMS.elements[best.element].color, "the hero attunes to the highest forged relic")
     w.max_hp, w.hp = 100000, 100000
     require("ui.Slots").set_mode_provider(function() return "night" end)
     check(w:start_night(), "the night should start")
@@ -269,14 +244,14 @@ function SmokeLaneHero.run(log, shots, missing_assets)
     local ui = K.attach_ui(w)
     require("ui.Slots").set_mode_provider(function() return "day" end)
     local segment_of = check_conduits(w, ui, shots)
-    check_core(w, ui)
+    check_showcase_hover(w)
     check_night(w, ui, shots, segment_of)
     require("ui.Slots").set_mode_provider(nil)
     ui.destroy()
     w:destroy()
     check_art(shots, missing_assets)
     log("lane hero ok (intro 7 scenes / 14 beats + circuit scene, 40 mana conduits: dark by day, ignite from the centre at night, "
-        .. "sealed/idle/live/link, overclock red; centre core mark + tooltip; hero: attune color, no cast on showcase shots (melee only), "
+        .. "sealed/idle/live/link, overclock red; showcase hover; hero: attune color, no cast on showcase shots (melee only), "
         .. "melee smash near the wall, block + rune shield, reset, silhouettes without art)")
 end
 

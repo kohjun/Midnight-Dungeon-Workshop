@@ -265,7 +265,7 @@ function GuildShopTab:_counter()
         y = y + #rows * step + 10
     end
     local _, line = owned(self._workshop, id)
-    local count = self._workshop.shop:bought(id)                -- 같은 날 다시 사면 값이 오른다
+    local count = self._workshop.shop:bought(id)                -- 살수록 값이 오른다 (아침에도 내려가지 않는다)
     if count > 0 then
         Draw.text(I18n.t("guild_ui.price_rise", { count = count, pct = math.floor(SHOP.escalation.step * count * 100 + 0.5) }),
             x, CT.y + CT.h - 76, w - BUTTON_W - 16, "left", SIZE.small, C.accent)

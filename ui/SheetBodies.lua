@@ -7,6 +7,7 @@
 --            — 한 바퀴 = 두 걸음 = ui/LaneHeroMotion 의 걸음 거리 x 2) / 그 밖 hero_idle
 --   몬스터 : 방벽 예비 동작 · 돌진 = <art>_attack ("hit" 프레임이 방벽에 닿는 순간에 오도록 재생 속도를 맞춘다) /
 --            경직 · 큰 피격 직후 = <art>_hit / 그 밖 = <art>_walk (실제로 움직인 속도 몫 — 멈추면 프레임도 멈춘다) /
+--            서 있으면(방벽에 붙음 · 포격 자리) <art>_idle (data/idle_anim.lua) /
 --            처치 잔상 = <art>_death (한 번 재생, 끝에서 흐려진다). 클립이 없으면 걷기 클립 → 그것도 없으면 코드 모션.
 -- 시트로 그리는 동안은 코드 보행(튀어 오름 · 기울기 · 짓눌림)을 겹치지 않는다 — 위치(돌진 · 넉백)만 따른다 (ui/EntityMotion).
 
@@ -17,6 +18,7 @@ local OutlineShader = require("ui.OutlineShader")
 local ANIM = require("data.animations")
 local ART = require("data.art")
 local BATTLE = require("data.battle_anim")
+local IDLE = require("data.idle_anim")
 
 local SheetBodies = {}
 
@@ -64,7 +66,7 @@ function SheetBodies.hero_clip(pose_name, motion, current)
     elseif motion.speed > BATTLE.play.moving then
         return "hero_walk"
     end
-    return "hero_idle"
+    return SheetAtlas.has("hero_stand") and "hero_stand" or "hero_idle"      -- 대기 시트 (data/idle_anim.lua — hero/idle.png)
 end
 
 -- state = ui/LaneHero 가 갖는 빈 표. 매 프레임 LaneHeroMotion:update 뒤에
@@ -125,6 +127,9 @@ function SheetBodies.update_monster(state, monster, dt)
     elseif (monster.stagger_time or 0) > 0 or state.hurt > 0 then
         kind = "hit"
     end
+    if kind == "walk" and (state.speed_ratio or 0) < IDLE.still and SheetAtlas.has(base .. "_idle") then
+        kind = "idle"                                                -- 서 있다: 대기 시트 (data/idle_anim.lua)
+    end
     local id = base .. "_" .. kind
     if not SheetAtlas.has(id) then
         kind, id = "walk", base .. "_walk"
@@ -146,6 +151,8 @@ function SheetBodies.update_monster(state, monster, dt)
         if state.hurt_new and not changed then
             player:restart()
         end
+        player:set_speed(1)
+    elseif kind == "idle" then
         player:set_speed(1)
     else
         player:set_speed(state.speed_ratio or 0)                     -- 멈추면 다리도 멈춘다

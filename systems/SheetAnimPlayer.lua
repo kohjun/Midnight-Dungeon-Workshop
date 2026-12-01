@@ -1,5 +1,5 @@
 -- systems/SheetAnimPlayer.lua
--- 2D 격자 스프라이트 시트 애니메이션의 재생 상태 (규격 data/battle_anim.lua, 그리기 ui/SheetAtlas). 그리기 금지 — love.graphics 를 쓰지 않는다.
+-- 2D 격자 스프라이트 시트 애니메이션의 재생 상태 (규격 data/battle_anim.lua + 대기 시트 data/idle_anim.lua, 그리기 ui/SheetAtlas). 그리기 금지 — love.graphics 를 쓰지 않는다.
 -- 난수 없음 · 결정론: 같은 dt 열이면 언제나 같은 프레임 · 같은 이벤트.
 --   SheetAnimPlayer.spec(id)          : defaults 로 빈 칸을 채운 규격 (읽을 때마다 data 값을 읽는 보기 — --tune 으로 바꿔도 바로 보인다) | nil
 --   SheetAnimPlayer.resolve(raw)      : id 없는 규격 표를 같은 방식으로 감싼다
@@ -16,6 +16,7 @@
 
 local Class = require("lib.classic")
 local BATTLE = require("data.battle_anim")
+local IDLE = require("data.idle_anim")
 
 local SheetAnimPlayer = Class:extend()
 
@@ -24,11 +25,16 @@ local EMPTY = {}
 local _extra = {}        -- define() 으로 넣은 규격 (id -> raw)
 local _views = {}        -- id -> 감싼 규격
 
--- raw 에 없는 값은 defaults 에서 (false 도 값이다 — loop = false · flip = false)
+-- raw 에 없는 값은 (대기 시트면 그 kind 의 값 →) defaults 에서 (false 도 값이다 — loop = false · flip = false ·
+-- 대기 시트의 frame_w = false "칸 크기 자유")
 local function wrap(raw)
     return setmetatable({}, {
         __index = function(_, key)
             local value = raw[key]
+            local kind = value == nil and raw.kind ~= nil and IDLE.kinds[raw.kind] or nil
+            if kind ~= nil then
+                value = kind[key]
+            end
             if value == nil then
                 value = BATTLE.defaults[key]
             end
@@ -44,7 +50,7 @@ end
 function SheetAnimPlayer.spec(id)
     local view = _views[id]
     if view == nil then
-        local raw = _extra[id] or BATTLE.sheets[id]
+        local raw = _extra[id] or BATTLE.sheets[id] or IDLE.sheets[id]
         if raw == nil then
             return nil
         end

@@ -20,6 +20,7 @@ local Draw = require("ui.Draw")
 local CursorManager = require("ui.CursorManager")
 local Icons = require("ui.Icons")
 local ButtonDecor = require("ui.ButtonDecor")
+local ButtonLines = require("ui.ButtonLines")
 local UiSkin = require("ui.UiSkin")
 local UiSheen = require("ui.UiSheen")
 local UI = require("data.ui")
@@ -163,6 +164,10 @@ function Button:_draw_row(r, text_color, alpha)
     local spec = self._opts.text or "button"
     local font = Draw.font(spec)
     local label = self:label_text()
+    local lines = ButtonLines.split(label)          -- 키 큰 버튼은 "\n" 으로 두 줄 (손님 호출: 비용 / 오늘 손님 수)
+    if #lines > 1 then
+        return ButtonLines.draw(self._opts, r, lines, text_color, alpha, _overflow_log)
+    end
     local icon = self._opts.icon or self._opts.sprite
     local reserve = 0
     if self._opts.key_hint ~= nil and r.h <= COMPACT_H then
@@ -196,6 +201,7 @@ function Button:_draw_row(r, text_color, alpha)
     end
     Draw.label_text(label, left, -font:getHeight() / 2, math.max(text_w + 2, zone_right - left), "left", spec, text_color, alpha)
 end
+
 
 function Button:_draw_tile(r, text_color, alpha)
     local icon = self._opts.icon

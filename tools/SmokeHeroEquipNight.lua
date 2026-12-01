@@ -191,6 +191,13 @@ local function check_screens(check, ready, shots, missing_assets)
     check(x4 + size < x1 and x1 + (size + LAYOUT.day.storage_slots.gap) * 3 <= LAYOUT.day.storage_section.x + LAYOUT.day.storage_section.w
         and y1 + size < LAYOUT.day.hero_stats.y, "four hero slots and three rack slots fit side by side above the stat line")
     check(Slots.at(cx, cy) == "hero" and select(2, Slots.at(cx, cy)) == 3 and Slots.at(x1 + 5, y1 + 5) == "storage", "slot hit testing")
+    w.inventory:resize("storage", 5)                       -- 공방 개조로 넓힌 거치대: 한 줄 4칸 + 아랫줄 (눈으로 보는 견본)
+    Slots.set_mode_provider(function() return "day" end, function() return w.inventory:size("storage") end)
+    w.inventory:place(ready("storm_rod", "rare", 2), "storage", 5)
+    K.render("smoke_hero_rack_rows.png", shots, day())
+    w.inventory:remove(w.inventory:get("storage", 5))
+    w.inventory:resize("storage", 3)
+    Slots.set_mode_provider(function() return "day" end)
     ui.input.drag = { item = helm, area = "storage", index = 1, offset_x = 0, offset_y = 0 }
     check(ui.input:is_drop_candidate("hero", 2) and not ui.input:is_drop_candidate("hero", 1) and not ui.input:is_drop_candidate("grid", 13)
         and ui.input:is_drop_candidate("storage", 3), "drop candidates follow the 3-way rule")

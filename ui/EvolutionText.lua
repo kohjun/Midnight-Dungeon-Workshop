@@ -98,10 +98,7 @@ end
 -- 유물 툴팁의 효과 영역 줄 (1성 잠김 · 3성 분기 · 분기 대기 · 4성 스킬)
 function EvolutionText.effect_lines(item)
     local lines = {}
-    if item.category == "relic" then                         -- 유물은 강화 대신 같은 유물 흡수로 내구도를 되살린다
-        push(lines, I18n.t("evolution.relic_mend"), C.link_boost, "effects")
-        return lines
-    elseif not item:is_weapon() then
+    if not item:is_weapon() then           -- 유물의 '같은 유물 흡수 = 내구도 회복'은 튜토리얼 ⑩ 단계에서 알려 준다
         return lines
     end
     local star = item:star_level()

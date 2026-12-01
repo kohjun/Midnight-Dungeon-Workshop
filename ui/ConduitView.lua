@@ -5,22 +5,17 @@
 --            밤이 시작되면 정중앙 칸에서 바깥으로 황금빛 마력이 번져 점등되고(Combat.elapsed), 상태에 따라 밝기가 다르다 —
 --            idle(빈 칸) < live(양쪽에 작동 중인 유물: 빛 알갱이가 흐른다) < link(시너지로 이어진 두 칸: 굵게 맥동).
 --            과부하 레버를 켜면 붉은 주황색으로 고동친다. 봉인 칸에 걸친 도선은 어둡게 꺼져 있다.
---   중앙 코어 : 정중앙 (3,3) 직접 동조 슬롯(systems/Grid.CORE) — 은은한 황금 모서리 표식. 밤에 공방 문 앞 주인공(ui/LaneHero)이
---            이 칸의 유물에 동조한다. core_lines 가 툴팁 줄(ui/Tooltip)을 만든다.
 
-local I18n = require("systems.I18n")
 local Grid = require("systems.Grid")
 local Draw = require("ui.Draw")
 local Slots = require("ui.Slots")
 local ParticleBrushes = require("ui.ParticleBrushes")
 local CIRCUIT = require("data.circuit")
-local UI = require("data.ui")
 
 local ConduitView = {}
 
 local LG = love.graphics
 local SPEC = CIRCUIT.conduit
-local MARK = CIRCUIT.core_mark
 local CORE_ROW, CORE_COL = Grid.to_row_col(Grid.CORE)
 
 -- 이웃한 칸 쌍 { a, b, horizontal, dist(정중앙에서 먼 쪽 칸까지의 칸 수) } — 행 → 열 순서
@@ -128,34 +123,6 @@ local function glow(x1, y1, x2, y2, state, lit, overclock, time, phase)
     end
 end
 
--- 정중앙 직접 동조 슬롯: 황금 모서리 표식 (밤에는 조금 더 밝게 맥동)
-local function core_mark(workshop, time)
-    if not workshop:is_cell_open(Grid.CORE) then
-        return
-    end
-    local x, y, w, h = Slots.rect("grid", Grid.CORE)
-    local night = workshop.phase == "night"
-    local alpha = MARK.alpha * (night and (0.8 + 0.2 * math.sin(time * 3)) or 0.75)
-    local len, d = w * MARK.length, MARK.inset
-    Draw.set_color(SPEC.dark, alpha)
-    LG.setLineWidth(MARK.width + 2)
-    for pass = 1, 2 do
-        if pass == 2 then
-            Draw.set_color(MARK.color, alpha)
-            LG.setLineWidth(MARK.width)
-        end
-        LG.line(x + d, y + d + len, x + d, y + d, x + d + len, y + d)
-        LG.line(x + w - d - len, y + d, x + w - d, y + d, x + w - d, y + d + len)
-        LG.line(x + d, y + h - d - len, x + d, y + h - d, x + d + len, y + h - d)
-        LG.line(x + w - d - len, y + h - d, x + w - d, y + h - d, x + w - d, y + h - d - len)
-    end
-    if night then                                   -- 밤: 주인공이 동조하는 자리 — 은은한 황금 숨결
-        LG.setBlendMode("add")
-        Draw.glow(x + w / 2, y + h / 2, w * 0.62, MARK.color, 0.10 + 0.05 * math.sin(time * 3))
-        LG.setBlendMode("alpha")
-    end
-end
-
 -- 칸 타일 위 · 유물 아래에 그린다 (ui/GridView.draw_grid)
 function ConduitView.draw(workshop, time)
     local linked = linked_pairs(workshop)
@@ -175,18 +142,6 @@ function ConduitView.draw(workshop, time)
         glow(s[1], s[2], s[3], s[4], s[5], s[6], overclock, time, s[7])
     end
     LG.setBlendMode("alpha")
-    core_mark(workshop, time)
-end
-
--- 툴팁 줄 { text, color, size } 과 강조 색: 정중앙 직접 동조 슬롯이면 (ui/Tooltip — 유물 툴팁 끝 · 빈 칸의 작은 상자)
-function ConduitView.core_lines(index)
-    if index ~= Grid.CORE then
-        return nil
-    end
-    return {
-        { text = I18n.t("grid.core_title"), color = MARK.color, size = UI.font_size.small },
-        { text = I18n.t("grid.core_body"), color = UI.color.text_dim, size = UI.font_size.small },
-    }, MARK.color
 end
 
 return ConduitView

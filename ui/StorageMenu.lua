@@ -1,7 +1,8 @@
 -- ui/StorageMenu.lua
 -- 유물 우클릭 컨텍스트 메뉴 (ui/WorkshopInput 이 소유 — 줄 목록 ui/StorageMenuActions).
 -- 임시 거치대의 유물 · 진열장과 주인공 장비창의 무기를 우클릭하면 분류에 맞는 이동(장착 · 진열장 · 거치대 · 용광로 · 작업대)과
--- 무기의 [흡수](ui/AbsorbSelect 재료 고르기), 거치대의 즉시 판매(+N G)를 띄운다.
+-- 무기의 [흡수](ui/AbsorbSelect 재료 고르기), 보관함의 즉시 판매(+N G)를 띄운다.
+-- ask(area, index, rows) = 같은 모양의 고르기 팝업 — 그 칸의 유물 위에 주어진 줄만 (같은 유물을 끌어 놓았을 때 [내구도 채우기] · [자리 교체]).
 -- UiSkin(tooltip_frame · btn_* · divider)을 우선 사용하고 에셋 누락 시 코드 폴백한다.
 
 local Class = require("lib.classic")
@@ -39,6 +40,7 @@ function StorageMenu:new(workshop, on_absorb)
     self._rows = {}
     self._rect = nil
     self._open_t = 0
+    self._custom = nil      -- ask 의 줄 목록 (없으면 StorageMenuActions)
 end
 
 function StorageMenu:is_open()
@@ -56,7 +58,7 @@ end
 
 function StorageMenu:close()
     local was = self._index ~= nil
-    self._area, self._index, self._item, self._rows, self._rect = nil, nil, nil, {}, nil
+    self._area, self._index, self._item, self._rows, self._rect, self._custom = nil, nil, nil, {}, nil, nil
     return was
 end
 
@@ -64,7 +66,7 @@ function StorageMenu:_layout()
     if self._item == nil then
         return
     end
-    local actions = StorageMenuActions.build(self._workshop, self._area, self._index, self._item, self._on_absorb)
+    local actions = self._custom or StorageMenuActions.build(self._workshop, self._area, self._index, self._item, self._on_absorb)
     local h = PAD * 2 + HEAD_H + DIV_H
     for _, entry in ipairs(actions) do
         h = h + (entry.divider and DIV_H or (ROW_H + GAP))
@@ -96,11 +98,26 @@ function StorageMenu:open(area, index)
         self:close()
         return false
     end
+    self:_place(area, index, item, nil)
+    return true
+end
+
+function StorageMenu:_place(area, index, item, rows)
     local sx, sy, size = Slots.rect(area, index)
-    self._area, self._index, self._item = area, index, item
+    self._area, self._index, self._item, self._custom = area, index, item, rows
     self._x, self._y = sx + size / 2 - WIDTH / 2, sy + size + 6
     self._open_t = 0
     self:_layout()
+end
+
+-- 고르기 팝업: 그 칸의 내 유물 위에 rows({ id, label, enabled, style, run }) 만 — 고르면 run, 밖을 누르면 아무것도 하지 않고 닫힌다
+function StorageMenu:ask(area, index, rows)
+    local w = self._workshop
+    local item = w.inventory:get(area, index)
+    if not w:is_day() or item == nil or not item.owned or w.forge:is_locked(item) then
+        return false
+    end
+    self:_place(area, index, item, rows)
     return true
 end
 
@@ -128,7 +145,7 @@ function StorageMenu:hovered_action(x, y)
     return nil
 end
 
--- 스모크 테스트용 버튼 좌표 조회 ("absorb" | "equip" | "grid" | "rack" | "furnace" | "bench" | "sell")
+-- 스모크 테스트용 버튼 좌표 조회 ("absorb" | "equip" | "grid" | "rack" | "furnace" | "bench" | "sell" · ask 의 id — "mend" | "swap")
 function StorageMenu:action_rect(id)
     if not self:is_open() then
         return nil

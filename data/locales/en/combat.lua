@@ -82,7 +82,7 @@ return {
     forge_fx = {
         overclock_success = "Forge success! +{level}",
         overclock_shatter = "Shattered! The relic is destroyed",
-        restored = "Durability restored to 100%!",
+        restored = "Durability +{amount}%!",
         immortal = "+10 Immortal seal!",
         keep = "Forge failed — level kept",
         down = "Forge failed — +{from} → +{level}",

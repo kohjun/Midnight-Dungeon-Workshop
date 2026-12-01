@@ -21,9 +21,9 @@ function CoreEffects.income_aura(item, effect)
         event = "grid:compute_stats",
         priority = 5,
         fn = function(payload)
-            for _, stat in pairs(payload.stats) do
+            for target, stat in pairs(payload.stats) do
                 stat.income_mult = stat.income_mult * effect.income_mult
-                Helpers.add_label_bonus(stat, item, effect)
+                Helpers.add_label_bonus(stat, item, effect, Helpers.applied(target, { income = effect.income_mult }))
             end
         end,
     } }

@@ -3,7 +3,7 @@
 -- 칸 좌표는 ui/Slots 의 지금 모드를 따른다 (낮 [진열장 배치] 탭 = LAYOUT.day.grid, 밤 = LAYOUT.night.grid).
 -- 패널 테두리는 ui/DayLayoutView · ui/NightLayoutView 가 그린다. draw_slot 은 보관함 칸에도 쓴다.
 -- 칸마다: 강화 등급 테두리(+5 황금 · +7 자홍 룬 · +9 심연, ui/ForgeTier) → 유물 → 아래쪽 내구도 게이지·완전 마모 덮개(ui/ItemStatus).
--- 진열장은 두 겹으로 그린다: 칸 타일 → 마력 도선 · 중앙 코어 표식(ui/ConduitView — 25칸을 상하좌우로 잇는 공명 회로) → 유물.
+-- 진열장은 두 겹으로 그린다: 칸 타일 → 마력 도선(ui/ConduitView — 25칸을 상하좌우로 잇는 공명 회로) → 유물.
 -- '스승의 흔적' 캠페인: 봉인 공명 슬롯 틀·점화 결계·공명선(ui/ResonanceView).
 
 local I18n = require("systems.I18n")
@@ -205,7 +205,7 @@ function GridView.draw_grid(workshop, input, time)
             draw_sealed(index, input)
         end
     end
-    ConduitView.draw(workshop, time)                     -- 마력 도선 · 중앙 코어 표식 (타일 위 · 유물 아래)
+    ConduitView.draw(workshop, time)                     -- 마력 도선 (타일 위 · 유물 아래)
     for index = 1, Grid.SIZE do
         if workshop:is_cell_open(index) then
             GridView.draw_slot("grid", index, workshop, input, time, nil, "item")

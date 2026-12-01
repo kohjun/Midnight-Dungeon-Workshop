@@ -82,7 +82,7 @@ return {
     forge_fx = {
         overclock_success = "강화 성공! +{level}",
         overclock_shatter = "파괴! 유물이 산산조각 났다",
-        restored = "내구도 100% 복구!",
+        restored = "내구도 +{amount}% 회복!",
         immortal = "+10 불멸 각인!",
         keep = "강화 실패 — 단계 유지",
         down = "강화 실패 — +{from} → +{level}",

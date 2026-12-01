@@ -20,6 +20,7 @@ local QuestPinCards = {}
 local LG = love.graphics
 local C = UI.color
 local SIZE = UI.font_size
+local PENALTY_FONT = { { role = "ui", size = 18 }, { role = "ui", size = 16 }, SIZE.small }   -- 위약금 줄 (크게, 칸에 맞춰 줄임)
 local INK = { 0.16, 0.10, 0.06 }
 local INK_SOFT = { 0.36, 0.26, 0.16 }
 local RED = { 0.58, 0.12, 0.10 }
@@ -158,8 +159,8 @@ function QuestPinCards.card(workshop, quest, r, index, tilt, time, button_space)
     Draw.text(due, x, y, w, "left", Draw.fit_size(due, w, { SIZE.small, SIZE.tiny }), quest.deadline <= workshop.day and RED or INK)
     y = y + 22
     if not done and text.penalty ~= nil then                -- 기한을 넘기면 내는 위약금
-        Draw.text(text.penalty, x, y, w, "left", Draw.fit_size(text.penalty, w, { SIZE.tiny, 12, 11 }), RED, 0.85)
-        y = y + 20
+        Draw.text(text.penalty, x, y, w, "left", Draw.fit_size(text.penalty, w, PENALTY_FONT), RED, 0.95)
+        y = y + 26
     end
     y = y + 4
     rule(x, y, w)

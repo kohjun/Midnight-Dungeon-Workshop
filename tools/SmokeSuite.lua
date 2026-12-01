@@ -17,7 +17,7 @@ local SUITE = {
     { "SmokeText", function(c, log) mod("SmokeText").run(log, c.shots) end },
     { "SmokeSim", function(c, log) mod("SmokeSim").run(c.shots, log) end, core = true },
     { "SmokeEconomy", function(_, log) mod("SmokeEconomy").run(log) end, core = true },
-    { "SmokeSummons", function(_, log) mod("SmokeSummons").run(log) end },
+    { "SmokeSummons", function(c, log) mod("SmokeSummons").run(log, c.shots) end },
     { "SmokeUpgradeTree", function(_, log) mod("SmokeUpgradeTree").run(log) end, core = true },
     { "SmokeProgression", function(c, log) mod("SmokeProgression").run(log, c.shots) end },
     { "SmokeAwaken", function(c, log) mod("SmokeAwaken").run(log, c.shots) end },
@@ -41,6 +41,7 @@ local SUITE = {
     { "SmokeTraceBattle", function(c, log) mod("SmokeTraceBattle").run(log, c.shots) end },
     { "SmokeEvolution", function(c, log) mod("SmokeEvolution").run(log, c.shots) end, core = true },     -- + 흡수 조작 · 호버
     { "SmokeAuctionHistory", function(c, log) mod("SmokeAuctionHistory").run(log, c.shots) end },
+    { "SmokeGradeReveal", function(c, log) mod("SmokeGradeReveal").run(log, c.shots, c.missing_assets) end },   -- 감정 등급 판명 연출 · 소리
     { "SmokePatchB", function(c, log) mod("SmokePatchB").run(log, c.shots) end },
     { "SmokePatchC", function(c, log) mod("SmokePatchC").run(log, c.shots) end },
     { "SmokeLaneHero", function(c, log) mod("SmokeLaneHero").run(log, c.shots, c.missing_assets) end },
@@ -59,6 +60,7 @@ local SUITE = {
     { "SmokePostFx", function(c, log) mod("SmokePostFx").run(log, c.shots) end },
     { "SmokePatchD", function(c, log) mod("SmokePatchD").run(log, c.shots) end },
     { "SmokeBattleAnim", function(c, log) mod("SmokeBattleAnim").run(log, c.shots, c.missing_assets) end },
+    { "SmokeIdleAnim", function(c, log) mod("SmokeIdleAnim").run(log, c.shots, c.missing_assets) end },      -- 대기 시트 · 부분 흔들림 · 깜빡임
     { "SmokeDemo", function(c, log) mod("SmokeDemo").run(log, c.shots) end },
     { "SmokeNightFeedback", function(c, log) mod("SmokeNightFeedback").run(log, c.shots) end },
     { "SmokeSfxDrafts", function(c, log) mod("SmokeSfxDrafts").run(log, c.shots, c.missing_assets) end },

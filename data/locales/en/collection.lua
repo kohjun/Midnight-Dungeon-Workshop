@@ -14,7 +14,7 @@ return {
         damage = { physical = "Physical", fire = "Fire", lightning = "Lightning", frost = "Frost" },
         projectile = { bullet = "bullets", laser = "beam" },
         synergy = "Synergy: {label}",
-        innate_curse = "Innate curse: own ATK +50%\nAdjacent ATK -25%",
+        innate_curse = "Innate curse: value -50%\nAdjacent weapons ATK +20%\nAdjacent weapons wear +20%",
         locked_name = "Sealed Special Relic",
         unlock_condition = "Unlock: {condition}",
         unlocked_by = "Unlocked by achievement '{name}'",

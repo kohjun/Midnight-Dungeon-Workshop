@@ -147,7 +147,7 @@ local function check_energy()
     broker.combat:start(1)
     local slime = Monster("slime", 900, 400)
     broker.combat:_kill(slime)
-    check(near(gold, slime.gold * require("data.balance").economy.kill_gold_mult), "night kill gold is scaled down (x0.45)")
+    check(near(gold, slime.gold * require("data.balance").economy.kill_gold_mult), "night kill gold uses economy.kill_gold_mult")
     broker.combat:end_night()
     broker.phase, broker.night_damage, broker.day = "night", 0, 7
     check(broker:dawn_bonus() == 5 + 2 * 7, "flawless dawn bonus halved (5 + 2 x day)")
@@ -231,7 +231,7 @@ function SmokeContracts.run(log, shots)
     check_render(shots)
     log("contracts ok (5 cards in 5 columns, abyss via any tier 1-3 clear, ??? sealed; 10-day months, 4 seasons, boss cycle; "
         .. "overclock wear x1/x1.8/x2.8 summer/x3.0 abyss spring/x3.597 abyss summer just under the x3.6 clamp; "
-        .. "UV 16.2%%/s, water 5.4%% per 10%%, low warning once; kill gold x0.45)")
+        .. "UV 16.2%%/s, water 5.4%% per 10%%, low warning once; kill gold x kill_gold_mult)")
 end
 
 return SmokeContracts

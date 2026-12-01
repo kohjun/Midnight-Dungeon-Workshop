@@ -2,11 +2,10 @@
 -- 유물 호버 툴팁 그리기 (줄 목록은 ui/ItemTooltip — 가운데 제목 · 영역마다 가운데 소제목 · 이름/값 표 · 성급 별).
 --   진열장 위 유물은 본 카드 오른쪽에 시너지 카드(받은 배율 · 이웃 보너스 · 없으면 "시너지 효과 없음")를 나란히 둔다.
 --   화면보다 긴 본 카드는 두 카드로 나눠 나란히 (그래도 넘치면 여러 행 줄을 세로 구분선 한 행으로 접는다).
--- '스승의 흔적' 캠페인의 빈 봉인 공명 슬롯 · 빈 중앙 코어는 안내만 담은 작은 상자.
+-- '스승의 흔적' 캠페인의 빈 봉인 공명 슬롯은 안내만 담은 작은 상자.
 
 local ItemTooltip = require("ui.ItemTooltip")
 local ResonanceView = require("ui.ResonanceView")
-local ConduitView = require("ui.ConduitView")
 local TooltipBox = require("ui.TooltipBox")
 local ITEMS = require("data.items")
 local LAYOUT = require("data.layout")
@@ -85,7 +84,7 @@ local function draw_cards(cards, pointer_x, pointer_y, accent)
 end
 
 -- 줄 목록 { text, color, size, section } 을 커서 옆 상자에 (accent = 위 띠·테두리 색, ui/TooltipBox). section 이 없는 줄 목록
--- (빈 봉인 슬롯 · 중앙 코어 안내 · 포탈 HUD)은 첫 줄을 제목 영역, 나머지를 본문 영역으로 나눈다. side = 오른쪽 카드 줄 목록
+-- (빈 봉인 슬롯 안내 · 포탈 HUD)은 첫 줄을 제목 영역, 나머지를 본문 영역으로 나눈다. side = 오른쪽 카드 줄 목록
 function Tooltip.draw_box(lines, pointer_x, pointer_y, accent, side)
     local layout = LAYOUT.tooltip
     if lines[1] ~= nil and lines[1].section == nil then
@@ -130,9 +129,6 @@ function Tooltip.draw_hovered(workshop, input)
         local lines, accent = nil, nil
         if area == "grid" and workshop:is_cell_open(index) then
             lines, accent = ResonanceView.slot_lines(workshop, index)
-            if lines == nil then
-                lines, accent = ConduitView.core_lines(index)      -- 빈 중앙 코어: 직접 동조 슬롯 안내
-            end
         end
         if lines ~= nil then
             Tooltip.draw_box(lines, input.pointer.x, input.pointer.y, accent)

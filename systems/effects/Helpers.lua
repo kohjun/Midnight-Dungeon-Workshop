@@ -19,9 +19,42 @@ function Helpers.add_bonus(stat, text)
     stat.bonuses[#stat.bonuses + 1] = text
 end
 
--- "유물 이름: 보너스 문구" (effect.label_key 는 로케일 키)
-function Helpers.add_label_bonus(stat, item, effect)
-    Helpers.add_bonus(stat, I18n.t("bonus.adjacent", { name = I18n.item_name(item), label = I18n.t(effect.label_key) }))
+-- 실제로 곱해진 배율에서 만든 문구 "공격 +36%, 연사 +36%" (등급 · 강화로 바뀐 값 그대로 — 1 이면 뺀다)
+local function parts_text(mults)
+    local parts = {}
+    for _, key in ipairs({ "attack", "rate", "income" }) do
+        local mult = mults[key]
+        if mult ~= nil and math.abs(mult - 1) > 0.005 then
+            local pct = math.floor((mult - 1) * 100 + 0.5)
+            parts[#parts + 1] = I18n.t("bonus.parts." .. key, { value = (pct > 0 and "+" or "") .. pct })
+        end
+    end
+    return #parts > 0 and table.concat(parts, ", ") or nil
+end
+
+-- 받는 유물에 실제로 듣는 몫만: 공격 · 연사는 무기만, 수익은 수익을 내는 유물만 (target 이 없으면 그대로)
+function Helpers.applied(target, mults)
+    if target == nil then
+        return mults
+    end
+    local weapon = target.category == "weapon"
+    return { attack = weapon and mults.attack or nil, rate = weapon and mults.rate or nil,
+        income = target:has_income() and mults.income or nil }
+end
+
+-- "유물 이름: 보너스 문구" — mults({ attack, rate, income })를 주면 그 실제 배율로(듣는 몫이 없으면 줄을 넣지 않는다),
+-- 아니면 effect.label_key 로케일 문구
+function Helpers.add_label_bonus(stat, item, effect, mults)
+    local label = nil
+    if mults ~= nil then
+        label = parts_text(mults)
+        if label == nil then
+            return
+        end
+    else
+        label = I18n.t(effect.label_key)
+    end
+    Helpers.add_bonus(stat, I18n.t("bonus.adjacent", { name = I18n.item_name(item), label = label }))
 end
 
 -- 두 유물이 그리드에서 상하좌우로 붙어 있는지
@@ -61,10 +94,12 @@ function Helpers.adjacent_modifier(item, effect, inventory, kind)
                 local stat = target and payload.stats[target]
                 if stat ~= nil and (effect.target == nil or effect.target == "any" or target.category == effect.target) then
                     local power = item:forge_power()
-                    stat.attack_mult = stat.attack_mult * scaled(effect.attack_mult, power)
-                    stat.rate_mult = stat.rate_mult * scaled(effect.rate_mult, power)
-                    stat.income_mult = stat.income_mult * scaled(effect.income_mult, power)
-                    Helpers.add_label_bonus(stat, item, effect)
+                    local mults = { attack = scaled(effect.attack_mult, power), rate = scaled(effect.rate_mult, power),
+                        income = scaled(effect.income_mult, power) }
+                    stat.attack_mult = stat.attack_mult * mults.attack
+                    stat.rate_mult = stat.rate_mult * mults.rate
+                    stat.income_mult = stat.income_mult * mults.income
+                    Helpers.add_label_bonus(stat, item, effect, Helpers.applied(target, mults))
                     payload.links[#payload.links + 1] = { from = index, to = neighbor, kind = kind }
                 end
             end

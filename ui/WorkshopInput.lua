@@ -17,6 +17,7 @@ local Button = require("ui.Button")
 local WorkshopButtons = require("ui.WorkshopButtons")
 local Slots = require("ui.Slots")
 local StorageMenu = require("ui.StorageMenu")
+local RelicMendAsk = require("ui.RelicMendAsk")
 local AbsorbSelect = require("ui.AbsorbSelect")
 local Scanner = require("systems.Scanner")
 local DragVisual = require("ui.DragVisual")
@@ -253,7 +254,8 @@ function WorkshopInput:mousereleased(x, y, button)
     self.drag = nil
     self._drag_vis:stop()
     local area, index = Slots.at(x, y)
-    if area ~= nil and not (area == drag.area and index == drag.index) and not self.absorb:drop(drag, area, index, x, y) then
+    if area ~= nil and not (area == drag.area and index == drag.index) and not self.absorb:drop(drag, area, index, x, y)
+        and not RelicMendAsk.drop(self._workshop, self.context, drag, area, index) then      -- 같은 유물: 채우기 / 자리 교체
         self._workshop:move_item(drag.area, drag.index, area, index)
     end
 end

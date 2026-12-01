@@ -69,10 +69,10 @@ function BalanceNight.shop(w)
     while w.hp < w.max_hp * REPAIR_BELOW and shop:availability("repair_kit") do
         shop:buy("repair_kit")
     end
-    if w.supplies:get("water") < 40 and shop:availability("water_barrel") then
+    if w.supplies:get("water") < 40 and shop:availability("water_barrel") and BalanceGuild.affordable_supply(w, "water", "water_barrel") then
         shop:buy("water_barrel")
     end
-    if w.supplies:get("uv") < 30 and shop:availability("uv_pack") then
+    if w.supplies:get("uv") < 30 and shop:availability("uv_pack") and BalanceGuild.affordable_supply(w, "uv", "uv_pack") then
         shop:buy("uv_pack")
     end
     BalanceGuild.buy_stones(w)

@@ -30,15 +30,23 @@ function Slots.set_mode_provider(provider, storage)
     _provider, _storage = provider, storage
 end
 
--- 임시 거치대 한 줄: 기본 칸 수보다 많으면(공방 개조) 같은 폭 안에 칸을 작게 줄여 넣는다 → 칸 크기, 간격, 유물 크기
+-- 임시 거치대: 기본 칸 수까지는 한 줄 그대로, 더 많으면(공방 개조) 같은 폭 안에 한 줄 최대 max_cols 칸까지 작게 넣고
+-- 넘치는 칸은 아랫줄로 → 칸 크기, 간격, 유물 크기, 한 줄 칸 수
 local function rack_geometry()
     local row, base = DAY.storage_slots, BALANCE.workshop.storage_slots
     local count = Slots.storage_count()
     if count <= base then
-        return row.size, row.gap, row.item_size
+        return row.size, row.gap, row.item_size, math.max(1, count)
     end
-    local size = math.floor((base * (row.size + row.gap)) / count - row.gap)
-    return size, row.gap, math.floor(row.item_size * size / row.size)
+    local cols = math.min(count, row.max_cols)
+    local size = math.floor((base * (row.size + row.gap)) / cols - row.gap)
+    return size, row.gap, math.floor(row.item_size * size / row.size), cols
+end
+
+-- 임시 거치대 한 줄의 칸 수 (ui/HeroEquipView — 제목 · 안내 줄 폭)
+function Slots.storage_columns()
+    local _, _, _, cols = rack_geometry()
+    return cols
 end
 
 function Slots.mode()
@@ -68,9 +76,11 @@ function Slots.rect(area, index, mode)
         local row = DAY.hero_slots
         return row.x + (index - 1) * (row.size + row.gap), row.y, row.size, row.size
     elseif area == "storage" then
-        local size, gap = rack_geometry()
+        local size, gap, _, cols = rack_geometry()
         local row = DAY.storage_slots
-        return row.x + (index - 1) * (size + gap), row.y + (row.size - size) / 2, size, size
+        local col, line = (index - 1) % cols, math.floor((index - 1) / cols)
+        local top = Slots.storage_count() > cols and row.y or row.y + (row.size - size) / 2     -- 여러 줄이면 위에서부터
+        return row.x + col * (size + gap), top + line * (size + gap), size, size
     elseif area == "bench" then
         local slot = DAY.bench_slot
         return slot.x, slot.y, slot.w, slot.h

@@ -7,15 +7,28 @@
 -- damage_type: "physical" | "fire" | "lightning" | "frost" (균열 군주 면역·DamageRules 판정)
 
 return {
-    -- 등급 4단 (rank 순서). mult = 가치 · 화력 배율 · weight + weight_per_day × (일차-1) = 손님 등장 가중치 ·
-    -- max_star = 무기가 흡수 진화로 오를 수 있는 최고 성급 (일반 1 · 희귀 2 · 유니크 3 · 전설 5 — systems/WeaponEvolution)
+    -- 등급 4단 (rank 순서). mult = 가치 · 화력 배율 · max_star = 무기가 흡수 진화로 오를 수 있는 최고 성급
+    -- (일반 1 · 희귀 2 · 유니크 3 · 전설 5 — systems/WeaponEvolution)
+    -- 손님 등장 가중치: 1일차 weight → grade_ramp.full_day 일차 weight_late 로 서서히 바뀐다 (진행도 p^curve, 그 뒤로는 그대로 —
+    -- systems/ItemFactory.grade_odds). 높은 등급일수록 처음에는 드물고 날이 지날수록 자주 온다
     grade_order = { "common", "rare", "unique", "legendary" },
+    grade_ramp = { full_day = 60, curve = 1.2 },
+    -- effect = 등급 효과 배율: 원형 효과(prototypes[].effects)의 세기 값에 곱한다 (희귀 = 원형 수치 그대로 — entities/GradeEffects)
     grades = {
-        common = { rank = 1, mult = 1.0, weight = 56, weight_per_day = -1.2, max_star = 1, color = { 0.80, 0.82, 0.86 } },
-        rare = { rank = 2, mult = 1.5, weight = 28, weight_per_day = 0.6, max_star = 2, color = { 0.36, 0.62, 1.00 } },
-        unique = { rank = 3, mult = 1.85, weight = 11, weight_per_day = 0.45, max_star = 3, color = { 0.78, 0.45, 1.00 } },
-        legendary = { rank = 4, mult = 2.2, weight = 5, weight_per_day = 0.35, max_star = 5, color = { 1.00, 0.62, 0.18 } },
+        common = { rank = 1, mult = 1.0, effect = 0.85, weight = 72, weight_late = 36, max_star = 1, color = { 0.80, 0.82, 0.86 } },
+        rare = { rank = 2, mult = 1.5, effect = 1.0, weight = 21, weight_late = 34, max_star = 2, color = { 0.36, 0.62, 1.00 } },
+        unique = { rank = 3, mult = 1.85, effect = 1.15, weight = 5.5, weight_late = 20, max_star = 3, color = { 0.78, 0.45, 1.00 } },
+        legendary = { rank = 4, mult = 2.2, effect = 1.3, weight = 1.5, weight_late = 10, max_star = 5, color = { 1.00, 0.62, 0.18 } },
     },
+    -- 등급 효과 배율을 받는 효과 값 (entities/GradeEffects): "mult" = 보너스 몫(배율 − 1) 또는 감소 몫(1 − 배율)에 곱한다
+    -- (감소는 floor 아래로 안 내려간다) · "share" = 값에 곱한다(1 이하의 비율은 share_cap 까지). 피해 · 초당 피해는 이미 등급 화력
+    -- (Item:power_mult)이 곱해지고, 시간 · 개수 · 반경 · 골드 · 대가는 그대로. 결함 · 각성 · 진화 분기 효과는 받지 않는다
+    grade_effect_fields = {
+        attack_mult = "mult", rate_mult = "mult", income_mult = "mult", gold_mult = "mult", mult = "mult", per_curse = "mult",
+        factor = "mult", slow = "mult",
+        ratio = "share", damage_ratio = "share", reduction = "share", max_bonus = "share", distance = "share",
+    },
+    grade_effect_limits = { floor = 0.15, share_cap = 0.9 },
 
     -- 3분류 (category): weapon = 5x5 진열장 + 주인공 무기 슬롯 / armor = 주인공 전용 (data/armors.lua) /
     -- relic = 진열장 전용 (증폭기 · 성배 · 계약서 등 비무기류 — 증폭기는 subtype = "amplifier" 로 구분한다)

@@ -60,7 +60,8 @@ function HeroEquipView.draw(workshop, input, time)
     Frame.inset(section.x, section.y, section.w, section.h, 10, SECTION_FILL)
     local hero, rack = DAY.hero_slots, DAY.storage_slots
     local hero_w = #HeroEquip.SLOTS * (hero.size + hero.gap) - hero.gap
-    local last_x, _, last_w = Slots.rect("storage", Slots.storage_count())     -- 칸 수가 늘면 칸이 작아진다 (공방 개조)
+    local count = Slots.storage_count()                  -- 칸 수가 늘면 칸이 작아지고, 한 줄 4칸을 넘으면 아랫줄 (공방 개조)
+    local last_x, _, last_w = Slots.rect("storage", math.min(count, Slots.storage_columns()))
     local rack_w = last_x + last_w - rack.x
     Draw.text(I18n.t("hero.panel_title"), hero.x, section.y + 5, hero_w, "left", "item_name", C.text)
     local rack_title = I18n.t("hero.rack_title", { count = workshop.inventory:count("storage"), max = Slots.storage_count() })
@@ -85,7 +86,7 @@ function HeroEquipView.draw(workshop, input, time)
     for index = 1, Slots.storage_count() do
         GridView.draw_slot("storage", index, workshop, input, time)
     end
-    local _, rack_y, _, rack_h = Slots.rect("storage", 1)
+    local _, rack_y, _, rack_h = Slots.rect("storage", count)          -- 안내 줄은 마지막 줄 아래
     Draw.text(I18n.t("hero.rack_hint"), rack.x, rack_y + rack_h + 2, rack_w, "center", SIZE.tiny, C.text_dim)
 
     local box = DAY.hero_stats                               -- 스탯 요약: [하트 HP] [검 공격] [방패 방어] [장화 이속] 심볼 칩
