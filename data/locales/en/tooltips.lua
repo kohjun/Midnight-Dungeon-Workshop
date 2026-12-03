@@ -49,7 +49,7 @@ return {
         summon = {
             title = "Call Guest {cost} G",
             body = "{cap} guests a day\n{free} free each morning",
-            rule = "Paid {base} G → +{step} G each",
+            rule = "Paid {costs} G",
             today = "Today {count} / {cap}\nResets at dawn",
         },
         settings = {

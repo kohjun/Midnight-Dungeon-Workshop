@@ -8,6 +8,10 @@
 --   AudioEvents.reveal_for(payload, loaded) → 정체 공개음 (숨은 문제 둘 이상 = 무거운 다중 결함음 · 하나 = 적발음 · 없으면 nil)
 --   AudioEvents.grade_sound(item, loaded)   → 감정 등급 판명음 (data/audio.lua 의 grade_reveal — 희귀 · 유니크 · 전설은 각자,
 --                                              일반 · 위조가 드러난 손님 유물 · 파일 없음 = 예전 판명음)
+--   AudioEvents.kill_sound(monster, now, loaded) → 처치음 (data/audio.lua 의 kill_sounds — 몬스터 종류마다, 파일이 없거나
+--                                              window 초 안에 이미 max 번 냈으면 nil · 중간 보스 · 대보스는 늘)
+--   AudioEvents.hit_sound(monster, now, loaded)  → 피격음 (hit_sounds — 몬스터 종류마다, 파일이 없으면 예전 공용 피격음 ·
+--                                              window 초 안에 이미 max 번 냈으면 nil · 중간 보스 · 대보스는 소리마다의 간격만)
 
 local EventBus = require("core.EventBus")
 local AUDIO = require("data.audio")
@@ -17,6 +21,30 @@ local AudioEvents = {}
 local WEAPONS = AUDIO.weapon_sounds
 local REVEAL = AUDIO.blind_reveal
 local GRADE = AUDIO.grade_reveal
+local KILL = AUDIO.kill_sounds
+local HIT = AUDIO.hit_sounds
+
+local _recent = { kill = {}, hit = {} }     -- 최근 처치음 · 피격음을 낸 시각 (한꺼번에 많이 맞고 쓰러질 때 겹치지 않게)
+
+-- window 초 안에 낸 횟수가 max 보다 적으면 지금을 기록하고 true
+local function admit(kind, now, rules)
+    local kept = {}
+    for _, t in ipairs(_recent[kind]) do
+        if now >= t and now - t < rules.window then
+            kept[#kept + 1] = t
+        end
+    end
+    _recent[kind] = kept
+    if #kept >= rules.max then
+        return false
+    end
+    kept[#kept + 1] = now
+    return true
+end
+
+local function headliner(monster)
+    return monster:is_boss() or monster:is_midboss()
+end
 
 function AudioEvents.weapon_sound(proto)
     local kind = WEAPONS.by_shape[proto.shape]
@@ -48,6 +76,22 @@ function AudioEvents.grade_sound(item, loaded)
     return GRADE.common
 end
 
+function AudioEvents.kill_sound(monster, now, loaded)
+    local name = KILL.prefix .. monster.type_id
+    if not loaded(name) then
+        return nil
+    end
+    return (headliner(monster) or admit("kill", now, KILL)) and name or nil
+end
+
+function AudioEvents.hit_sound(monster, now, loaded)
+    local name = HIT.prefix .. monster.type_id
+    if not loaded(name) then
+        name = HIT.fallback
+    end
+    return (headliner(monster) or admit("hit", now, HIT)) and name or nil
+end
+
 function AudioEvents.install(Audio, on_settings)
     local function on(event, handler)
         EventBus.subscribe(event, handler, { owner = Audio, priority = -150 })
@@ -64,6 +108,18 @@ function AudioEvents.install(Audio, on_settings)
     on("ui:button_pressed", function() Audio.play("ui_click") end)
     on("combat:fired", function(payload)            -- 무기 종류별 발사음 (파일이 없으면 공용 발사음)
         Audio.play(AudioEvents.shot_for(payload.item.proto, Audio.has))
+    end)
+    on("combat:damage_dealt", function(payload)     -- 몬스터 종류별 피격음 (파일이 없으면 공용 피격음, 많이 맞으면 몇 번만)
+        local name = AudioEvents.hit_sound(payload.monster, love.timer.getTime(), Audio.has)
+        if name ~= nil then
+            Audio.play(name)
+        end
+    end)
+    on("combat:monster_killed", function(payload)   -- 몬스터 종류별 처치음 (많이 쓰러지면 몇 번만)
+        local name = AudioEvents.kill_sound(payload.monster, love.timer.getTime(), Audio.has)
+        if name ~= nil then
+            Audio.play(name)
+        end
     end)
     on("appraisal:identity_revealed", function(payload)
         local name = AudioEvents.reveal_for(payload, Audio.has)

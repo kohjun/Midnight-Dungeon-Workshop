@@ -6,6 +6,8 @@ local I18n = require("systems.I18n")
 local MasterLore = require("systems.MasterLore")
 local Draw = require("ui.Draw")
 local Frame = require("ui.Frame")
+local UiSkin = require("ui.UiSkin")
+local THEME = require("data.ui_theme")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -55,8 +57,11 @@ end
 function CompendiumTabs.draw(active_id, time)
     for index, id in ipairs(TABS) do
         local r, active = CompendiumTabs.rect(index), active_id == id
-        Frame.inset(r.x, r.y, r.w, r.h, 7, active and { 0.3, 0.22, 0.1 } or { 0.1, 0.09, 0.12 })
-        if active then
+        local skinned = UiSkin.tab(active, r.x, r.y, r.w, r.h)     -- 원화 탭 리본 (없으면 코드 그림)
+        if not skinned then
+            Frame.inset(r.x, r.y, r.w, r.h, 7, active and THEME.surface_tab_active or THEME.surface_iron)
+        end
+        if active and not skinned then
             Draw.set_color(C.gold, 0.9)
             love.graphics.setLineWidth(2)
             love.graphics.rectangle("line", r.x + 1, r.y + 1, r.w - 2, r.h - 2, 7, 7)

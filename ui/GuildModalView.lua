@@ -27,6 +27,8 @@ local GuildShopTab = require("ui.GuildShopTab")
 local GuildAuctionTab = require("ui.GuildAuctionTab")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
+local THEME = require("data.ui_theme")
+local UiSkin = require("ui.UiSkin")
 
 local GuildModalView = Class:extend()
 
@@ -142,11 +144,13 @@ function GuildModalView:_tabs()
         local r, active = GuildModalView.tab_rect(i), tab == self.tab
         local p = self._pointer
         local hover = p.x >= r.x and p.x <= r.x + r.w and p.y >= r.y and p.y <= r.y + r.h
-        Draw.set_color(active and { 0.36, 0.22, 0.08 } or (hover and { 0.18, 0.16, 0.19 } or IRON))
-        LG.rectangle("fill", r.x, r.y, r.w, r.h, 8, 8)
-        Draw.set_color(active and GOLD or { 0.55, 0.45, 0.28 }, active and 1 or 0.7)
-        LG.setLineWidth(active and 2.5 or 1.5)
-        LG.rectangle("line", r.x + 1, r.y + 1, r.w - 2, r.h - 2, 8, 8)
+        if not UiSkin.tab(active, r.x, r.y, r.w, r.h, (active or hover) and 1 or 0.86) then     -- 원화 탭 리본 (없으면 코드 그림)
+            Draw.set_color(active and THEME.surface_tab_active or (hover and THEME.surface_iron_hover or THEME.surface_iron))
+            LG.rectangle("fill", r.x, r.y, r.w, r.h, 8, 8)
+            Draw.set_color(active and GOLD or THEME.border_brass, active and 1 or 0.7)
+            LG.setLineWidth(active and 2.5 or 1.5)
+            LG.rectangle("line", r.x + 1, r.y + 1, r.w - 2, r.h - 2, 8, 8)
+        end
         local label = I18n.t("guild_ui.tabs." .. tab)
         Draw.label_text(label, r.x, r.y + (r.h - Draw.font("button"):getHeight()) / 2, r.w, "center",
             Draw.fit_size(label, r.w - 20, { "button", SIZE.small }), active and GOLD or C.text)

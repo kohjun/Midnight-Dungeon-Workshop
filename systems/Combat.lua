@@ -278,7 +278,7 @@ end
 -- killer: 마지막 피해를 준 유물 (화상·폭발이면 nil 일 수 있음)
 function Combat:_kill(monster, killer)
     monster.dead = true
-    local mult = (self.overclock and self._workshop.overclock_rules.gold_mult or 1) * BALANCE.economy.kill_gold_mult
+    local mult = (self.overclock and self._workshop.overclock_rules.gold_mult or 1) * BALANCE.economy.kill_gold_mult * self._workshop:gold_growth()
     local kill = EventBus.emit("combat:monster_killed", {
         monster = monster, gold = monster.gold * mult, x = monster.x, y = monster.y,
         item = killer, burning = monster:is_burning(), combat = self,

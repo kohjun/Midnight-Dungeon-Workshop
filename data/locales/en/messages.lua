@@ -113,6 +113,8 @@ return {
         evo_star = "{name} | {star}-Star",
         evo_branch = "{name} | {branch}",
         catalyst_gained = "Gained | {name}",
+        ward_gained = "Break ward | held {count}",
+        ward_used = "Break ward used | {count} left",
         auction_started = "Auction open | {seconds}s",
         auction_closed = "Auction closed",
         auction_bought = "Won | -{price} G",

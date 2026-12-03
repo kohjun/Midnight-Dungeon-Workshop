@@ -132,7 +132,7 @@ function FurnaceView.draw_odds(odds, x, y, w, h)
 end
 
 -- 확률 수치 한 줄: 성공 · (유지 또는 하락) · 파괴 — 0% 인 칸은 흐리게
-local function draw_odds_labels(odds, x, y, w)
+local function draw_odds_labels(odds, x, y, w, wards)
     local parts = { { "success", odds.success } }
     if odds.keep > 0 or odds.down <= 0 then
         parts[#parts + 1] = { "keep", odds.keep }
@@ -144,6 +144,9 @@ local function draw_odds_labels(odds, x, y, w)
     local cell = w / #parts
     for i, part in ipairs(parts) do
         local text = I18n.t("bench.forge_odds_" .. part[1], { pct = percent(part[2]) })
+        if part[1] == "destroy" and part[2] > 0 and (wards or 0) > 0 then
+            text = text .. " | " .. I18n.t("bench.forge_ward", { count = wards })    -- 파괴 방지권 보유
+        end
         Draw.label_text(text, x + (i - 1) * cell, y, cell, "left", Draw.fit_size(text, cell - 4, { SIZE.small, SIZE.tiny }),
             ODDS[part[1]], part[2] > 0 and 1 or 0.45)
     end
@@ -176,7 +179,7 @@ local function draw_item_panel(workshop, forge, item, info)
     end
     FurnaceCostRow.draw(workshop, item, info.x, info.y + 41, info.w)      -- "+4 → +5" · [금화] · [숫돌] · 보유 n
     FurnaceView.draw_odds(odds, info.x, info.y + 62, info.w, 12)
-    draw_odds_labels(odds, info.x, info.y + 80, info.w)
+    draw_odds_labels(odds, info.x, info.y + 80, info.w, forge.wards)
     reset_line(info.x, info.y + 106, info.w, state == "broken" and C.danger or C.link_boost, item.level + 1)
 end
 

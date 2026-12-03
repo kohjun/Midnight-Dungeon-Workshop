@@ -1,7 +1,7 @@
 # Third-Party Commercial / CC0 Asset Credits
 
 이 문서는 **심야 던전 공방 (Midnight Dungeon Workshop)** 의 `assets/sfx_custom/`, `assets/ui/`, `assets/vfx/` 에 통합된 외부 무료·상용 라이선스 에셋 팩의 출처와 라이선스 조건을 기록합니다.
-모든 팩은 상업적 PC 게임 배포(Steam 포함)를 허용하며, 저작권 불분명 AI 음성(`assets/voices/`)은 빌드 및 런타임에서 제거되었습니다.
+모든 팩은 상업적 PC 게임 배포(Steam 포함)를 허용하며, 저작권 불분명 AI 음성(`assets/voices/`)은 빌드 및 런타임에서 제거되었습니다. `assets/sfx_custom/` 의 효과음 74종과 밤 배경음 1곡은 프로젝트 소유자의 유료 ElevenLabs 계정으로 생성한 AI 효과음 · 음악입니다 (아래 표).
 
 ## 1. 효과음 (`assets/sfx_custom/`)
 
@@ -11,13 +11,18 @@
 | **RPG Audio** | Kenney | https://kenney.nl/assets/rpg-audio | CC0 1.0 Universal (Public Domain) | 선택 (권장) | `guest_greet_1`, `guest_greet_2`, `shoot_thrust` |
 | **Interface Sounds** | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 Universal (Public Domain) | 선택 (권장) | `guest_caught`, `shoot_bow` (pluck 레이어) |
 | **Shapeforms Audio Free Sound Effects** | Shapeforms Audio | https://shapeforms.itch.io/shapeforms-audio-free-sfx | Royalty-Free Commercial License | 불필요 (감사의 뜻으로 표기) | `parry_clang`, `shoot_bullet`, `shoot_laser`, `monster_hit`, `shoot_blade`, `shoot_bow` (whoosh 레이어), `shoot_gun`, `shoot_spell`, `shoot_blunt`, `blind_buy_multi_defect` (glitch · impact 레이어), `buff_cast`, `shield_break` (shield deactivate 레이어) |
+| **ElevenLabs Sound Effects v3** (AI 생성, 2026-12-02 · 12-03) | 프로젝트 소유자 계정으로 생성 (ElevenLabs Creator 유료 플랜) | https://elevenlabs.io/sound-effects | ElevenLabs 이용 약관 — 유료 플랜 생성물의 상업적 이용 허용 | 불필요 | `ui_click`, `flaw_found`, `chain_burst`, `forge_charge`, `forge_heat`, `forge_strike`, `forge_success`, `forge_overclock_ok`, `forge_breakthrough`, `forge_fail`, `forge_dud`, `forge_crack`, `forge_shatter`, `resonance_burst`, `guest_footsteps_out`, `supply_low`, `midboss_horn`, `overclock_on`, `intro_thunder`, `title_thunder`, `iris_brass`, `shutter_slam`, `bolt_unlock`, `sign_creak`, `seal_clue_found`, `master_toll`, `aegis_break`, `absorb_pull`, `absorb_land`, `grade_reveal_rare`, `grade_reveal_unique`, `grade_reveal_legendary`, 몬스터 처치음 21종 `kill_<몬스터 id>`, 몬스터 피격음 21종 `hit_<몬스터 id>` (프롬프트 · 가공 `tools/process_eleven_sfx.py`) |
+| **ElevenLabs Music v2.5** (AI 생성, 2026-12-03) | 프로젝트 소유자 계정으로 생성 (ElevenLabs Creator 유료 플랜) | https://elevenlabs.io/music | ElevenLabs 이용 약관 — 유료 플랜 생성물의 상업적 이용 허용 | 불필요 | `night_bgm` (밤 전투 배경음 — 프롬프트 · 루프 가공 `tools/process_eleven_music.py`) |
+
+> Steam 에 올릴 때는 이 AI 생성 효과음 · 음악을 Steamworks 의 콘텐츠 설문 "AI 생성 콘텐츠 공개(사전 생성)" 항목에 적어야 한다.
 
 ## 2. 9-슬라이스 UI 스킨 (`assets/ui/`)
 
 | 팩 이름 | 제작자 | 출처 URL | 라이선스 | 크레딧 표기 | 사용 슬롯 |
 |---|---|---|---|---|---|
-| **Gilded Fantasy UI Kit — LITE** | Pinewick Studio (GildedForge) | https://gildedforge.itch.io/gilded-fantasy-ui-kit-lite-free-sample | Commercial Free (No AI, Blender-rendered) | 선택 (감사의 뜻으로 표기) | `panel_frame.png`, `btn_normal.png`, `btn_hover.png`, `btn_pressed.png`, `btn_disabled.png`, `slot_frame.png`, `bar_frame.png`, `bar_fill.png` |
-| **Fantasy UI Borders** | Kenney | https://kenney.nl/assets/fantasy-ui-borders | CC0 1.0 Universal (Public Domain) | 선택 (권장) | `tooltip_frame.png`, `parchment_card.png` (테두리), `divider.png` |
+| **자체 생성 (먹선 스킨)** | 이 프로젝트 (`tools/generate_ui_skin.py`) | 없음 | 게임과 같은 라이선스 | 불필요 | `btn_normal.png`, `btn_hover.png`, `btn_pressed.png`, `btn_disabled.png`, `bar_frame.png`, `bar_fill.png`, `divider.png` |
+| **원화 스킨 8종** | 프로젝트 소유자 제공 원화 (`assets/sheets/ui_skin_sheet.png` → `tools/process_ui_skin_sheet.py`) | 없음 | 게임과 같은 라이선스 | 불필요 | `skin/panel_iron.png`, `skin/panel_ledger.png`, `skin/btn_wax_primary.png`, `skin/gauge_frame.png`, `skin/btn_iron_secondary.png`, `skin/slot_weapon.png`, `skin/tab_active.png`, `skin/tab_inactive.png` (둘째 시트 `ui_skin_sheet_2.png`) |
+| **Fantasy UI Borders** | Kenney | https://kenney.nl/assets/fantasy-ui-borders | CC0 1.0 Universal (Public Domain) | 선택 (권장) | `parchment_card.png` (테두리) |
 | **UI Pack: RPG Expansion** | Kenney | https://kenney.nl/assets/ui-pack-rpg-expansion | CC0 1.0 Universal (Public Domain) | 선택 (권장) | `parchment_card.png` (양피지 바탕) |
 
 ## 3. 2D 전투 VFX 스프라이트 시트 (`assets/vfx/`)

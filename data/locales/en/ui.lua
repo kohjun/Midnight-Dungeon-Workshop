@@ -155,6 +155,7 @@ return {
         forge_odds_keep = "Keep {pct}%",
         forge_odds_down = "Drop {pct}%",
         forge_odds_destroy = "Break {pct}%",
+        forge_ward = "Ward {count}",
         forge_durability = "Durability {pct}%",
         forge_immortal = "+10 Immortal — max level",
         forge_immortal_note = "Durability locked at 100% | no wear",

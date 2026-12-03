@@ -56,7 +56,7 @@ function CurseEffects.hp_for_gold(item, effect)
         fn = function(payload)
             local paid = payload.workshop:damage_hp(effect.hp_cost, "curse", item) or 0
             if paid > 0 then
-                payload.workshop:add_gold(math.floor(effect.gold * paid / effect.hp_cost + 0.5), "pact")
+                payload.workshop:add_gold(math.floor(effect.gold * paid / effect.hp_cost * payload.workshop:gold_growth() + 0.5), "pact")
             end
         end,
     } }

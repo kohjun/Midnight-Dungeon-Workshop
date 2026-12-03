@@ -54,7 +54,7 @@ function GuildShopTab:new(workshop, clerk)
         local id = self.selected
         return id and I18n.t("guild_ui.buy", { price = shop:price(id) }) or I18n.t("guild_ui.buy_pick")
     end, {
-        style = "accent", icon = "coin",
+        style = "primary", icon = "coin",
         enabled = function() return self.selected ~= nil and (shop:availability(self.selected)) end,
         disabled_message = function()
             local id = self.selected

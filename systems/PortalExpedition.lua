@@ -64,7 +64,7 @@ local function grant_rewards(workshop, expedition, grade, mult)
         workshop:add_stones(got.stones, "portal")
     end
     if (reward.gold or 0) > 0 then
-        got.gold = math.floor(reward.gold * mult + 0.5)
+        got.gold = math.floor(reward.gold * mult * workshop:gold_growth() + 0.5)
         workshop:add_gold(got.gold, "portal")
     end
     local catalyst = PORTAL.style.catalysts and PORTAL.style.catalysts[grade]     -- A = 중급 · S = 상급 진화 촉매

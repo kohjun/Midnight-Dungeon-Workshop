@@ -134,7 +134,7 @@ return {
     },
 
     -- 분기 군주 능력 (systems/LordPatterns). 줄마다 kind · every(초 — 그 달 기믹 강도로 나눈다) · first(첫 사용 초) + 종류별 수치:
-    --   seal(진열장 무기 칸 count 개를 clicks 번 클릭해야 풀리는 덩굴로 봉인 — 골렘 거미줄과 같은 칸) · aura(반경 radius 안 아군 count
+    --   seal(진열장 무기 칸 count 개를 clicks 번 클릭해야 풀리는 덩굴로 봉인 · duration 초 뒤 저절로 풀림 — 골렘 거미줄과 같은 칸) · aura(반경 radius 안 아군 count
     --   마리와 자신에게 buff) · summon(type 을 count 마리) · hex(진열장 무기 칸 count 개에 끈끈이 / 저주 낙인 — systems/GridHexes) ·
     --   reflect(time 초 동안 받는 피해의 ratio 를 방벽으로, 한 번에 cap 까지) · regen(최대 체력의 ratio 회복) · immune(물리 ↔ 원소 면역 교대)
     -- enrage: 체력이 at 이하가 되는 순간 격노 — 이동 x speed, 능력 간격 x haste. reward: 처치 확정 보상 (연마석 · 고급 촉매 · 골드 + 달마다)
@@ -142,7 +142,7 @@ return {
         enrage = { at = 0.5, speed = 1.4, haste = 0.6 },
         reward = { stones = 3, catalyst = "high", gold = 100, gold_per_month = 30 },
         thorn_queen = {
-            { kind = "seal", every = 12, first = 4, count = 1, clicks = 4 },
+            { kind = "seal", every = 12, first = 4, count = 1, clicks = 4, duration = 6 },
             { kind = "aura", every = 9, first = 2, buff = "hp_up", count = 4, radius = 220 },
             { kind = "summon", every = 8, first = 5, type = "slime", count = 3 },
         },
@@ -161,7 +161,7 @@ return {
             { kind = "immune", every = 10, first = 10 },
             { kind = "summon", every = 10, first = 5, type = "mid_rusher", count = 2 },
             { kind = "aura", every = 10, first = 2, buff = "atk_x2", count = 4, radius = 240 },
-            { kind = "seal", every = 14, first = 8, count = 1, clicks = 5 },
+            { kind = "seal", every = 14, first = 8, count = 1, clicks = 5, duration = 6 },
             { kind = "reflect", every = 14, first = 12, time = 4, ratio = 0.2, cap = 15 },
         },
     },
@@ -169,7 +169,8 @@ return {
     -- 고유 패턴 (systems/BossPatterns · systems/MidBossPatterns). 간격은 그 달의 기믹 강도(data/waves.lua 의 escalation)로 나눈다
     boss_patterns = {
         -- 문지기 골렘: interval 초마다 진열장 무기 칸 하나를 거미줄로 봉인 (그 칸은 사격 불가, clicks 번 클릭해 해제)
-        web = { interval = 10, first = 3, clicks = 5 },
+        --   duration 초가 지나면 저절로 풀린다 (2026-12-03 — 예전에는 그 밤 내내 남아 너무 강했다)
+        web = { interval = 10, first = 3, clicks = 5, duration = 6 },
         -- 탐욕의 약탈자: interval 초마다 골드 steal(x 강도) 강탈, 방벽 도달 전 처치하면 강탈액 x refund_mult 반환
         greed = { interval = 1, steal = 5, refund_mult = 2 },
         -- 심연의 사령술사: summon_interval 초마다 해골 summon_count 마리, shield_interval 초마다 shield_time 초 동안

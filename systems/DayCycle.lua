@@ -47,7 +47,7 @@ local function collect_income(workshop)
         total = total + entry.amount
     end
     local payout = EventBus.emit("economy:daily_income", { total = total, entries = entries })
-    local income = math.floor(payout.total * workshop.upgrades:stat("income_mult", 1) + 0.5)     -- 공방 개조: 진열 조명
+    local income = math.floor(payout.total * workshop.upgrades:stat("income_mult", 1) * workshop:gold_growth() + 0.5)  -- 진열 조명 · 10일마다
     if income > 0 then
         workshop:add_gold(income, "income")
     end

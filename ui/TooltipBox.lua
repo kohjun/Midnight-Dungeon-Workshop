@@ -16,6 +16,7 @@ local StatSymbols = require("ui.StatSymbols")
 local TooltipBlocks = require("ui.TooltipBlocks")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
+local THEME = require("data.ui_theme")
 
 local TooltipBox = {}
 
@@ -25,7 +26,7 @@ local C = UI.color
 local BOX = UI.tooltip_box
 local THEMES = {
     ink = { fill = { 0.05, 0.04, 0.06 }, alpha = 0.96, text = C.text, divider = { 0.78, 0.62, 0.34 }, hint = C.text_dim },
-    parchment = { fill = { 0.15, 0.115, 0.085 }, alpha = 1, rim = { 0.03, 0.02, 0.02 }, brass = { 0.80, 0.62, 0.30 },
+    parchment = { fill = THEME.surface_ledger, alpha = 1, rim = THEME.ink, brass = THEME.border_brass,
         text = { 0.93, 0.87, 0.76 }, divider = { 0.80, 0.62, 0.30 }, hint = C.text_dim },
 }
 

@@ -36,7 +36,8 @@ local EXPECTED_SOUNDS = {
     { "intro_thunder" },
     { "forge_success", "forge_fail" },
     { "shoot_bullet", "shoot_laser", "shoot_blade", "shoot_thrust", "shoot_bow", "shoot_gun", "shoot_spell", "shoot_blunt" },
-    { "monster_hit" }, { "overclock_on" },
+    { "monster_hit", "hit_slime", "hit_goblin", "hit_ogre", "hit_shield_bearer", "hit_shadow_assassin" }, { "overclock_on" },
+    { "kill_slime", "kill_goblin", "kill_ogre", "kill_shield_bearer", "kill_shadow_assassin" },
     { "seal_stamp" }, { "iris_brass" }, { "shutter_slam" }, { "bolt_unlock" },
 }
 

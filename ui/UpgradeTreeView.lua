@@ -68,7 +68,7 @@ function UpgradeTreeView:new(workshop)
         local nxt = upgrades:next_level(self.selected)
         return nxt and I18n.t("guild_ui.upgrade", { cost = nxt.cost }) or I18n.t("guild_ui.maxed")
     end, {
-        style = "accent", icon = "hammer",
+        style = "primary", icon = "hammer",
         visible = function() return upgrades:is_revealed(self.selected) end,
         enabled = function() return (upgrades:can_buy(self.selected)) end,
         disabled_message = function() return select(2, upgrades:can_buy(self.selected)) end,

@@ -43,6 +43,12 @@ end
 function Forge:new(workshop)
     self._workshop = workshop
     self.forging = nil   -- { item, timer, duration, chance, overclock, from, force }
+    self.wards = 0       -- 파괴 방지권 (길드 경매장 — 파괴가 나오면 한 장을 쓰고 -1 하락으로 바꾼다)
+end
+
+function Forge:add_wards(count)
+    self.wards = (self.wards or 0) + count
+    EventBus.emit("forge:ward_gained", { count = count, wards = self.wards })
 end
 
 function Forge:furnace_item()
@@ -223,6 +229,11 @@ function Forge:_resolve()
     end
     local outcome = self:_outcome(forging)
     local x, y = furnace_center()
+    if outcome == "destroyed" and (self.wards or 0) > 0 then
+        self.wards = self.wards - 1
+        outcome = "down"
+        EventBus.emit("forge:ward_used", { item = item, wards = self.wards, x = x, y = y })
+    end
     if outcome == "success" then
         item.level = item.level + 1
         local restore = Forge.restore_amount(item.level)

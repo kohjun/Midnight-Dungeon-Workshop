@@ -10,6 +10,7 @@ local Lettering = require("ui.Lettering")
 local SpriteBank = require("ui.SpriteBank")
 local UiSkin = require("ui.UiSkin")
 local UI = require("data.ui")
+local THEME = require("data.ui_theme")
 
 local Frame = {}
 
@@ -22,13 +23,13 @@ local PLATE_PAD = 22
 -- 테두리 띠·내부 색 (순수 표현용)
 local STYLES = {
     wood = { band = { 0.30, 0.19, 0.11 }, edge = { 0.07, 0.04, 0.03 }, fill = { 0.10, 0.08, 0.09 }, rivet = { 0.62, 0.52, 0.36 } },
-    iron = { band = { 0.24, 0.24, 0.29 }, edge = { 0.05, 0.05, 0.07 }, fill = { 0.09, 0.09, 0.12 }, rivet = { 0.66, 0.68, 0.74 } },
+    iron = { band = { 0.24, 0.24, 0.29 }, edge = { 0.05, 0.05, 0.07 }, fill = THEME.surface_iron, rivet = { 0.66, 0.68, 0.74 } },
     ember = { band = { 0.34, 0.14, 0.08 }, edge = { 0.08, 0.03, 0.02 }, fill = { 0.12, 0.06, 0.05 }, rivet = { 0.85, 0.55, 0.25 } },
     dark = { band = { 0.16, 0.14, 0.20 }, edge = { 0.03, 0.03, 0.05 }, fill = { 0.06, 0.06, 0.09 }, rivet = { 0.80, 0.65, 0.30 } },
 }
 
-local INK = { 0.03, 0.02, 0.02 }
-local BRASS = { 0.84, 0.64, 0.30 }
+local INK = THEME.ink
+local BRASS = THEME.border_brass_bright
 
 local function style_of(name)
     local style = STYLES[name or "wood"]

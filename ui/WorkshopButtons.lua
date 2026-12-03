@@ -219,7 +219,7 @@ function WorkshopButtons.build(input, w)
         { "start_night", function()        -- 밤에는 숨긴다 (새벽까지 남은 시간 · 소탕은 새벽 막대가 보여 준다)
             return I18n.t(PortalExpedition.tonight(w) ~= nil and "portal.button" or "buttons.start_night")
         end, {
-            style = "accent", key_hint = HINTS.start_night, icon = "moon", emphasis = true,
+            style = "primary", key_hint = HINTS.start_night, icon = "moon", emphasis = true,
             enabled = function() return w:can_start_night() end,
             on_click = function() TributeButtons.start_night(input, w) end,    -- D-0 유지비 자동 납부(모자라면 퇴거 경고) → 셔터 → 밤
             disabled_message = function() return I18n.t("disabled.cannot_start_night") end,

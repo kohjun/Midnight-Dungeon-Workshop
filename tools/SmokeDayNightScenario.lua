@@ -44,7 +44,7 @@ function SmokeDayNightScenario.build(S, ctx, env)
     end), S.check("the free morning guest is already at the counter; the next call is paid", function()
             local w, S0 = workshop(), require("data.balance").workshop.summon
             return w.appraisal:bench_item() ~= nil and w.summons_today == 1 and w.gold == w.rules.start_gold
-                and w.appraisal:summon_cost() == S0.base_cost and w.appraisal:visits_left() == S0.daily_cap - 1
+                and w.appraisal:summon_cost() == S0.paid_costs[1] and w.appraisal:visits_left() == S0.daily_cap - 1
         end), S.check("customers are named adventurers",
         function() return workshop().appraisal:bench_item().adventurer ~= nil end), S.wait(5), S.shot("day_layout"))
     add(S.call("this walkthrough needs a showcase weapon: swap an armor or relic guest's item for a weapon", function()

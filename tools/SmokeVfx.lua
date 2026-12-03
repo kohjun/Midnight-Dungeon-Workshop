@@ -56,7 +56,7 @@ local function check_assets(missing_assets)
             string.format("VFX %s size %dx%d != %dx%d", entry.id, entry.width, entry.height, spec.frame_w * spec.frames, spec.frame_h))
         check(entry.width <= 4096, "VFX " .. entry.id .. " exceeds 4096px wide")
     end
-    check(#skin_status == 11, "expected 11 UI skin slots")
+    check(#skin_status == 16, "expected 16 UI skin slots")
     for _, entry in ipairs(skin_status) do
         check(entry.found and entry.width > 0 and entry.height > 0, "missing UI skin slot " .. entry.path)
     end

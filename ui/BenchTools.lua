@@ -6,6 +6,8 @@ local Draw = require("ui.Draw")
 local Slots = require("ui.Slots")
 local UvLens = require("ui.UvLens")
 local ParticleBrushes = require("ui.ParticleBrushes")
+local UiArt = require("ui.UiArt")
+local ART = require("data.art")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -15,7 +17,7 @@ local C = UI.color
 local LG = love.graphics
 local _lens_open = 0
 
--- UV 모드지만 버튼을 누르지 않은 상태: 흐린 돋보기 테두리와 "누른 채 스캔" 안내만 보인다 (투시·배터리 소모 없음)
+-- UV 모드지만 버튼을 누르지 않은 상태: 흐린 돋보기와 "누른 채 스캔" 안내만 보인다 (투시·배터리 소모 없음)
 local function draw_idle_lens(workshop, input, time)
     _lens_open = math.max(0, _lens_open - math.min(0.05, love.timer.getDelta()) * 7)
     local px, py = input.pointer.x, input.pointer.y
@@ -71,6 +73,11 @@ function BenchTools.draw_brush(input, time)
             end
             LG.setBlendMode("alpha")
         end
+    end
+    local spec = ART.brush_cursor                           -- 원화 붓: 털 끝(hot)이 포인터에 닿는다 (없으면 코드 붓)
+    if UiArt.draw("brush_cursor", px, py, spec.size, { rotation = spec.tilt + wiggle, ox = spec.hot_x, oy = spec.hot_y,
+            sx = 1 / squash, sy = squash }) then
+        return
     end
     LG.push()
     LG.translate(px, py)

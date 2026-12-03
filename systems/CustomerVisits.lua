@@ -2,7 +2,7 @@
 -- Appraisal 믹스인: 하루 손님 방문 (수치 data/balance.lua 의 workshop.summon). CustomerVisits.install(Appraisal).
 --   하루 정규 손님 daily_cap(5) 명 — workshop.summons_today = 오늘 온 정규 손님 수 (아침마다 0)
 --   첫 free_visits(1) 명은 무료: 아침에 작업대가 비어 있으면 저절로 찾아온다(morning_visit — 튜토리얼이 손님을 잠근 동안은 오지 않는다),
---   작업대에 내 유물이 있어 못 왔으면 [손님 호출]이 0 G. 그다음은 유료 호출 — n 번째 유료 = base_cost + step_cost × (n − 1),
+--   작업대에 내 유물이 있어 못 왔으면 [손님 호출]이 0 G. 그다음은 유료 호출 — n 번째 유료 = paid_costs[n] (목록보다 많으면 마지막 값),
 --   할인(영구 스탯 · 개조 흥정) 뒤 min_cost 아래로는 안 내려간다. 상한을 다 쓰면 호출 불가("5/5 마감").
 --   돌발 이벤트 손님은 present_special — 상한 · 비용과 무관(item.special_visit, 이력에도 남지 않는다).
 --   손님 유물의 숨은 결함 · 위조 확률은 그 모험가의 최근 거래 전과가 정한다 (systems/CustomerHistory.fraud_chance).
@@ -40,7 +40,8 @@ function METHODS:summon_cost(count)
     if count < settings.free_visits then
         return 0
     end
-    local base = settings.base_cost + settings.step_cost * (count - settings.free_visits)
+    local list = settings.paid_costs
+    local base = list[math.min(#list, count - settings.free_visits + 1)]
     local discount = workshop:meta_value("summon_discount") + workshop.upgrades:stat("summon_discount", 0)
     return math.max(settings.min_cost, base - discount)
 end

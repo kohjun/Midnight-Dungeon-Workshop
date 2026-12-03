@@ -68,7 +68,7 @@ return {
     },
 
     auction = {
-        tip = { price = "Lot {price} G\nMarket x{ratio}", offer = "Offer {price} G\nMarket x{ratio}", want = "{star}-Star or higher", gauge = "Gauge +{points}" },
+        tip = { price = "Lot {price} G\nMarket x{ratio}", offer = "Offer {price} G\nMarket x{ratio}", want = "{star}-Star or higher", gauge = "Gauge +{points}", ward = "Held {count}\nTurns 1 break into a drop" },
         start = "Open auction",
         running = "Auction running",
         used = "Done today",
@@ -80,6 +80,8 @@ return {
         lot_forge = "+{min}~+{max} high-forged goods",
         lot_buy = "Buys at {min}~{max}% of value",
         lot_catalyst = "Evolution catalysts",
+        lot_ward = "Break wards {min}~{max} G",
+        ward = "Forge break ward",
         limit = "Time limit {seconds}s",
         today = "Today {count} / {max}",
         gold = "Gold {gold} G",

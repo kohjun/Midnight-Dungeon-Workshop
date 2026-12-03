@@ -164,8 +164,8 @@ local function check_style(K, shots)
     local stones = w.tempering_stones
     local rewards = require("systems.PortalExpedition").finish(w)
     local spec = PORTAL.bosses.warden.reward
-    check(rewards.grade == "S" and rewards.stones == math.floor(spec.stones * 1.6 + 0.5) and rewards.gold == math.floor(spec.gold * 1.6 + 0.5)
-        and w.tempering_stones >= stones + rewards.stones, "an S rank multiplies the rewards by 1.6")
+    check(rewards.grade == "S" and rewards.stones == math.floor(spec.stones * 1.6 + 0.5) and rewards.gold == math.floor(spec.gold * 1.6 * w:gold_growth() + 0.5)
+        and w.tempering_stones >= stones + rewards.stones, "an S rank multiplies the rewards by 1.6 (gold x the 10-day step)")
     local result = { outcome = "won", rewards = rewards, final = false, timer = 2, lit = 0, time = 21, hp = 0.8, grade = "S", best_new = true }
     local data = K.render("smoke_portal_result_stamp.png", shots, function() require("ui.PortalResultView").draw(result, 1.0) end)
     local s = require("data.layout").portal.stamp

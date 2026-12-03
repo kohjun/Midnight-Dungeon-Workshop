@@ -113,6 +113,8 @@ return {
         evo_star = "{name} | {star}성",
         evo_branch = "{name} | {branch}",
         catalyst_gained = "획득 | {name}",
+        ward_gained = "파괴 방지권 | 보유 {count}",
+        ward_used = "파괴 방지권 사용 | 남은 {count}",
         auction_started = "경매 시작 | {seconds}초",
         auction_closed = "경매 마감",
         auction_bought = "낙찰 | -{price} G",

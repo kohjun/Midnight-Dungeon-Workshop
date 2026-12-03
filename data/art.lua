@@ -96,14 +96,17 @@ return {
     -- 가운데(glass_cx · glass_cy)와 반지름(glass_radius_ratio — 그림 너비 대비)을 적는다. 그 가운데가 실제 UV 스캔 판정
     -- 중심(마우스 포인터)에 정확히 오도록, 유리 반지름이 스캔 반경과 같도록 맞춰 그린다. 없거나 못 읽으면 먹선 · 황동 코드 돋보기.
     --   handle_angle = 코드 돋보기 손잡이 방향(라디안, 오른쪽 아래) · ticks = 코드 테두리 눈금 수
-    uv_lens = { path = "assets/ui/tools/uv_lens.png", glass_cx = 0.4372, glass_cy = 0.3882, glass_radius_ratio = 0.2248, handle_angle = 0.785,
+    uv_lens = { path = "assets/ui/tools/uv_lens.png", glass_cx = 0.3487, glass_cy = 0.3313, glass_radius_ratio = 0.2163, handle_angle = 0.785,
         ticks = 12 },
+    -- 세척 브러시 커서 원화(assets/ui/tools/brush_cursor.png — data/ui_art.lua): 털 끝이 닿는 점(그림 폭 · 높이 대비) · 화면 크기(긴 변 px) ·
+    -- 기울기(라디안). hot_x · hot_y 는 tools/process_ink_ui_art.py --hud-icons 가 저장된 PNG 의 맨 아래 털 끝에서 재 적는다
+    brush_cursor = { hot_x = 0.4344, hot_y = 0.9980, size = 96, tilt = -0.6 },
     -- 용광로 칸의 모루 (ui_anvil): 칸 너비 대비 폭 · 바닥에서 띄우는 거리. 강화 중에는 그 위를 망치(cursor_hammer)가 두드린다
     -- face_top · face_cx · face_w: 원화 안 윗면(작업면)의 위끝 높이 · 가운데 x · 폭 (그림 크기 대비 — 뿔은 왼쪽, 작업면은 오른쪽으로 치우친다).
     -- 모루는 작업면 가운데가 칸 정중앙에 오도록 왼쪽으로 옮겨 놓고(뿔이 칸 밖으로 나가지 않게 폭을 줄인다 — ui/FurnaceView.anvil_box),
     -- 유물은 칸 정중앙 작업면 위에 선다: 크기 = layout.day.furnace_slot.item_size, 발밑 = 작업면 위끝 (가운데는 크기 × rest 만큼 위)
-    anvil = { width = 0.84, bottom = 5, hammer_size = 58, beat = 4.5, face_top = 0.06, face_cx = 0.664, face_w = 0.61,
-        rest = 0.40, aspect = 138 / 272 },
+    anvil = { width = 0.84, bottom = 5, hammer_size = 58, beat = 4.5, face_top = 0.065, face_cx = 0.680, face_w = 0.566,
+        rest = 0.40, aspect = 189 / 272 },
     -- 칸 타일 (ui_grid_slot = 철제·황동 소켓 / ui_storage_slot = 목재 상자): 칸보다 살짝 크게 그려 테두리가 칸 경계에 걸치게
     slot_tiles = { grid = "ui_grid_slot", storage = "ui_storage_slot", hero = "ui_storage_slot", scale = 1.08 },
     -- 밤 전투 레인 배경 (assets/backgrounds/night_lane.png, 2560x1440): 비율을 지켜 scale 배로 그리고, 원본의 돌길 윗선(road_src_y)이

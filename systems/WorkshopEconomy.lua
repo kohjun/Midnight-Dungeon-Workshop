@@ -10,6 +10,7 @@
 local EventBus = require("core.EventBus")
 local ItemValuation = require("systems.ItemValuation")
 local BALANCE = require("data.balance")
+local Calendar = require("systems.Calendar")
 
 local WorkshopEconomy = {}
 
@@ -24,6 +25,11 @@ function METHODS:add_gold(amount, reason)
         self.stats.gold_earned = self.stats.gold_earned + amount
     end
     EventBus.emit("economy:gold_changed", { amount = amount, reason = reason, gold = self.gold })
+end
+
+-- 10일(1개월)마다 오르는 골드 수입 배율 (data/balance.lua 의 economy.monthly_gold — 11~20일 x1.2 · 21~30일 x1.4 …)
+function METHODS:gold_growth(day)
+    return 1 + BALANCE.economy.monthly_gold * (Calendar.month(day or self.day) - 1)
 end
 
 function METHODS:spend_gold(amount, reason)
@@ -103,7 +109,7 @@ function METHODS:dawn_bonus()
     if (self.night_damage or 0) > 0 then
         return 0
     end
-    return BALANCE.dawn.flawless_base + BALANCE.dawn.flawless_per_day * self.day
+    return math.floor((BALANCE.dawn.flawless_base + BALANCE.dawn.flawless_per_day * self.day) * self:gold_growth() + 0.5)
 end
 
 -- 한 밤에 한 번만 지급 (새벽 정산창 확인 · 화면이 없으면 DayCycle.finish_night). 지급한 금액 반환

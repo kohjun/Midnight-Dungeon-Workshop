@@ -77,6 +77,11 @@ local function check_golem()
     check(w.combat.webs[13] == 1, "each click tears one strand")
     w.combat:hit_web(13)
     check(w.combat.webs[13] == nil, "five clicks clear the web")
+    local WEB = require("data.enemies").boss_patterns.web       -- 다음 거미줄은 duration 초 뒤 저절로 풀린다 (그 밤 내내가 아니다)
+    advance(w, WEB.interval - 0.3)
+    check(w.combat.webs[13] == WEB.clicks and w.combat:web_time(13) ~= nil, "the next web is spun with a timer")
+    advance(w, WEB.duration + 0.2)
+    check(w.combat.webs[13] == nil and w.combat:web_time(13) == nil, "an untouched web falls away after its duration")
     w:destroy()
 end
 

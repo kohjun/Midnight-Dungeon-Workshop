@@ -26,7 +26,7 @@ local function check_auction(shots)
     check(s.x >= A.hero.x and s.x + s.w <= A.hero.x + A.hero.w and s.y >= A.hero.y and s.y + s.h <= A.hero.y + A.hero.h,
         "[Open auction] sits inside the centre panel")
     local lots = Hero.lots()
-    check(#lots == 4, "four lot teasers")
+    check(#lots == 5, "five lot teasers")
     for _, lot in ipairs(lots) do
         check(not lot.text:find("·", 1, true) and not lot.text:find("{", 1, true), "lot teaser is filled and has no '·': " .. lot.text)
     end

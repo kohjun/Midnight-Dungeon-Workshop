@@ -6,6 +6,8 @@ local Draw = require("ui.Draw")
 local Icons = require("ui.Icons")
 local SpriteBank = require("ui.SpriteBank")
 local UiSheen = require("ui.UiSheen")
+local UiArt = require("ui.UiArt")
+local UI_ART = require("data.ui_art")
 local UI = require("data.ui")
 
 local ButtonDecor = {}
@@ -69,6 +71,17 @@ function ButtonDecor.icon(opts, cx, cy, size, color, alpha)
 end
 
 -- 핵심 진행 버튼(opts.emphasis): 황동 이중 테두리 + 은은한 맥동 빛 + 주기적 금속 광택 스윕
+-- 도구 타일 아이콘: 원화 tool_<icon> 이 있으면 그 그림(비활성은 어둡게), 없으면 코드 아이콘
+function ButtonDecor.tile_icon(icon, cx, cy, size, color, alpha)
+    local id = "tool_" .. icon
+    if UI_ART.items[id] ~= nil and UiArt.has(id) then
+        local k = math.min(1, math.max(color[1], color[2], color[3]) + 0.1)
+        UiArt.draw(id, cx, cy, size * UiArt.fit(id), { alpha = alpha, color = { k, k, k } })
+        return
+    end
+    Icons.draw(icon, cx, cy, size, color, alpha)
+end
+
 function ButtonDecor.emphasis(r, enabled, corner)
     local glow = enabled and (0.55 + 0.25 * math.sin(love.timer.getTime() * 3)) or 0.25
     Draw.set_color(BRASS, 0.18 * glow)

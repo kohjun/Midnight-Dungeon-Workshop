@@ -63,7 +63,8 @@ local function check_visuals(shots)
     EventBus.emit("appraisal:grade_revealed", { item = guest("legendary"), x = 640, y = 380 })
     check(#fx._beams == 1, "a legendary reveal event raises the beam")
     if Audio.has(AUDIO.grade_reveal.legendary) then
-        check((Audio.stats().played[AUDIO.grade_reveal.legendary] or 0) > before, "a legendary reveal event plays the legendary sound")
+        check((Audio.stats().played[AUDIO.grade_reveal.legendary] or 0) > before or not Audio.play(AUDIO.grade_reveal.legendary),
+            "a legendary reveal event plays the legendary sound")     -- 앞선 모듈 때문에 재생 간격 · 보이스가 막힌 경우는 통과
     end
     EventBus.emit("appraisal:grade_revealed", { item = guest("unique", "legendary"), x = 640, y = 380 })
     check(#fx._beams == 1, "a caught forgery adds no beam")

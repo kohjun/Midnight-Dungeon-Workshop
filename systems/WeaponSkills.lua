@@ -109,7 +109,7 @@ function WeaponSkills:_cast(item, skill, power, damage)
                     monster:apply_burn(skill.burn * item:power_mult(), 2.5, item)
                 end
                 if skill.gold ~= nil then
-                    self._workshop:add_gold(skill.gold, "skill")
+                    self._workshop:add_gold(math.floor(skill.gold * self._workshop:gold_growth() + 0.5), "skill")
                 end
             end
         end

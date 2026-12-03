@@ -60,7 +60,7 @@ local function draw_preview(rect, slot)
     LG.rectangle("fill", rect.x, rect.y, rect.w, rect.h, 4, 4)
     local cx, cy = rect.x + rect.w / 2, rect.y + rect.h / 2 - 7
     local ok
-    if slot == "bar_frame" or slot == "bar_fill" then
+    if slot == "bar_frame" or slot == "bar_fill" or slot == "gauge_frame" then
         ok = UiSkin.bar(cx - 140, cy - 8, 280, 16, 0.62, C.gold)
     elseif slot == "divider" then
         ok = UiSkin.divider(cx - 140, cy, 280, C.gold, 1)

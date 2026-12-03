@@ -155,6 +155,7 @@ return {
         forge_odds_keep = "유지 {pct}%",
         forge_odds_down = "하락 {pct}%",
         forge_odds_destroy = "파괴 {pct}%",
+        forge_ward = "방지권 {count}",
         forge_durability = "내구도 {pct}%",
         forge_immortal = "+10 불멸 — 최대 강화",
         forge_immortal_note = "내구도 100% 고정 | 마모 없음",

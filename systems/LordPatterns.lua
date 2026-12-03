@@ -45,7 +45,8 @@ function ACT.seal(self, monster, spec)
         end
         local index = self._rng:pick(candidates)
         if index ~= nil then
-            combat.webs[index], sealed = spec.clicks, sealed + 1
+            combat:spin_web(index, spec.clicks, spec.duration)
+            sealed = sealed + 1
             local x, y = Grid.cell_center(index)
             EventBus.emit("boss:web_spun", { index = index, x = x, y = y, clicks = spec.clicks, from_x = monster.x, from_y = monster.y })
         end
@@ -147,7 +148,7 @@ LordPatterns.PATTERNS.lord = {
     end,
     killed = function(self, monster)
         local reward, workshop = DATA.reward, self._workshop
-        local gold = reward.gold + reward.gold_per_month * (Calendar.month(workshop.day) - 1)
+        local gold = math.floor((reward.gold + reward.gold_per_month * (Calendar.month(workshop.day) - 1)) * workshop:gold_growth() + 0.5)
         workshop:add_stones(reward.stones, "drop")
         workshop:add_gold(gold, "lord")
         if workshop.evolution ~= nil and reward.catalyst ~= nil then

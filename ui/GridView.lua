@@ -23,6 +23,7 @@ local ConduitView = require("ui.ConduitView")
 local GridHexView = require("ui.GridHexView")
 local UiSheen = require("ui.UiSheen")
 local ParticleBrushes = require("ui.ParticleBrushes")
+local UiArt = require("ui.UiArt")
 local ART = require("data.art")
 local Grid = require("systems.Grid")
 local ITEMS = require("data.items")
@@ -159,7 +160,9 @@ local function draw_sealed(index, input)
     for i = 1, 3 do
         LG.line(x + i * w / 4, y + 4, x + i * w / 4 - 8, y + h - 4)
     end
-    Icons.draw("lock", x + w / 2, y + h / 2, 22, { 0.45, 0.42, 0.38 })
+    if not UiArt.draw("grid_lock", x + w / 2, y + h / 2, math.min(w, h) * UiArt.fit("grid_lock")) then     -- 자물쇠 원화 (없으면 코드 아이콘)
+        Icons.draw("lock", x + w / 2, y + h / 2, 22, { 0.45, 0.42, 0.38 })
+    end
     local target_area, target_index = input:drop_target()
     if target_area == "grid" and target_index == index then
         Draw.set_color(C.danger)

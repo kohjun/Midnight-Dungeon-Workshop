@@ -3,7 +3,7 @@
 --   start(): 낮에 하루 per_day 번 — duration 초 세션이 열린다 ("auction:started"). update(dt) 는 실제 시간으로 RunState 가 (창을 닫아도)
 --     부른다 — 남은 시간 · 매물 수명이 줄고 post_interval 마다 매물이 게시된다("auction:posted"), 0 이 되면 close("time"). 밤이 시작되면
 --     close("night") (Workshop:start_night), 아침이면 new_day().
---   매물: { kind = "sell", item | catalyst, price, life } — buy(i): 골드를 내고 받는다(유물은 자동 배치 — 자리가 없으면 거절, 촉매는 workshop.evolution) /
+--   매물: { kind = "sell", item | catalyst | ward(용광로 파괴 방지권), price, life } — buy(i): 골드를 내고 받는다(유물은 자동 배치 — 자리가 없으면 거절, 촉매는 workshop.evolution) /
 --         { kind = "buy", proto_id, min_star, min_level, ratio, life } — sell(i): 조건에 맞는 내 유물(작업대 → 임시 거치대 → 진열장 순 첫 유물,
 --         candidate(i))을 넘기고 그 유물의 기준 가치 × ratio 를 받는다 (주인공이 장착한 장비는 넘기지 않는다)
 --   난수는 "market" 스트림. 저장: used_today 만 (열린 세션은 이어지지 않는다 — 이어 하면 마감된 상태).
@@ -91,6 +91,10 @@ function GuildAuction:_sell_listing(rng)
     if rng:chance(AUCTION.catalyst_chance) then
         local kind = rng:chance(0.3) and "high" or "mid"
         return { kind = "sell", catalyst = kind, price = math.floor(AUCTION.catalyst_price[kind] * r + 0.5), ratio = r }
+    end
+    if rng:chance(AUCTION.ward_chance) then                    -- 용광로 파괴 방지권 (값은 범위 안 — 시세 = 범위 가운데 대비)
+        local price = rng:int(AUCTION.ward_price[1], AUCTION.ward_price[2])
+        return { kind = "sell", ward = true, price = price, ratio = price * 2 / (AUCTION.ward_price[1] + AUCTION.ward_price[2]) }
     end
     local high = rng:chance(AUCTION.high_level_chance)
     local ids = proto_pool(self._workshop, not high)
@@ -202,6 +206,8 @@ function GuildAuction:buy(index)
     workshop:spend_gold(listing.price, "auction")
     if listing.catalyst ~= nil then
         workshop.evolution:add_catalyst(listing.catalyst, 1)
+    elseif listing.ward then
+        workshop.forge:add_wards(1)
     else
         workshop:store_item(listing.item)
     end

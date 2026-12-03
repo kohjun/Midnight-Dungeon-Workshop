@@ -58,6 +58,8 @@ local ART_SCALE = 1.32         -- 원화 아이콘은 코드 심볼보다 조금
 local ART = { calendar = "icon_calendar", ward = "icon_ward", seal = "icon_tribute", coin = "icon_gold", whetstone = "icon_stone" }
 
 -- 원화가 있으면 원화, 없으면 코드 심볼
+local UiArt = require("ui.UiArt")
+
 local function symbol(name, cx, cy, size, time)
     local image = ART[name] and SpriteBank.image(ART[name])
     if image ~= nil then
@@ -69,7 +71,15 @@ end
 HudStatus.symbol = symbol       -- 용광로 비용 칩(ui/FurnaceView)도 상단 HUD 와 같은 금화 · 연마석 그림을 쓴다
 
 -- 칩 바탕: 먹 외곽선 + 어두운 바탕 + 황동 안쪽 선 (border = 경고 색 테두리)
-local function card(r, fill, border, border_alpha)
+local function card(r, fill, border, border_alpha, art)
+    if UiArt.nine(art or "hud_chip", r.x - 2, r.y - 2, r.w + 4, r.h + 4) then     -- 원화 틀 (경고 · 낮/밤 색 선만 그 위에)
+        if border ~= nil then
+            Draw.set_color(border, border_alpha or 0.55)
+            LG.setLineWidth(2)
+            LG.rectangle("line", r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3, 5, 5)
+        end
+        return
+    end
     LG.setColor(0, 0, 0, 0.4)
     LG.rectangle("fill", r.x + 1, r.y + 3, r.w, r.h, 7, 7)
     Draw.set_color(INK)
@@ -96,7 +106,7 @@ function HudStatus.badge(workshop)
     local night = workshop.phase == "night"
     local tone_id = night and (workshop.combat:in_overtime() and "overtime" or "night") or "day"
     local tone = TONES[tone_id]
-    card(r, tone.fill, tone.edge, 0.95)
+    card(r, tone.fill, tone.edge, 0.95, "hud_clock")
     local day_text = workshop.endless ~= nil and I18n.t("endless.hud_day", { day = workshop.day })      -- 심연 무한 모드: "61일 (무한)"
         or string.format("%d / %d", workshop.day, workshop.max_days)
     local phase_text = I18n.t(night and "hud.night_word" or "hud.day_word")

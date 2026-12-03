@@ -31,7 +31,7 @@ function AbsorbSelect:new(workshop)
     self._entries, self._time = {}, 0
     self.buttons = {
         Button(AbsorbPanel.button_rect(1), function() return I18n.t("evolution.absorb.confirm") end, {
-            style = "accent", key_hint = "Enter", enabled = function() return #self.picked > 0 end,
+            style = "primary", key_hint = "Enter", enabled = function() return #self.picked > 0 end,
             disabled_message = function() return I18n.t("evolution.absorb.none") end, on_click = function() self:confirm() end }),
         Button(AbsorbPanel.button_rect(2), function() return I18n.t("evolution.absorb.cancel") end, {
             key_hint = "Esc", on_click = function() self:cancel() end }),

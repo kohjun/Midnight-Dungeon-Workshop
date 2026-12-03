@@ -1,5 +1,7 @@
 -- data/ui.lua
--- UI 테마: 글꼴 크기·글자 유형, 색상, 연출 수치. 로직 없음.
+-- UI 테마: 글꼴 크기·글자 유형, 색상, 연출 수치. 로직 없음. color 의 핵심 색은 data/ui_theme.lua 토큰 값을 복사한다(표를 나눠 쓰지 않는다).
+
+local THEME = require("data.ui_theme")     -- 디자인 토큰 (색은 거기서 고친다)
 
 return {
     -- 글자 유형: Draw.text / Draw.font 에 이름으로 넘긴다. role 은 data/fonts.lua 의 역할
@@ -39,38 +41,39 @@ return {
     text_shadow = { offset = 1, alpha = 0.55 },
 
     color = {
-        background = { 0.05, 0.05, 0.08 },
-        panel = { 0.10, 0.10, 0.14 },
-        panel_border = { 0.22, 0.22, 0.30 },
-        slot = { 0.14, 0.14, 0.19 },
-        slot_border = { 0.26, 0.26, 0.34 },
-        slot_hover = { 0.98, 0.78, 0.30 },
-        text = { 0.92, 0.92, 0.95 },
-        text_dim = { 0.74, 0.71, 0.65 },           -- 어두운 패널 위 설명·보조 문구 (웜 라이트 그레이)
-        text_disabled = { 0.55, 0.57, 0.65 },      -- 비활성 버튼·잠긴 메뉴 글자
-        accent = { 0.98, 0.78, 0.30 },
-        good = { 0.45, 0.90, 0.50 },
-        danger = { 0.95, 0.38, 0.38 },
-        uv = { 0.62, 0.38, 1.00 },
+        background = { THEME.bg_void[1], THEME.bg_void[2], THEME.bg_void[3] },
+        panel = { THEME.surface_iron[1], THEME.surface_iron[2], THEME.surface_iron[3] },
+        panel_border = { 0.29, 0.25, 0.20 },
+        slot = { 0.11, 0.10, 0.12 },
+        slot_border = { 0.27, 0.25, 0.28 },
+        slot_hover = { THEME.border_brass_bright[1], THEME.border_brass_bright[2], THEME.border_brass_bright[3] },
+        text = { THEME.text_primary[1], THEME.text_primary[2], THEME.text_primary[3] },
+        text_dim = { THEME.text_muted[1], THEME.text_muted[2], THEME.text_muted[3] },           -- 어두운 패널 위 설명·보조 문구 (웜 라이트 그레이)
+        text_disabled = { 0.52, 0.49, 0.42 },      -- 비활성 버튼·잠긴 메뉴 글자
+        accent = { THEME.border_brass_bright[1], THEME.border_brass_bright[2], THEME.border_brass_bright[3] },
+        good = { 0.50, 0.76, 0.48 },
+        danger = { THEME.danger[1], THEME.danger[2], THEME.danger[3] },
+        uv = { 0.60, 0.47, 0.88 },
         uv_tint = { 0.10, 0.03, 0.22 },
         grime = { 0.30, 0.22, 0.12 },
-        link_boost = { 0.40, 0.88, 1.00 },
-        link_curse = { 0.80, 0.30, 0.90 },
-        overclock = { 1.00, 0.34, 0.18 },
+        link_boost = { THEME.holy_teal[1], THEME.holy_teal[2], THEME.holy_teal[3] },
+        link_curse = { 0.66, 0.36, 0.75 },
+        overclock = { THEME.ember_orange[1], THEME.ember_orange[2], THEME.ember_orange[3] },
         day_sky = { 0.14, 0.13, 0.17 },
         night_sky = { 0.04, 0.05, 0.12 },
         ground = { 0.09, 0.08, 0.10 },
         wall = { 0.58, 0.50, 0.42 },
-        furnace = { 1.00, 0.45, 0.12 },
-        stone = { 0.66, 0.80, 0.92 },          -- 연마석 (HUD · 용광로 비용 · 드랍)
-        gold = { 1.00, 0.84, 0.30 },
-        hp = { 0.85, 0.30, 0.30 },
-        button = { 0.17, 0.17, 0.24 },
-        button_accent = { 0.52, 0.36, 0.10 },
-        button_danger = { 0.52, 0.16, 0.14 },
-        button_tool = { 0.20, 0.17, 0.32 },
-        button_active = { 0.42, 0.26, 0.72 },
-        button_disabled = { 0.11, 0.11, 0.14 },
+        furnace = { THEME.ember_orange[1], THEME.ember_orange[2], THEME.ember_orange[3] },
+        stone = { 0.96, 0.56, 0.20 },          -- 연마석 (HUD · 용광로 비용 · 드랍)
+        gold = { 0.90, 0.71, 0.31 },
+        hp = { 0.78, 0.26, 0.22 },
+        button = { 0.22, 0.20, 0.23 },
+        button_accent = { 0.48, 0.37, 0.16 },
+        button_danger = { THEME.wax_crimson[1], THEME.wax_crimson[2], THEME.wax_crimson[3] },
+        button_primary = { THEME.wax_crimson[1], THEME.wax_crimson[2], THEME.wax_crimson[3] },     -- 주 실행 버튼 (붉은 밀랍 — 스킨 btn_primary 가 없을 때의 색)
+        button_tool = { 0.19, 0.18, 0.24 },
+        button_active = { 0.36, 0.29, 0.55 },
+        button_disabled = { 0.11, 0.10, 0.12 },
     },
 
     anim = {

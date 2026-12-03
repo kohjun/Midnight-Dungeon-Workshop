@@ -94,14 +94,12 @@ local function price_lines(lines, item, stat, workshop)
     chips(lines, ItemChips.price(item, stat, workshop), "price")
 end
 
--- 1성 무기: 특성(설명)이 잠겨 흐린 회색 + 아래 가운데 "N성 달성 시 해금" (일반 등급처럼 상한이 그보다 낮으면 회색만)
+-- 1성 무기: 특성(설명)이 잠겨 흐린 회색 + 아래 가운데 "N성 달성 시 해금" (상한이 1성인 일반 무기도 — 효과가 있는 것처럼 보이지 않게)
 local function effect_lines(lines, item, workshop)
     local locked = item:is_weapon() and item:star_level() < EVOLUTION.unlock_star
     chips(lines, ItemChips.grade_effect(item), "effects")                   -- 등급 효과 xN (설명의 수치는 희귀 기준)
     add(lines, I18n.item_description(item), locked and ItemTooltip.LOCKED or C.text_dim, "effects")
-    -- 등급 상한이 2성에 못 미치는 일반 무기는 해금 안내 없이 흐린 회색만 (감정 전에는 손님이 주장한 등급의 상한)
-    local cap = item.revealed.grade and item:max_star() or (ITEMS.grades[item.claimed_grade].max_star or 1)
-    if locked and cap >= EVOLUTION.unlock_star then
+    if locked then
         add(lines, I18n.t("evolution.unlock_at", { star = EVOLUTION.unlock_star }), C.text_dim, "effects", { align = "center" })
     end
     for _, line in ipairs(EvolutionText.effect_lines(item)) do               -- 1성 잠김 · 3성 분기 · 4성 스킬 · 유물 수선

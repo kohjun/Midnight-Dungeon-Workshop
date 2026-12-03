@@ -1,9 +1,9 @@
 -- tools/SmokeSummons.lua
 -- 하루 손님 5명 검사 (SmokeTest 가 SmokeEconomy 다음에 실행 — 규칙 systems/CustomerVisits, 수치 data/balance.lua 의 workshop.summon):
---   아침 무료 손님 1명이 저절로 온다(begin · 다음 날 아침) · 무료 몫(0 G) → 유료 1회차 = base_cost(60 G) → step 씩 비싸짐 ·
+--   아침 무료 손님 1명이 저절로 온다(begin · 다음 날 아침) · 무료 몫(0 G) → 유료 호출 = paid_costs 차례(50 → 80 → 120 → 150 G) ·
 --   하루 daily_cap(5)명 — 다 부르면 손님도 차감도 없고 [손님 호출]은 "5/5 마감"으로 어둡게 · 골드가 모자라면 손님이 오지 않음 ·
 --   다음 날 아침 0명 · 무료 손님으로 초기화 · 돌발 이벤트 손님(present_special)은 상한을 쓰지 않음 · 방어구 손님도 같은 요금 ·
---   버튼 라벨 "손님 호출 N G · n/5" · 호버 툴팁 = 다음 비용 · 무료 몫 · 오르는 폭 · 오늘 수 ·
+--   버튼 라벨 "손님 호출 N G · n/5" · 호버 툴팁 = 다음 비용 · 무료 몫 · 유료 비용 차례 · 오늘 수 ·
 --   손님 유물 등급 = 높은 등급일수록 드물고 날이 지날수록 오른다 (data/items.lua 의 grade_ramp)
 
 local SmokeSummons = {}
@@ -41,9 +41,13 @@ local function check_rules(BALANCE, Workshop)
     w:begin()
     check(a:has_customer() and w.summons_today == 1 and w.gold == require("data.difficulties").modes.broker.start_gold,
         "the first guest walks in free every morning")
-    check(a:summon_cost(0) == 0 and a:summon_cost(1) == S.base_cost and a:summon_cost(2) == S.base_cost + S.step_cost,
-        "free share = 0 G, paid call 1 = base, call 2 = base + step")
-    check(S.base_cost >= 50 and S.daily_cap == 5 and S.free_visits == 1, "5 guests a day: 1 free + 4 paid from base_cost")
+    local P = S.paid_costs
+    check(a:summon_cost(0) == 0 and a:summon_cost(1) == P[1] and a:summon_cost(2) == P[2] and a:summon_cost(9) == P[#P],
+        "free share = 0 G, paid calls follow paid_costs, past the list = the last cost")
+    check(S.daily_cap == 5 and S.free_visits == 1 and #P == S.daily_cap - S.free_visits, "5 guests a day: 1 free + 4 paid")
+    for i = 2, #P do
+        check(P[i] > P[i - 1], "each paid call costs more than the one before")
+    end
     w.gold = 5000
     local paid, gold = {}, w.gold
     for n = 2, S.daily_cap do
@@ -52,8 +56,7 @@ local function check_rules(BALANCE, Workshop)
         check(a:summon_customer() and w.gold == gold - cost and a:bench_item() ~= nil, "call " .. n .. " charges its cost")
         paid[n], gold = cost, w.gold
     end
-    check(paid[2] == S.base_cost and paid[3] == S.base_cost + S.step_cost and paid[5] == S.base_cost + 3 * S.step_cost,
-        "paid calls rise by step")
+    check(paid[2] == P[1] and paid[3] == P[2] and paid[4] == P[3] and paid[5] == P[4], "paid calls charge 50 / 80 / 120 / 150")
     clear_bench(w)
     check(a:visits_left() == 0 and not a:summon_customer() and a:bench_item() == nil and w.gold == gold,
         "after 5 guests: no guest, no charge")
@@ -61,7 +64,7 @@ local function check_rules(BALANCE, Workshop)
     check(a:present_special(special) and special.special_visit and w.summons_today == S.daily_cap,
         "special visits do not count toward the cap")
     next_morning(w)
-    check(w.summons_today == 1 and a:has_customer() and a:summon_cost() == S.base_cost, "next morning: a free guest, paid calls reset")
+    check(w.summons_today == 1 and a:has_customer() and a:summon_cost() == P[1], "next morning: a free guest, paid calls reset")
     clear_bench(w)
     w.gold = a:summon_cost() - 1
     check(not a:summon_customer() and a:bench_item() == nil and w.gold == a:summon_cost() - 1, "not enough gold: no guest, no charge")
@@ -116,7 +119,7 @@ local function check_ui(BALANCE, Workshop, shots)
     local input = WorkshopInput(w)
     input:update(0.1)
     local button = input:button("summon")
-    check(button:is_visible() and button:label_text() == I18n.t("buttons.summon", { cost = S.base_cost, count = 2, cap = S.daily_cap }),
+    check(button:is_visible() and button:label_text() == I18n.t("buttons.summon", { cost = S.paid_costs[1], count = 2, cap = S.daily_cap }),
         "the empty counter shows [Call Guest N G · 2/5]")
     local Button, overflow = require("ui.Button"), {}                -- 두 줄 라벨이 버튼 안에 (가장 비싼 호출 · ko / en)
     Button.watch_overflow(overflow)
@@ -131,7 +134,7 @@ local function check_ui(BALANCE, Workshop, shots)
     check(#overflow == 0, "the call guest label fits inside its button (" .. tostring(overflow[1] and overflow[1].label) .. ")")
     w.summons_today = 1
     input:update(0.1)
-    w.gold = S.base_cost - 1
+    w.gold = S.paid_costs[1] - 1
     input:update(0.1)
     check(not button:is_enabled(), "too little gold dims the call button")
     w.gold, w.summons_today = 5000, S.daily_cap
@@ -144,8 +147,8 @@ local function check_ui(BALANCE, Workshop, shots)
     hover:update(0.5, { x = r.x + r.w / 2, y = r.y + r.h / 2 }, false)
     hover:update(0.5, { x = r.x + r.w / 2, y = r.y + r.h / 2 }, false)
     local title, lines = hover:content()
-    check(hover:visible_id() == "summon" and title == I18n.t("hover.summon.title", { cost = S.base_cost })
-        and lines[2][1]:find(tostring(S.step_cost), 1, true), "the call tooltip names the next cost and the rise")
+    check(hover:visible_id() == "summon" and title == I18n.t("hover.summon.title", { cost = S.paid_costs[1] })
+        and lines[2][1]:find(table.concat(S.paid_costs, " → "), 1, true), "the call tooltip lists the paid costs in order")
     input:destroy()
     w:destroy()
 end
@@ -158,10 +161,10 @@ function SmokeSummons.run(log, shots)
     check_ui(BALANCE, Workshop, shots)
     local S = BALANCE.workshop.summon
     local first, last = require("systems.ItemFactory").grade_odds(1), require("systems.ItemFactory").grade_odds(60)
-    log(string.format("summons ok (%d guests/day: %d free each morning + paid from %d G, +%d G per call, cap closes the button, "
+    log(string.format("summons ok (%d guests/day: %d free each morning + paid %s G, cap closes the button, "
         .. "no gold = no guest, morning reset, special visits outside the cap, armor guests paid too, label + tooltip, "
         .. "legendary %.1f/100 on day 1 -> %.1f/100 on day 60)",
-        S.daily_cap, S.free_visits, S.base_cost, S.step_cost, first.legendary * 100, last.legendary * 100))
+        S.daily_cap, S.free_visits, table.concat(S.paid_costs, "/"), first.legendary * 100, last.legendary * 100))
 end
 
 return SmokeSummons

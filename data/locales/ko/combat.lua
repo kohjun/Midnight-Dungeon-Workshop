@@ -50,7 +50,7 @@ return {
         trait_knockback = "넉백 저항 {pct}%",
         trait_winter = "겨울 방어력: 받는 피해 -{pct}%",
         trait_interference = "포탈 간섭: 받는 피해 -{pct}%",
-        gimmick_web = "{interval}초마다 무기 칸을 거미줄로 봉인 — {clicks}번 클릭해 해제",
+        gimmick_web = "{interval}초마다 무기 칸을 {duration}초 거미줄로 봉인 — {clicks}번 클릭해 해제",
         gimmick_greed = "{interval}초마다 {steal} G 강탈 — 방벽 전에 잡으면 x{mult} 반환",
         gimmick_necro = "해골 소환\n붉은 보호막이 받은 피해 {pct}%를 반사",
         gimmick_rift = "{interval}초마다 물리 ↔ 원소 면역 교대",

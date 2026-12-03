@@ -105,6 +105,51 @@ return {
         -- [바로 매입] 정체 공개에 숨은 문제가 둘 이상(blind_reveal — 위조품 = 가짜 인장 + 낮은 진짜 등급): 낮은 이중 조종 + 꺼져 가는 잡음
         blind_buy_multi_defect = { file = "assets/sfx_custom/blind_buy_multi_defect.ogg", category = "bell", volume = 0.85,
             min_interval = 0.3, voices = 1 },
+        -- 몬스터 처치음 (kill_sounds — 몬스터 종류(type_id)마다 하나, ElevenLabs 로 만들어 assets/sfx_custom 에만 있다).
+        --   웨이브 몬스터는 0.3~0.45초로 짧게 · 중간 보스 · 대보스 · 분기 군주는 0.7~1.3초. 파일이 없으면 처치음 없이 예전처럼 피격음만
+        kill_slime = { file = "assets/sfx_custom/kill_slime.ogg", category = "impact", volume = 0.42, min_interval = 0.08, voices = 2 },
+        kill_goblin = { file = "assets/sfx_custom/kill_goblin.ogg", category = "impact", volume = 0.42, min_interval = 0.08, voices = 2 },
+        kill_ogre = { file = "assets/sfx_custom/kill_ogre.ogg", category = "impact", volume = 0.42, min_interval = 0.08, voices = 2 },
+        kill_shield_bearer = { file = "assets/sfx_custom/kill_shield_bearer.ogg", category = "impact", volume = 0.42, min_interval = 0.08, voices = 2 },
+        kill_shadow_assassin = { file = "assets/sfx_custom/kill_shadow_assassin.ogg", category = "impact", volume = 0.42, min_interval = 0.08, voices = 2 },
+        kill_skeleton = { file = "assets/sfx_custom/kill_skeleton.ogg", category = "impact", volume = 0.42, min_interval = 0.08, voices = 2 },
+        kill_mid_rusher = { file = "assets/sfx_custom/kill_mid_rusher.ogg", category = "impact", volume = 0.42, min_interval = 0.08, voices = 2 },
+        kill_mid_tank = { file = "assets/sfx_custom/kill_mid_tank.ogg", category = "impact", volume = 0.42, min_interval = 0.08, voices = 2 },
+        kill_mid_artillery = { file = "assets/sfx_custom/kill_mid_artillery.ogg", category = "impact", volume = 0.42, min_interval = 0.08, voices = 2 },
+        kill_mid_vanguard = { file = "assets/sfx_custom/kill_mid_vanguard.ogg", category = "impact", volume = 0.8, min_interval = 0.5, voices = 1 },
+        kill_mid_raider = { file = "assets/sfx_custom/kill_mid_raider.ogg", category = "impact", volume = 0.8, min_interval = 0.5, voices = 1 },
+        kill_mid_hexer = { file = "assets/sfx_custom/kill_mid_hexer.ogg", category = "impact", volume = 0.8, min_interval = 0.5, voices = 1 },
+        kill_mid_stalker = { file = "assets/sfx_custom/kill_mid_stalker.ogg", category = "impact", volume = 0.8, min_interval = 0.5, voices = 1 },
+        kill_gatekeeper_golem = { file = "assets/sfx_custom/kill_gatekeeper_golem.ogg", category = "impact", volume = 0.8, min_interval = 0.5, voices = 1 },
+        kill_greed_raider = { file = "assets/sfx_custom/kill_greed_raider.ogg", category = "impact", volume = 0.8, min_interval = 0.5, voices = 1 },
+        kill_abyss_necromancer = { file = "assets/sfx_custom/kill_abyss_necromancer.ogg", category = "impact", volume = 0.8, min_interval = 0.5, voices = 1 },
+        kill_rift_lord = { file = "assets/sfx_custom/kill_rift_lord.ogg", category = "impact", volume = 0.8, min_interval = 0.5, voices = 1 },
+        kill_thorn_queen = { file = "assets/sfx_custom/kill_thorn_queen.ogg", category = "impact", volume = 0.8, min_interval = 0.5, voices = 1 },
+        kill_forge_colossus = { file = "assets/sfx_custom/kill_forge_colossus.ogg", category = "impact", volume = 0.8, min_interval = 0.5, voices = 1 },
+        kill_harvester = { file = "assets/sfx_custom/kill_harvester.ogg", category = "impact", volume = 0.8, min_interval = 0.5, voices = 1 },
+        kill_abyss_king = { file = "assets/sfx_custom/kill_abyss_king.ogg", category = "impact", volume = 0.8, min_interval = 0.5, voices = 1 },
+        -- 몬스터 피격음 (hit_sounds — 몬스터 종류마다 하나, 재질에 맞춘 0.15~0.3초 ElevenLabs 소리 · assets/sfx_custom 에만 있다)
+        hit_slime = { file = "assets/sfx_custom/hit_slime.ogg", category = "impact", volume = 0.34, min_interval = 0.05, voices = 3 },
+        hit_goblin = { file = "assets/sfx_custom/hit_goblin.ogg", category = "impact", volume = 0.34, min_interval = 0.05, voices = 3 },
+        hit_ogre = { file = "assets/sfx_custom/hit_ogre.ogg", category = "impact", volume = 0.34, min_interval = 0.05, voices = 3 },
+        hit_shield_bearer = { file = "assets/sfx_custom/hit_shield_bearer.ogg", category = "impact", volume = 0.34, min_interval = 0.05, voices = 3 },
+        hit_shadow_assassin = { file = "assets/sfx_custom/hit_shadow_assassin.ogg", category = "impact", volume = 0.34, min_interval = 0.05, voices = 3 },
+        hit_skeleton = { file = "assets/sfx_custom/hit_skeleton.ogg", category = "impact", volume = 0.34, min_interval = 0.05, voices = 3 },
+        hit_mid_rusher = { file = "assets/sfx_custom/hit_mid_rusher.ogg", category = "impact", volume = 0.34, min_interval = 0.05, voices = 3 },
+        hit_mid_tank = { file = "assets/sfx_custom/hit_mid_tank.ogg", category = "impact", volume = 0.34, min_interval = 0.05, voices = 3 },
+        hit_mid_artillery = { file = "assets/sfx_custom/hit_mid_artillery.ogg", category = "impact", volume = 0.34, min_interval = 0.05, voices = 3 },
+        hit_mid_vanguard = { file = "assets/sfx_custom/hit_mid_vanguard.ogg", category = "impact", volume = 0.36, min_interval = 0.07, voices = 2 },
+        hit_mid_raider = { file = "assets/sfx_custom/hit_mid_raider.ogg", category = "impact", volume = 0.36, min_interval = 0.07, voices = 2 },
+        hit_mid_hexer = { file = "assets/sfx_custom/hit_mid_hexer.ogg", category = "impact", volume = 0.36, min_interval = 0.07, voices = 2 },
+        hit_mid_stalker = { file = "assets/sfx_custom/hit_mid_stalker.ogg", category = "impact", volume = 0.36, min_interval = 0.07, voices = 2 },
+        hit_gatekeeper_golem = { file = "assets/sfx_custom/hit_gatekeeper_golem.ogg", category = "impact", volume = 0.36, min_interval = 0.07, voices = 2 },
+        hit_greed_raider = { file = "assets/sfx_custom/hit_greed_raider.ogg", category = "impact", volume = 0.36, min_interval = 0.07, voices = 2 },
+        hit_abyss_necromancer = { file = "assets/sfx_custom/hit_abyss_necromancer.ogg", category = "impact", volume = 0.36, min_interval = 0.07, voices = 2 },
+        hit_rift_lord = { file = "assets/sfx_custom/hit_rift_lord.ogg", category = "impact", volume = 0.36, min_interval = 0.07, voices = 2 },
+        hit_thorn_queen = { file = "assets/sfx_custom/hit_thorn_queen.ogg", category = "impact", volume = 0.36, min_interval = 0.07, voices = 2 },
+        hit_forge_colossus = { file = "assets/sfx_custom/hit_forge_colossus.ogg", category = "impact", volume = 0.36, min_interval = 0.07, voices = 2 },
+        hit_harvester = { file = "assets/sfx_custom/hit_harvester.ogg", category = "impact", volume = 0.36, min_interval = 0.07, voices = 2 },
+        hit_abyss_king = { file = "assets/sfx_custom/hit_abyss_king.ogg", category = "impact", volume = 0.36, min_interval = 0.07, voices = 2 },
     },
 
     -- 밤 진열 무기 발사음 (combat:fired → systems/AudioEvents.shot_for): 원형의 모양(shape) → 종류 → 소리.
@@ -122,6 +167,13 @@ return {
             spell = "shoot_spell", blunt = "shoot_blunt" },
         generic = { laser = "shoot_laser", default = "shoot_bullet" },
     },
+
+    -- 몬스터 처치음 (combat:monster_killed → systems/AudioEvents.kill_sound): prefix .. 몬스터 종류(type_id) 소리.
+    --   한꺼번에 많이 쓰러지면 window 초 안에 max 번까지만 (중간 보스 · 대보스 · 분기 군주는 늘 낸다) — 소리마다 min_interval · voices 도
+    kill_sounds = { prefix = "kill_", window = 0.25, max = 4 },
+    -- 몬스터 피격음 (combat:damage_dealt → systems/AudioEvents.hit_sound): prefix .. 몬스터 종류(type_id) 소리, 파일이 없으면 fallback.
+    --   window 초 안에 max 번까지만 (예전 공용 피격음 하나의 간격 0.05초 = 초당 20번과 같다 — 우두머리는 소리마다의 간격만)
+    hit_sounds = { prefix = "hit_", fallback = "monster_hit", window = 0.1, max = 2 },
 
     -- [바로 매입] 정체 공개음 (appraisal:identity_revealed → systems/AudioEvents.reveal_for): 숨은 문제 defects 가
     --   multi_at 개 이상 = multi (없으면 single) · 숨은 문제 하나 = single (UV 적발음과 같다) · 깨끗하면 소리 없음
@@ -173,7 +225,6 @@ return {
         ["economy:tribute_paid"] = "coin_buy",
         ["meta:upgraded"] = "coin_buy",
         ["meta:achievement_unlocked"] = "forge_success",
-        ["combat:damage_dealt"] = "monster_hit",
         ["quest:accepted"] = "seal_stamp",            -- 의뢰 수락: 계약 도장
         ["quest:completed"] = "coin_buy",
         ["quest:delivered"] = "seal_stamp",           -- 의뢰 납품: 길드 인수 도장

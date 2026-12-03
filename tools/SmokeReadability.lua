@@ -166,11 +166,12 @@ local function check_tooltips(shots)
         end
     end
     check(unlock == nil, "a 1-Star weapon shows when its traits unlock")
-    local common = require("systems.ItemFactory").make_ready("frost_crossbow", "common", 0)   -- 일반 = 1성 상한: 해금 안내 없이 회색만
-    local plain_lines = Tooltip.lines(common, nil, w)
-    for _, line in ipairs(plain_lines) do
-        check(line.text ~= I18n.t("evolution.unlock_at", { star = 2 }), "a common weapon (1-Star cap) shows no 2-Star unlock note")
+    local common = require("systems.ItemFactory").make_ready("frost_crossbow", "common", 0)   -- 일반 = 1성 상한이어도 해금 안내
+    local common_note = false
+    for _, line in ipairs(Tooltip.lines(common, nil, w)) do
+        common_note = common_note or (line.text == I18n.t("evolution.unlock_at", { star = 2 }) and line.align == "center")
     end
+    check(common_note, "a common weapon (1-Star cap) still says its traits unlock at 2-Star")
     local synergy = Tooltip.synergy_lines(sword, stat, w)
     check(synergy ~= nil and synergy[1].block == "heading" and #synergy >= 2, "a grid item gets a synergy card")
     check(Tooltip.synergy_lines(sword, nil, w) == nil, "items off the showcase get no synergy card")

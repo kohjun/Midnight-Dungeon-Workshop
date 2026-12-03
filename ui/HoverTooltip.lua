@@ -64,12 +64,16 @@ local function percent(v)
     return math.floor(v * 100 + 0.5)
 end
 
--- [손님 호출]: 다음 비용 · 하루 상한 · 무료 몫 · 유료 시작가와 오르는 폭 · 오늘 수 (data/balance.lua 의 workshop.summon)
+-- [손님 호출]: 다음 비용 · 하루 상한 · 무료 몫 · 유료 호출 비용 차례(할인 반영) · 오늘 수 (data/balance.lua 의 workshop.summon)
 local function summon_content(w)
     local S = BALANCE.workshop.summon
+    local costs = {}
+    for n = S.free_visits, w.appraisal:daily_cap() - 1 do
+        costs[#costs + 1] = tostring(w.appraisal:summon_cost(n))
+    end
     return I18n.t("hover.summon.title", { cost = w.appraisal:summon_cost() }),
         { { I18n.t("hover.summon.body", { cap = w.appraisal:daily_cap(), free = S.free_visits }) },
-        { I18n.t("hover.summon.rule", { step = S.step_cost, base = w.appraisal:summon_cost(S.free_visits) }), C.gold },
+        { I18n.t("hover.summon.rule", { costs = table.concat(costs, " → ") }), C.gold },
         { I18n.t("hover.summon.today", { count = w.summons_today, cap = w.appraisal:daily_cap() }), nil, "hint" } }
 end
 

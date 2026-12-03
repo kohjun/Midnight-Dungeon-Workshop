@@ -75,7 +75,7 @@ local function gimmick(monster)
     local interval = data.interval or data.summon_interval or data.shield_interval
     local ratio = data.reflect or data.threshold or (data.heal and data.heal * k) or 0
     return I18n.t("monster_tip.gimmick_" .. spec.pattern, {
-        interval = interval and number(interval / k), clicks = data.clicks, steal = data.steal and math.floor(data.steal * k + 0.5),
+        interval = interval and number(interval / k), clicks = data.clicks, duration = data.duration, steal = data.steal and math.floor(data.steal * k + 0.5),
         mult = number(data.refund_mult or data.charge_mult or (data.dash_mult and data.dash_mult * (1 + 0.3 * (k - 1))) or 1),
         pct = percent(ratio), count = data.count and (data.count + math.floor((k - 1) / data.per_count)),
     })

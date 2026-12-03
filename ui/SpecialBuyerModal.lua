@@ -76,7 +76,7 @@ function SpecialBuyerModal:new(workshop)
     local offer = self.offer or { price = 0 }
     self._buttons = {
         Button(SpecialBuyerModal.button_rect(1), function() return I18n.t("buyer.accept", { price = offer.price }) end, {
-            style = "accent", emphasis = true, icon = "sell", key_hint = "Enter", on_click = function() self:accept() end }),
+            style = "primary", emphasis = true, icon = "sell", key_hint = "Enter", on_click = function() self:accept() end }),
         Button(SpecialBuyerModal.button_rect(2), function() return I18n.t("buyer.decline") end, {
             icon = "dismiss", key_hint = "Esc", on_click = function() self:decline() end }),
     }

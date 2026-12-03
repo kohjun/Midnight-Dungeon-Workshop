@@ -51,6 +51,10 @@ function AuctionTooltip.lines(workshop, index)
         if listing.item ~= nil then
             return insert_price(Tooltip.lines(listing.item, nil, workshop), price), ITEMS.grades[listing.item.grade].color
         end
+        if listing.ward then
+            return { line(I18n.t("auction.ward"), accent, "tooltip_name", "head"),
+                line(I18n.t("auction.tip.ward", { count = workshop.forge.wards or 0 }), C.good, nil, "stats"), price }, accent
+        end
         local points = EVOLUTION.catalysts[listing.catalyst]
         return { line(I18n.t("evolution.catalysts." .. listing.catalyst), accent, "tooltip_name", "head"),
             line(I18n.t("auction.tip.gauge", { points = points }), C.good, nil, "stats"), price }, accent

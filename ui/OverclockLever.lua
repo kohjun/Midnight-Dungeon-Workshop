@@ -12,6 +12,7 @@ local Frame = require("ui.Frame")
 local Lettering = require("ui.Lettering")
 local CalendarText = require("ui.CalendarText")
 local ParticleBrushes = require("ui.ParticleBrushes")
+local UiArt = require("ui.UiArt")
 local UI = require("data.ui")
 
 local OverclockLever = {}
@@ -192,13 +193,20 @@ function OverclockLever.draw(workshop, input, time, panel)
     _pos = math.max(-0.08, math.min(1.08, _pos + _vel * dt))
     Frame.panel(panel.x, panel.y, panel.w, panel.h, { style = "ember" })
     local rect = button.rect
+    local art = UiArt.has("lever_off") and UiArt.has("lever_on")      -- 통짜 원화 2장 (둘 다 있을 때만)
+    local kick = art and math.min(3, math.abs(_vel) * 0.6) * math.sin(time * 70) or 0     -- 전환 순간의 짧은 흔들림
     LG.push()
-    LG.translate(rect.x + rect.w / 2 + (on and math.sin(time * 55) * 0.8 or 0), rect.y + rect.h / 2 + (on and math.cos(time * 47) * 0.6 or 0))
+    LG.translate(rect.x + rect.w / 2 + (on and math.sin(time * 55) * 0.8 or 0) + kick,
+        rect.y + rect.h / 2 + (on and math.cos(time * 47) * 0.6 or 0))
     LG.scale(button:scale())
     if on then
         steam(-rect.w / 2, -rect.h / 2, rect.w, time)
     end
-    draw_lever(rect, on, button:is_enabled(), time)
+    if art then
+        UiArt.fill(_pos > 0.5 and "lever_on" or "lever_off", -rect.w / 2, -rect.h / 2, rect.w, rect.h)
+    else
+        draw_lever(rect, on, button:is_enabled(), time)
+    end
     LG.pop()
     if workshop.phase == "night" and button:key_hint() ~= nil then
         Draw.label_text("[" .. button:key_hint() .. "]", rect.x, rect.y - 16, rect.w, "center", "label", C.accent)

@@ -58,7 +58,7 @@ function DawnSummary:new(workshop, hud)
     self._time = 0
     self:_reset()
     self._button = Button(DawnSummary.button_rect(), function() return I18n.t("dawn.next_day") end, {
-        style = "accent", emphasis = true, icon = "sun", key_hint = "Space", on_click = function() self:confirm() end,
+        style = "primary", emphasis = true, icon = "sun", key_hint = "Space", on_click = function() self:confirm() end,
     })
     self.graph_open = false
     self._graph = Button(DawnSummary.graph_rect(), function() return I18n.t(self.graph_open and "meter.back" or "meter.graph") end, {

@@ -33,7 +33,7 @@ return {
     },
     -- 상납 경고 띠 (상단 바 바로 아래, D-1 / D-Day 낮)
     -- [영업 마감] 버튼 오른쪽 (왼쪽은 '나의 작업대' 간판 자리). 포탈 원정 낮에는 이 자리를 원정 예고 띠가 쓰고 경고는 그 툴팁 줄로
-    tribute_warning = { x = 732, y = 61, w = 534, h = 18 },
+    tribute_warning = { x = 744, y = 61, w = 522, h = 18 },
 
     -- ── 낮 (영업) ──────────────────────────────────────────
     day = {
@@ -100,9 +100,9 @@ return {
         upgrades = { x = 1060, y = 10, w = 104, h = 40 },
         settings = { x = 1170, y = 10, w = 96, h = 40 },
         -- [영업 마감]: 상단 정중앙 시계 바로 아래 (낮에만 — 밤에는 숨긴다) — 유지비 경고 띠 · 포탈 예고 띠는 양옆
-        start_night = { x = 555, y = 62, w = 170, h = 34 },
+        start_night = { x = 542, y = 60, w = 196, h = 39 },
         -- D-0 낮 [유지비 납부] (ui/TributeButtons — 그날 아직 안 냈을 때만): '나의 작업대' 간판과 [영업 마감] 사이
-        pay_tribute = { x = 436, y = 63, w = 114, h = 32 },
+        pay_tribute = { x = 424, y = 63, w = 114, h = 32 },
         -- 밤 전투 배속 토글 (전투 레인 오른쪽 위)
         speed = { x = 1150, y = 93, w = 108, h = 30 },          -- 배속 세그먼트 틀 전체 (Tab 순환 숨은 버튼 · ui/SpeedToggle)
         speed_1 = { x = 1150, y = 93, w = 54, h = 30 },         -- [x1 | x2] 각 칸
@@ -115,7 +115,7 @@ return {
         -- 가운데 위쪽 중간 보스 체력 바 상자(ui/MidBossView)보다 아래, 중간 보스 출현 배너보다 위
         journal = { x = 1046, y = 261, w = 198, h = 25 },
         journal_night = { x = 482, y = 152, w = 198, h = 22 },
-        elite_portal = { x = 732, y = 61, w = 548, h = 18 },       -- 심연 무한 모드 정예 결전 띠 (숨은 버튼 = portal.notice 자리)
+        elite_portal = { x = 744, y = 61, w = 536, h = 18 },       -- 심연 무한 모드 정예 결전 띠 (숨은 버튼 = portal.notice 자리)
     },
 
     -- 퇴거 경고 창 (ui/EvictionModal — D-0 결계 유지비가 모자란 채 [영업 마감]): 머리 · 숫자 칩 세 줄 · [자금 마련] [퇴거 확정]
@@ -228,7 +228,7 @@ return {
         skill_bar = { y = 644, slot_w = 74, slot_h = 64, gap = 8 },
         message_y = 238,
         result = { x = 380, y = 180, w = 520, h = 300 },
-        notice = { x = 732, y = 61, w = 548, h = 18 },            -- [영업 마감] 버튼 오른쪽
+        notice = { x = 744, y = 61, w = 536, h = 18 },            -- [영업 마감] 버튼 오른쪽
         style = { x = 1206, y = 70, radius = 44 },                -- 오른쪽 위 스타일 등급 배지 (ui/PortalStyleBadge)
         pause_y = 140,                                            -- 배지 아래 "ESC 일시정지"
         stamp = { x = 872, y = 214, radius = 62, tilt = -0.16, at = 0.35, drop = 0.18 },   -- 결과 창 등급 도장 (ui/PortalResultView)

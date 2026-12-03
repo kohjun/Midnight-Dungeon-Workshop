@@ -2,7 +2,8 @@
 -- --tune [효과음] 탭 (개발 도구 — 배포 빌드에서 빠진다): 효과음 · 루프 44개를 지터 분류별로 나열(휠 스크롤).
 -- 줄을 누르면 고르고 지금 설정으로 한 번 재생(Audio.preview). 아래에 고른 소리의 볼륨 · 지터 배율 슬라이더(분류에 지터가 있을 때만),
 -- 맨 위 [오디오 파일 다시 읽기] = Audio.reload() — assets/sfx_custom/<이름>.ogg|wav 교체 파일을 재시작 없이 듣는다.
--- 고른 소리의 시안 줄: [현재] = 지금 읽힌 소리 · [A] [B] = tools/sfx_drafts/<id>/<이름>.wav (tools/generate_sfx_drafts.py) 를
+-- 고른 소리의 시안 줄: [현재] = 지금 읽힌 소리 · [A] [B] = tools/sfx_drafts/<id>/<이름>.wav (tools/generate_sfx_drafts.py) ·
+-- [C]~[F] = ElevenLabs 후보 (tools/process_eleven_sfx.py — C 가 지금 sfx_custom 에 깔린 것) 를
 -- 그 소리의 볼륨 · 지터로 들어 보고, [이 소리에 적용] = host.apply_sound 가 assets/sfx_custom/ 로 복사 · [기본으로] = 교체 파일 삭제.
 
 local I18n = require("systems.I18n")
@@ -142,13 +143,16 @@ local function selected(panel)
     return nil
 end
 
--- 시안 줄: [현재] [A] [B] … · [이 소리에 적용] · [기본으로]
+-- 시안 줄: [현재] [A] [B] … · [이 소리에 적용] · [기본으로] — 시안 폴더가 많으면(A · B 가공 시안 + C~F ElevenLabs 후보)
+-- 칸 폭을 줄여 [이 소리에 적용] 왼쪽에 다 들어가게 한다
 local function draft_buttons(detail, entry)
     local buttons = { { id = nil, rect = W.rect(detail.x, detail.y + 22, 58, 24), label = I18n.t("tune.sfx.current") } }
     if entry.table == "sfx" then
-        for i, id in ipairs(Sfx.drafts()) do
+        local drafts = Sfx.drafts()
+        local step = math.min(40, math.floor((detail.w - 202 - 4 - 62) / math.max(1, #drafts)))
+        for i, id in ipairs(drafts) do
             if love.filesystem.getInfo(Sfx.draft_path(id, entry.id)) ~= nil then
-                buttons[#buttons + 1] = { id = id, rect = W.rect(detail.x + 62 + (i - 1) * 40, detail.y + 22, 36, 24),
+                buttons[#buttons + 1] = { id = id, rect = W.rect(detail.x + 62 + (i - 1) * step, detail.y + 22, step - 4, 24),
                     label = id:upper() }
             end
         end

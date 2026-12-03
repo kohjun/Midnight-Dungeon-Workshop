@@ -37,6 +37,9 @@ return {
     interval_start = 1.5,
     interval_decay = 0.055,
     interval_min = 0.36,
+    -- 10일(1개월)마다 몬스터 체력 +monthly_hp (기존 대비 — 1~10일 x1 · 11~20일 x1.3 · 21~30일 x1.6 …, 2026-12-03 사람이 정한 값).
+    --   밤 레인의 모든 몬스터(우두머리 포함) — 위 성장 · 일차 체력 곡선 위에 곱한다 (WorkshopCalendar.night_modifiers 의 month_hp)
+    monthly_hp = 0.3,
     hp_growth = 0.23,           -- 실효 일차마다 체력 배율 + (0.21 → 0.23: 마물 체력 비율 상향 — 0.26 은 다른 하향과 겹쳐 승률 0%)
     threat = { damage_growth = 0.012, speed_growth = 0.004, speed_max = 0.12, visual_full = 25 },
     late = { from = 5, hp = 0.04, damage = 0.04 },

@@ -20,8 +20,22 @@ local function income_chip(ItemChips, item, w)
     return nil
 end
 
+-- 10일(1개월)마다 골드 수입 +monthly_gold (기존 대비 — 진열 수익 · 처치 골드 · 무피해 보너스 …)
+local function check_gold_growth()
+    local BALANCE = require("data.balance")
+    local w, step = require("systems.Workshop")({ difficulty = "broker" }), BALANCE.economy.monthly_gold
+    for _, case in ipairs({ { 1, 1 }, { 10, 1 }, { 11, 1 + step }, { 21, 1 + 2 * step }, { 30, 1 + 2 * step } }) do
+        check(math.abs(w:gold_growth(case[1]) - case[2]) < 1e-9, "gold growth on day " .. case[1])
+    end
+    w.day, w.night_damage = 11, 0
+    check(w:dawn_bonus() == math.floor((BALANCE.dawn.flawless_base + BALANCE.dawn.flawless_per_day * 11) * (1 + step) + 0.5),
+        "the flawless dawn bonus grows with the 10-day gold step")
+    w:destroy()
+end
+
 -- run_night(workshop): SmokeEconomy 의 밤 한 번 진행 도우미
 function SmokeIncome.run(run_night)
+    check_gold_growth()
     local Workshop, ItemFactory, EventBus = require("systems.Workshop"), require("systems.ItemFactory"), require("core.EventBus")
     local ItemChips, I18n, N = require("ui.ItemChips"), require("systems.I18n"), require("data.upgrades").nodes
     local w = Workshop({ difficulty = "broker" })

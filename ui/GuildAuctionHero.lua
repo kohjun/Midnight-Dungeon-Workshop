@@ -21,7 +21,7 @@ local LG = love.graphics
 local H = LAYOUT.guild.auction.hero
 local C = UI.color
 local SIZE = UI.font_size
-local ROW_H, ROW_GAP = 40, 6
+local ROW_H, ROW_GAP = 34, 5
 
 -- 매물 예고 줄 { icon, text, color } (data/auction.lua 의 범위)
 function GuildAuctionHero.lots()
@@ -37,6 +37,8 @@ function GuildAuctionHero.lots()
         { icon = "coin", color = { 0.42, 0.86, 0.82 }, text = I18n.t("auction.lot_buy",
             { min = math.floor(AUCTION.price_range[1] * 100 + 0.5), max = math.floor(AUCTION.price_range[2] * 100 + 0.5) }) },
         { icon = "gem", color = { 0.78, 0.60, 1.0 }, text = I18n.t("auction.lot_catalyst") },
+        { icon = "shield", color = { 0.55, 0.80, 0.95 }, text = I18n.t("auction.lot_ward",
+            { min = AUCTION.ward_price[1], max = AUCTION.ward_price[2] }) },
     }
 end
 
@@ -82,17 +84,17 @@ function GuildAuctionHero.draw(auction)
         local ry = H.y + 136 + (i - 1) * (ROW_H + ROW_GAP)
         Frame.inset(rx, ry, rw, ROW_H, 8)
         Draw.set_color(lot.color, 0.18)
-        LG.circle("fill", rx + 26, ry + ROW_H / 2, 15, 24)
-        Icons.draw(lot.icon, rx + 26, ry + ROW_H / 2, 20, lot.color, 1)
+        LG.circle("fill", rx + 26, ry + ROW_H / 2, 13, 24)
+        Icons.draw(lot.icon, rx + 26, ry + ROW_H / 2, 18, lot.color, 1)
         local size = Draw.fit_size(lot.text, rw - 64, { "button", SIZE.tiny })
         Draw.text(lot.text, rx + 52, ry + (ROW_H - Draw.font(size):getHeight()) / 2, rw - 64, "left", size, C.text)
     end
-    divider(H.y + 330)
+    divider(H.y + 338)
     local limit = I18n.t("auction.limit", { seconds = AUCTION.duration })
     local font = Draw.font("button")
     local tw = font:getWidth(limit) + 24
-    Icons.draw("hourglass", cx - tw / 2 + 8, H.y + 352, 16, C.accent, 1)
-    Draw.text(limit, cx - tw / 2 + 22, H.y + 352 - font:getHeight() / 2, tw, "left", "button", C.accent)
+    Icons.draw("hourglass", cx - tw / 2 + 8, H.y + 358, 16, C.accent, 1)
+    Draw.text(limit, cx - tw / 2 + 22, H.y + 358 - font:getHeight() / 2, tw, "left", "button", C.accent)
     local reason = auction:block()
     if reason ~= nil and reason ~= "auction.running" then
         local lines = reason == "auction.used" and (I18n.t("auction.used") .. "\n" .. I18n.t("auction.reset")) or I18n.t(reason)

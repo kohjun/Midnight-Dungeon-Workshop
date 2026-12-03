@@ -49,7 +49,7 @@ function GuildAuctionTab:new(workshop, clerk)
     self._px, self._py = -1, -1
     local auction = workshop.auction
     self._start = Button(GuildAuctionTab.start_rect(), function() return I18n.t("auction.start") end, {
-        style = "accent", icon = "hourglass", text = { role = "ui", size = 20 }, hover_scale = 0.05,
+        style = "primary", icon = "hourglass", text = { role = "ui", size = 20 }, hover_scale = 0.05,
         visible = function() return not auction.active end,
         enabled = function() return auction:block() == nil end,
         disabled_message = function() return I18n.t(auction:block() or "auction.used") end,
@@ -169,6 +169,10 @@ local function draw_listing(self, i, listing)
     if listing.catalyst ~= nil then
         Icons.draw("star", cx, cy, 40, color, 1)
         name = I18n.t("evolution.catalysts." .. listing.catalyst)
+        detail = I18n.t("auction.price", { price = listing.price })
+    elseif listing.ward then
+        Icons.draw("shield", cx, cy, 40, color, 1)
+        name = I18n.t("auction.ward")
         detail = I18n.t("auction.price", { price = listing.price })
     elseif sell then
         ItemRenderer.draw(listing.item, cx, cy, 54, { badges = true })

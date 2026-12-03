@@ -41,6 +41,7 @@ local SUITE = {
     { "SmokeTraceBattle", function(c, log) mod("SmokeTraceBattle").run(log, c.shots) end },
     { "SmokeEvolution", function(c, log) mod("SmokeEvolution").run(log, c.shots) end, core = true },     -- + 흡수 조작 · 호버
     { "SmokeAuctionHistory", function(c, log) mod("SmokeAuctionHistory").run(log, c.shots) end },
+    { "SmokeWard", function(c, log) mod("SmokeWard").run(log) end },
     { "SmokeGradeReveal", function(c, log) mod("SmokeGradeReveal").run(log, c.shots, c.missing_assets) end },   -- 감정 등급 판명 연출 · 소리
     { "SmokePatchB", function(c, log) mod("SmokePatchB").run(log, c.shots) end },
     { "SmokePatchC", function(c, log) mod("SmokePatchC").run(log, c.shots) end },
@@ -56,6 +57,7 @@ local SUITE = {
     { "SmokeLocaleAudit", function(c, log) mod("SmokeLocaleAudit").run(log, c.shots) end, core = true },
     { "SmokePolishTools", function(c, log) mod("SmokePolishTools").run(log, c.shots, c.missing_assets) end },
     { "SmokeVfx", function(c, log) mod("SmokeVfx").run(log, c.shots, c.missing_assets) end },
+    { "SmokeUiArt", function(c, log) mod("SmokeUiArt").run(log, c.shots, c.missing_assets) end },
     { "SmokePolishPanel", function(c, log) mod("SmokePolishPanel").run(log, c.shots) end },
     { "SmokePostFx", function(c, log) mod("SmokePostFx").run(log, c.shots) end },
     { "SmokePatchD", function(c, log) mod("SmokePatchD").run(log, c.shots) end },

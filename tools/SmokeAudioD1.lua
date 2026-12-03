@@ -6,6 +6,9 @@
 --   ② [바로 매입] 정체 공개: 위조품(가짜 인장 + 낮은 진짜 등급) · 균열 + 부풀린 등급 = 숨은 문제 2 → 다중 결함음,
 --      균열 하나 = 1 → 평소 적발음(uv_defect_reveal), 깨끗한 유물 = 정체 공개음 없음 (Audio.play 를 잠시 기록기로 바꿔 실제 요청을 본다)
 --   ③ 종류 소리 파일이 없으면(교체 폴더를 끄고 그 소리 경로만 없는 파일로 다시 읽기) 공용 발사음 · 다중 결함음이 없으면 평소 적발음
+--   ④ 몬스터 처치음 · 피격음: 몬스터 종류마다 kill_<id> · hit_<id> 소리(에셋이 있으면 적재) · 웨이브 몬스터는 window 초 안에
+--      max 번까지 · 중간 보스 · 대보스는 늘 · 처치음 파일이 없으면 nil · 피격음 파일이 없으면 공용 피격음 ·
+--      실제 combat:monster_killed · combat:damage_dealt 가 그 종류의 소리를 요청
 --   --missing-assets 면 적재 검사만 건너뛰고(소리가 하나도 없다) 요청 경로는 그대로 본다.
 
 local SmokeAudioD1 = {}
@@ -174,14 +177,54 @@ local function check_missing_file(missing_assets)
     check(missing_assets or Audio.has("shoot_blade"), "reloading restores the blade sound")
 end
 
+local function check_kills(missing_assets)
+    local Monster, KILL, count = require("entities.Monster"), AUDIO.kill_sounds, 0
+    local HIT = AUDIO.hit_sounds
+    for id in pairs(require("data.enemies").monsters) do
+        for _, prefix in ipairs({ KILL.prefix, HIT.prefix }) do
+            local spec = AUDIO.sfx[prefix .. id]
+            check(spec ~= nil and spec.category == "impact", "monster " .. id .. " has a " .. prefix .. " sound")
+            check(missing_assets or Audio.has(prefix .. id), "the " .. prefix .. " sound of " .. id .. " is loaded")
+        end
+        count = count + 1
+    end
+    local goblin, golem = Monster("goblin", 600, 400), Monster("gatekeeper_golem", 600, 400)
+    local heard = 0
+    for _ = 1, KILL.max + 2 do
+        heard = heard + (AudioEvents.kill_sound(goblin, 1000, always) == "kill_goblin" and 1 or 0)
+    end
+    check(heard == KILL.max, "a crowd of kills at once plays the kill sound only " .. KILL.max .. " times")
+    check(AudioEvents.kill_sound(golem, 1000, always) == "kill_gatekeeper_golem", "a boss kill always plays")
+    check(AudioEvents.kill_sound(goblin, 1000 + KILL.window, always) == "kill_goblin", "after the window kills are heard again")
+    check(AudioEvents.kill_sound(goblin, 2000, function() return false end) == nil, "no file = no kill sound")
+    local hits = 0
+    for _ = 1, HIT.max + 3 do
+        hits = hits + (AudioEvents.hit_sound(goblin, 3000, always) == "hit_goblin" and 1 or 0)
+    end
+    check(hits == HIT.max, "a burst of hits at once plays the hit sound only " .. HIT.max .. " times")
+    check(AudioEvents.hit_sound(golem, 3000, always) == "hit_gatekeeper_golem", "a boss hit is not crowd-capped")
+    check(AudioEvents.hit_sound(goblin, 4000, function(name) return name ~= "hit_goblin" end) == HIT.fallback,
+        "no hit file = the old shared hit sound")
+    local asked = requests(function()
+        EventBus.emit("combat:monster_killed", { monster = Monster("ogre", 600, 400), gold = 0, x = 600, y = 400 })
+    end)
+    check(asked.kill_ogre == 1 or (missing_assets and asked.kill_ogre == nil), "combat:monster_killed asks for that monster's sound")
+    asked = requests(function()
+        EventBus.emit("combat:damage_dealt", { monster = Monster("slime", 600, 400), amount = 3, x = 600, y = 400 })
+    end)
+    check(asked.hit_slime == 1 or (missing_assets and asked[HIT.fallback] == 1), "combat:damage_dealt asks for that monster's hit sound")
+    return count
+end
+
 function SmokeAudioD1.run(log, shots, missing_assets)
     Audio.init()
     local weapons, kinds = check_mapping(missing_assets)
     local cases = check_reveal()
     check_missing_file(missing_assets)
+    local kills = check_kills(missing_assets)
     log("audio D-1 ok (%d weapons -> %d shot categories: %s; blind-buy reveal %d cases: 2 hidden = %s, 1 = %s, 0 = silent; "
-        .. "missing category file -> generic shot)", weapons, #kinds, table.concat(kinds, ", "), cases,
-        AUDIO.blind_reveal.multi, AUDIO.blind_reveal.single)
+        .. "missing category file -> generic shot; %d monsters with kill + hit sounds, crowd-capped)", weapons, #kinds, table.concat(kinds, ", "), cases,
+        AUDIO.blind_reveal.multi, AUDIO.blind_reveal.single, kills)
 end
 
 return SmokeAudioD1

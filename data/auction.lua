@@ -8,6 +8,7 @@
 --                       원한다. 조건(원형 · 최소 성급 · 최소 강화)에 맞는 내 유물을 [판매]하면 그 유물의 기준 가치 × 시세 비율
 --   시세 비율 = price_range 안 ("market" 난수). 사기는 기준 가치 × 비율 (촉매는 catalyst_price × 비율)
 --   kind_weights : 게시 종류 가중치
+--   ward_chance · ward_price : 팝니다 매물이 용광로 파괴 방지권일 확률 · 값 범위(G — 시세 비율 없이 이 안에서, systems/Forge 의 wards)
 
 return {
     per_day = 1,
@@ -23,6 +24,8 @@ return {
     high_level_chance = 0.35,
     catalyst_chance = 0.15,
     catalyst_price = { mid = 420, high = 1200 },
+    ward_chance = 0.14,
+    ward_price = { 300, 500 },
     own_chance = 0.55,
     grade_weights = { { grade = "common", weight = 45 }, { grade = "rare", weight = 32 }, { grade = "unique", weight = 15 },
         { grade = "legendary", weight = 8 } },

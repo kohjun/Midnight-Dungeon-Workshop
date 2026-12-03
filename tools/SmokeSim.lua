@@ -250,7 +250,8 @@ function SmokeSim.run(shots, log)
     local paid = math.min(pact.hp_cost, CURSE.night_cap - math.min(CURSE.night_cap, dagger))
     assert(workshop.hp == hp_before - toll, "SmokeSim: dagger + blood pact (night cap " .. CURSE.night_cap .. ") should cost "
         .. toll .. " HP, got " .. (hp_before - workshop.hp))
-    assert(workshop.gold == gold_before + math.floor(pact.gold * paid / pact.hp_cost + 0.5), "SmokeSim: blood pact pays for the HP it took")
+    assert(workshop.gold == gold_before + math.floor(pact.gold * paid / pact.hp_cost * workshop:gold_growth() + 0.5),
+        "SmokeSim: blood pact pays for the HP it took (x the 10-day gold step)")
     workshop:set_overclock(true)
     assert(workshop.combat.overclock, "SmokeSim: overclock should turn on at night")
     local captured = false

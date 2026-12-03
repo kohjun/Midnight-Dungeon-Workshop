@@ -72,7 +72,8 @@ function DawnBar.draw(combat, time)
     local duration = math.max(1, combat.duration)
     local progress = math.min(1, combat.elapsed / duration)
     local overtime = combat:in_overtime()
-    if not UiSkin.draw("bar_frame", x - 4, y - 4, w + 8, h + 8) then     -- 철제 틀 (assets/ui 스킨이 없을 때)
+    local framed = UiSkin.gauge_track(x, y, w, h)                       -- 원화 게이지 틀 (채움 뒤에 덮는다)
+    if not framed and not UiSkin.draw("bar_frame", x - 4, y - 4, w + 8, h + 8) then     -- 철제 틀 (assets/ui 스킨이 없을 때)
         Draw.panel(x - 4, y - 4, w + 8, h + 8, IRON, RIM, 4)
         Draw.set_color({ 0.05, 0.04, 0.07 })
         LG.rectangle("fill", x, y, w, h)
@@ -86,6 +87,9 @@ function DawnBar.draw(combat, time)
         Draw.set_color(color)
         LG.rectangle("fill", x + w * i / SEGMENTS, y, w / SEGMENTS + 0.5, h)
     end
+    if framed then
+        UiSkin.gauge_frame(x, y, w, h)
+    end
     local upcoming = DawnBar.next_mark(combat)
     for _, mark in ipairs(combat.wave_marks or {}) do                -- 웨이브 눈금: 지나감 = 금빛, 다음 = 맥동
         local mx = x + w * math.min(1, mark / duration)
@@ -95,9 +99,11 @@ function DawnBar.draw(combat, time)
         LG.rectangle("fill", mx - 1.5, y - 5, 3, h + 10)
         LG.polygon("fill", mx - 5, y - 8, mx + 5, y - 8, mx, y - 2)
     end
-    Draw.set_color(BRASS, 0.8)
-    LG.setLineWidth(1)
-    LG.rectangle("line", x - 0.5, y - 0.5, w + 1, h + 1)
+    if not framed then
+        Draw.set_color(BRASS, 0.8)
+        LG.setLineWidth(1)
+        LG.rectangle("line", x - 0.5, y - 0.5, w + 1, h + 1)
+    end
     moon(x - ICON - 6, y + h / 2)
     sun(x + w + ICON + 6, y + h / 2, progress, time)
     local label_y = y + h + 4

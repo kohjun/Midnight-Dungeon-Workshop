@@ -1,7 +1,12 @@
 -- data/sfx_map.lua
 -- 상용/CC0 교체 효과음 슬롯 메타데이터 (assets/sfx_custom/<slot>.ogg). 로직 없음.
 -- 망치 커서 클릭(cursor_tap) · 패링(parry_clang) · 밤 레인 무기 공격(shoot_bullet · shoot_laser · monster_hit)과
--- 손님 반응음(VoiceOver 전용 3종)만 교체음을 사용하고, 나머지 슬롯은 기본 assets/sfx/ · assets/bgm/ 를 사용한다.
+-- 손님 반응음(VoiceOver 전용 3종)은 CC0 · 상용 팩 소리, 그 밖의 단발 효과음 32종 · 몬스터 처치음 · 피격음 각 21종
+-- (kill_<몬스터 id> · hit_<몬스터 id> — 기본 파일 없음)과 밤 배경음 night_bgm 은 ElevenLabs 로 만든 소리다 (pack = "elevenlabs" ·
+-- "elevenlabs_music" — 효과음 프롬프트 · 가공은 tools/process_eleven_sfx.py, 다른 후보는 --tune 효과음 탭의 [C]~[F] /
+-- 배경음은 tools/process_eleven_music.py). 2026-12-03 사람이 기본음으로 되돌린 소리: coin_tally · shop_door_bell ·
+-- coin_buy · uv_defect_reveal · uv_hum · scrub · seal_stamp (단발 5종의 ElevenLabs 후보는 [C]~[F] 에 남아 있다).
+-- 그 밖의 배경음 · 앰비언스(assets/bgm/)는 기본 파일 그대로.
 -- 패치 D-1: 무기 종류별 발사음 6종 · [바로 매입] 다중 결함 공개음은 이 폴더에만 있는 소리다 (기본 파일 없음 — 원본 · 가공은 _research/sfx_mapping.md).
 return {
     cursor_tap = { file = "assets/sfx_custom/cursor_tap.ogg", pack = "kenney_impact", category = "hammer", peak_db = -6.0, duration = 0.11 },
@@ -20,4 +25,83 @@ return {
     shoot_blunt = { file = "assets/sfx_custom/shoot_blunt.ogg", pack = "shapeforms", category = "impact", peak_db = -6.8, duration = 0.26 },
     blind_buy_multi_defect = { file = "assets/sfx_custom/blind_buy_multi_defect.ogg", pack = "kenney_impact+shapeforms", category = "bell",
         peak_db = -1.5, duration = 1.33 },
+    -- ElevenLabs Sound Effects v3 (Creator 유료 플랜) — 기본 소리와 같은 순간 라우드니스로 맞췄다
+    ui_click = { file = "assets/sfx_custom/ui_click.ogg", pack = "elevenlabs", category = "ui", peak_db = -5.6, duration = 0.15 },
+    flaw_found = { file = "assets/sfx_custom/flaw_found.ogg", pack = "elevenlabs", category = "ui", peak_db = -2.7, duration = 0.80 },
+    forge_charge = { file = "assets/sfx_custom/forge_charge.ogg", pack = "elevenlabs", category = "hammer", peak_db = -3.2, duration = 0.86 },
+    forge_success = { file = "assets/sfx_custom/forge_success.ogg", pack = "elevenlabs", category = "fanfare", peak_db = -0.4, duration = 1.01 },
+    forge_fail = { file = "assets/sfx_custom/forge_fail.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.7, duration = 1.00 },
+    forge_heat = { file = "assets/sfx_custom/forge_heat.ogg", pack = "elevenlabs", category = "hammer", peak_db = -0.9, duration = 0.60 },
+    forge_overclock_ok = { file = "assets/sfx_custom/forge_overclock_ok.ogg", pack = "elevenlabs", category = "fanfare", peak_db = -0.9, duration = 1.28 },
+    forge_shatter = { file = "assets/sfx_custom/forge_shatter.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.1, duration = 1.21 },
+    forge_strike = { file = "assets/sfx_custom/forge_strike.ogg", pack = "elevenlabs", category = "hammer", peak_db = -1.0, duration = 0.50 },
+    forge_breakthrough = { file = "assets/sfx_custom/forge_breakthrough.ogg", pack = "elevenlabs", category = "fanfare", peak_db = -1.0, duration = 1.41 },
+    forge_crack = { file = "assets/sfx_custom/forge_crack.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.0, duration = 0.20 },
+    resonance_burst = { file = "assets/sfx_custom/resonance_burst.ogg", pack = "elevenlabs", category = "fanfare", peak_db = -1.0, duration = 1.52 },
+    guest_footsteps_out = { file = "assets/sfx_custom/guest_footsteps_out.ogg", pack = "elevenlabs", category = "world", peak_db = -2.5, duration = 1.47 },
+    supply_low = { file = "assets/sfx_custom/supply_low.ogg", pack = "elevenlabs", category = "ui", peak_db = -1.9, duration = 0.53 },
+    forge_dud = { file = "assets/sfx_custom/forge_dud.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.1, duration = 0.48 },
+    midboss_horn = { file = "assets/sfx_custom/midboss_horn.ogg", pack = "elevenlabs", category = "fanfare", peak_db = -1.0, duration = 1.89 },
+    overclock_on = { file = "assets/sfx_custom/overclock_on.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.2, duration = 0.84 },
+    intro_thunder = { file = "assets/sfx_custom/intro_thunder.ogg", pack = "elevenlabs", category = "world", peak_db = -0.5, duration = 2.70 },
+    iris_brass = { file = "assets/sfx_custom/iris_brass.ogg", pack = "elevenlabs", category = "world", peak_db = -0.4, duration = 0.50 },
+    shutter_slam = { file = "assets/sfx_custom/shutter_slam.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.7, duration = 1.08 },
+    bolt_unlock = { file = "assets/sfx_custom/bolt_unlock.ogg", pack = "elevenlabs", category = "world", peak_db = -1.2, duration = 0.72 },
+    title_thunder = { file = "assets/sfx_custom/title_thunder.ogg", pack = "elevenlabs", category = "world", peak_db = -0.8, duration = 3.43 },
+    sign_creak = { file = "assets/sfx_custom/sign_creak.ogg", pack = "elevenlabs", category = "world", peak_db = -2.7, duration = 0.60 },
+    seal_clue_found = { file = "assets/sfx_custom/seal_clue_found.ogg", pack = "elevenlabs", category = "bell", peak_db = -0.6, duration = 1.16 },
+    master_toll = { file = "assets/sfx_custom/master_toll.ogg", pack = "elevenlabs", category = "bell", peak_db = -0.8, duration = 2.57 },
+    aegis_break = { file = "assets/sfx_custom/aegis_break.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.6, duration = 1.00 },
+    chain_burst = { file = "assets/sfx_custom/chain_burst.ogg", pack = "elevenlabs", category = "coin", peak_db = -0.2, duration = 1.00 },
+    absorb_pull = { file = "assets/sfx_custom/absorb_pull.ogg", pack = "elevenlabs", category = "world", peak_db = -0.7, duration = 0.49 },
+    absorb_land = { file = "assets/sfx_custom/absorb_land.ogg", pack = "elevenlabs", category = "hammer", peak_db = -1.2, duration = 0.48 },
+    grade_reveal_rare = { file = "assets/sfx_custom/grade_reveal_rare.ogg", pack = "elevenlabs", category = "bell", peak_db = -2.1, duration = 0.91 },
+    grade_reveal_unique = { file = "assets/sfx_custom/grade_reveal_unique.ogg", pack = "elevenlabs", category = "fanfare", peak_db = -3.3, duration = 1.34 },
+    grade_reveal_legendary = { file = "assets/sfx_custom/grade_reveal_legendary.ogg", pack = "elevenlabs", category = "fanfare", peak_db = -1.2, duration = 2.11 },
+    -- ElevenLabs 몬스터 처치음 (2026-12-03 — 일반은 피격음 · 우두머리는 강화 파쇄음 크기에 맞췄다, 기본 파일 없음)
+    kill_slime = { file = "assets/sfx_custom/kill_slime.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.5, duration = 0.29 },
+    kill_goblin = { file = "assets/sfx_custom/kill_goblin.ogg", pack = "elevenlabs", category = "impact", peak_db = -6.8, duration = 0.35 },
+    kill_ogre = { file = "assets/sfx_custom/kill_ogre.ogg", pack = "elevenlabs", category = "impact", peak_db = -8.5, duration = 0.45 },
+    kill_shield_bearer = { file = "assets/sfx_custom/kill_shield_bearer.ogg", pack = "elevenlabs", category = "impact", peak_db = -4.7, duration = 0.45 },
+    kill_shadow_assassin = { file = "assets/sfx_custom/kill_shadow_assassin.ogg", pack = "elevenlabs", category = "impact", peak_db = -6.2, duration = 0.35 },
+    kill_skeleton = { file = "assets/sfx_custom/kill_skeleton.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.8, duration = 0.40 },
+    kill_mid_rusher = { file = "assets/sfx_custom/kill_mid_rusher.ogg", pack = "elevenlabs", category = "impact", peak_db = -9.6, duration = 0.40 },
+    kill_mid_tank = { file = "assets/sfx_custom/kill_mid_tank.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.4, duration = 0.45 },
+    kill_mid_artillery = { file = "assets/sfx_custom/kill_mid_artillery.ogg", pack = "elevenlabs", category = "impact", peak_db = -3.7, duration = 0.40 },
+    kill_mid_vanguard = { file = "assets/sfx_custom/kill_mid_vanguard.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.8, duration = 0.68 },
+    kill_mid_raider = { file = "assets/sfx_custom/kill_mid_raider.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.0, duration = 0.80 },
+    kill_mid_hexer = { file = "assets/sfx_custom/kill_mid_hexer.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.7, duration = 0.80 },
+    kill_mid_stalker = { file = "assets/sfx_custom/kill_mid_stalker.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.9, duration = 0.79 },
+    kill_gatekeeper_golem = { file = "assets/sfx_custom/kill_gatekeeper_golem.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.8, duration = 1.30 },
+    kill_greed_raider = { file = "assets/sfx_custom/kill_greed_raider.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.1, duration = 1.30 },
+    kill_abyss_necromancer = { file = "assets/sfx_custom/kill_abyss_necromancer.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.2, duration = 1.30 },
+    kill_rift_lord = { file = "assets/sfx_custom/kill_rift_lord.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.9, duration = 1.17 },
+    kill_thorn_queen = { file = "assets/sfx_custom/kill_thorn_queen.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.8, duration = 1.11 },
+    kill_forge_colossus = { file = "assets/sfx_custom/kill_forge_colossus.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.8, duration = 1.30 },
+    kill_harvester = { file = "assets/sfx_custom/kill_harvester.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.7, duration = 1.30 },
+    kill_abyss_king = { file = "assets/sfx_custom/kill_abyss_king.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.8, duration = 1.30 },
+    -- ElevenLabs 몬스터 피격음 (2026-12-03 — 재질에 맞춘 0.15~0.3초, 가장 큰 타격 직전부터 잘라 공용 피격음 크기에 맞췄다, 기본 파일 없음)
+    hit_slime = { file = "assets/sfx_custom/hit_slime.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.0, duration = 0.15 },
+    hit_goblin = { file = "assets/sfx_custom/hit_goblin.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.7, duration = 0.20 },
+    hit_ogre = { file = "assets/sfx_custom/hit_ogre.ogg", pack = "elevenlabs", category = "impact", peak_db = -4.4, duration = 0.20 },
+    hit_shield_bearer = { file = "assets/sfx_custom/hit_shield_bearer.ogg", pack = "elevenlabs", category = "impact", peak_db = -5.1, duration = 0.20 },
+    hit_shadow_assassin = { file = "assets/sfx_custom/hit_shadow_assassin.ogg", pack = "elevenlabs", category = "impact", peak_db = -3.0, duration = 0.18 },
+    hit_skeleton = { file = "assets/sfx_custom/hit_skeleton.ogg", pack = "elevenlabs", category = "impact", peak_db = -4.2, duration = 0.15 },
+    hit_mid_rusher = { file = "assets/sfx_custom/hit_mid_rusher.ogg", pack = "elevenlabs", category = "impact", peak_db = -3.7, duration = 0.18 },
+    hit_mid_tank = { file = "assets/sfx_custom/hit_mid_tank.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.8, duration = 0.20 },
+    hit_mid_artillery = { file = "assets/sfx_custom/hit_mid_artillery.ogg", pack = "elevenlabs", category = "impact", peak_db = -5.8, duration = 0.18 },
+    hit_mid_vanguard = { file = "assets/sfx_custom/hit_mid_vanguard.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.5, duration = 0.22 },
+    hit_mid_raider = { file = "assets/sfx_custom/hit_mid_raider.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.5, duration = 0.22 },
+    hit_mid_hexer = { file = "assets/sfx_custom/hit_mid_hexer.ogg", pack = "elevenlabs", category = "impact", peak_db = -3.2, duration = 0.22 },
+    hit_mid_stalker = { file = "assets/sfx_custom/hit_mid_stalker.ogg", pack = "elevenlabs", category = "impact", peak_db = -6.0, duration = 0.22 },
+    hit_gatekeeper_golem = { file = "assets/sfx_custom/hit_gatekeeper_golem.ogg", pack = "elevenlabs", category = "impact", peak_db = -8.0, duration = 0.28 },
+    hit_greed_raider = { file = "assets/sfx_custom/hit_greed_raider.ogg", pack = "elevenlabs", category = "impact", peak_db = -0.7, duration = 0.24 },
+    hit_abyss_necromancer = { file = "assets/sfx_custom/hit_abyss_necromancer.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.6, duration = 0.28 },
+    hit_rift_lord = { file = "assets/sfx_custom/hit_rift_lord.ogg", pack = "elevenlabs", category = "impact", peak_db = -10.0, duration = 0.28 },
+    hit_thorn_queen = { file = "assets/sfx_custom/hit_thorn_queen.ogg", pack = "elevenlabs", category = "impact", peak_db = -1.2, duration = 0.27 },
+    hit_forge_colossus = { file = "assets/sfx_custom/hit_forge_colossus.ogg", pack = "elevenlabs", category = "impact", peak_db = -2.7, duration = 0.28 },
+    hit_harvester = { file = "assets/sfx_custom/hit_harvester.ogg", pack = "elevenlabs", category = "impact", peak_db = -3.2, duration = 0.30 },
+    hit_abyss_king = { file = "assets/sfx_custom/hit_abyss_king.ogg", pack = "elevenlabs", category = "impact", peak_db = -6.9, duration = 0.28 },
+    -- ElevenLabs Music v2.5 밤 배경음 (2026-12-03 — 120 BPM 34마디 루프, tools/process_eleven_music.py · 기본 night_bgm.wav 와 같은 RMS)
+    night_bgm = { file = "assets/sfx_custom/night_bgm.ogg", pack = "elevenlabs_music", category = "loop", peak_db = -8.5, duration = 68.01 },
 }

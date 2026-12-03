@@ -3,7 +3,7 @@
 -- 패턴(systems/MidBossPatterns)도 여기 합쳐 같은 수명주기로 돌린다. 간격은 monster.intensity(달별 기믹 강도)로 나누고
 -- 강탈액·소환 수·반사 상한은 강도만큼 커진다.
 --   web   (던전 문지기 골렘)   : interval 초마다 무기가 놓인 진열장 칸 하나를 거미줄로 봉인 → 그 칸 무기는 사격 불가.
---                                플레이어가 그 칸을 clicks 번 클릭하면 해제 (Combat:hit_web)
+--                                플레이어가 그 칸을 clicks 번 클릭하면 해제 (Combat:hit_web), duration 초 뒤 저절로 풀린다
 --   greed (탐욕의 고블린 약탈자): 살아 있는 동안 interval 초마다 골드 steal 강탈. 처치하면 강탈액 x refund_mult 반환
 --   necro (심연의 사령술사)     : 해골 소환 + shield_time 초 동안 받는 피해의 reflect 비율을 방벽 내구도로 반사하는 붉은 보호막
 --                                  (보호막 하나당 반사 상한 reflect_cap)
@@ -46,7 +46,7 @@ PATTERNS.web = {
         end
         local index = self._rng:pick(candidates)
         if index ~= nil then
-            combat.webs[index] = DATA.web.clicks
+            combat:spin_web(index, DATA.web.clicks, DATA.web.duration)
             local x, y = Grid.cell_center(index)
             EventBus.emit("boss:web_spun", { index = index, x = x, y = y, clicks = DATA.web.clicks, from_x = monster.x, from_y = monster.y })
         end
@@ -183,6 +183,7 @@ function BossPatterns:spawned(monster)
 end
 
 function BossPatterns:update(dt)
+    self._combat:tick_webs(dt)          -- 거미줄 · 덩굴은 duration 초 뒤 저절로 풀린다
     for _, monster in ipairs(self._combat.monsters) do
         local pattern = not monster.dead and pattern_of(monster)
         if pattern and pattern.update ~= nil then

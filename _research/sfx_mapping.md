@@ -1,5 +1,135 @@
 # 상용 효과음 1차 매칭표 (`assets/sfx_custom/`)
 
+## 2026-12-03 — 되돌린 소리 · 몬스터 처치음 · 피격음 각 21종 · 밤 배경음
+
+- **기본 합성음으로 되돌림 (사람이 들어 보고):** `coin_tally`(새벽 정산 골드 카운트업) · `shop_door_bell`(손님 입장 종) · `coin_buy`(매입) ·
+  `scrub`(브러시 루프) · `uv_defect_reveal`(위조 · 결함 적발) · `uv_hum`(UV 스캐너 루프) · `seal_stamp`(계약서 밀랍 인장) —
+  `assets/sfx_custom/` 의 ogg 를 지웠고,
+  `tools/process_eleven_sfx.py` 의 `KEEP_BUILTIN` 이 다시 깔지 않는다 (단발 5종의 ElevenLabs 테이크는 `--tune` [C]~[F] 시안으로 남는다).
+- **몬스터 처치음 21종** (`kill_<몬스터 id>` — `combat:monster_killed` → `systems/AudioEvents.kill_sound`, 기본 파일 없음):
+  웨이브 9종은 0.3~0.45초, 중간 보스 4종 0.7~0.8초, 대보스 4종 · 분기 군주 4종 1.1~1.3초. 크기 기준 = 짧은 것은 `monster_hit`,
+  우두머리는 `forge_shatter` (`REFERENCE`). 한꺼번에 많이 쓰러지면 0.25초에 4번까지만(`data/audio.lua` 의 `kill_sounds`), 우두머리는 늘.
+  원본 `_raw_packs/sfx/elevenlabs/manifest_kill.tsv` (84 테이크) — 재현 `python tools/process_eleven_sfx.py _raw_packs/sfx/elevenlabs/manifest_kill.tsv`
+  (설정은 위와 같다 — prompt_influence 0.55, 테이크 4개, 약 277 크레딧).
+- **몬스터 피격음 21종** (`hit_<몬스터 id>` — `combat:damage_dealt` → `systems/AudioEvents.hit_sound`, 파일이 없으면 예전 공용
+  `monster_hit`): 몬스터의 재질에 맞춘 프롬프트(슬라임 = 끈적한 철퍽 · 방패병 = 쇠방패 쨍 · 해골 = 뼈 딱 · 흑요석 공성병 = 돌 깨짐 ·
+  용광로 거인 = 달군 쇠 + 김 …), 웨이브 0.15~0.2초 · 중간 보스 0.22초 · 대보스 · 분기 군주 0.28초. 쉴 새 없이 울리니 `from_main_hit` 이
+  가장 큰 타격(10 ms 에너지가 최대의 −6 dB 를 처음 넘는 곳) 20 ms 앞에서 자른다(타격이 소리 가운데 있는 테이크가 많았다).
+  크기 기준 `monster_hit`. 한꺼번에 0.1초에 2번까지(`hit_sounds` — 예전 공용 피격음의 간격 0.05초와 같다, 우두머리는 소리마다의 간격만).
+  원본 `manifest_hit.tsv` (84 테이크 · 약 140~168 크레딧) — 재현 `python tools/process_eleven_sfx.py _raw_packs/sfx/elevenlabs/manifest_hit.tsv`.
+- **밤 배경음 `night_bgm`** — ElevenLabs Music v2.5 (`eleven_music_v2_5`, 75초 · instrumental, 3 테이크 · 약 3,375 크레딧),
+  플로우의 `night_bgm` 노드. 원본 `_raw_packs/music/elevenlabs/night_bgm_<테이크>.mp3`. `python tools/process_eleven_music.py night_bgm
+  _raw_packs/music/elevenlabs/night_bgm_*.mp3` 가 테이크마다 이음매를 찾는다 — 설치 = `8AdcmH` 3.82~71.83초 = 68.01초(120 BPM 34마디),
+  이음매 앞뒤 특징 유사도 0.60(무작위 지점 0.00 ± 0.14 · 반 박자 어긋나면 0.26), 0.4초 크로스페이드, 기본 `night_bgm.wav` 와 같은 RMS
+  (−23.2 dBFS · 피크 −8.5 dBFS), 44.1 kHz 스테레오 Vorbis q5 1.3 MB. `X1fEdy` 는 끝 4초가 페이드아웃, `vrQ9q2` 는 이음매 유사도 0.34 —
+  바꾸려면 `--pick vrQ9q2`.
+
+| 슬롯 | 프롬프트 (duration_seconds) | 설치한 테이크 | 길이 |
+|---|---|---|---:|
+| `kill_slime` | Short wet gelatinous splat as a small slime bursts, quick gooey squelch, dry close-mic (0.5) | `BvYUKk…` | 0.29s |
+| `kill_goblin` | Short high-pitched goblin death squeal cut off by a small body thud, quick and dry (0.5) | `SbYjpF…` | 0.35s |
+| `kill_ogre` | Short deep ogre death grunt with a heavy body thud on stone, quick, dry (0.6) | `VgC1QS…` | 0.45s |
+| `kill_shield_bearer` | Short clang of a heavy iron shield dropping onto stone with a brief armor rattle (0.6) | `CDByNG…` | 0.45s |
+| `kill_shadow_assassin` | Short dark whispery hiss as a shadow creature dissolves into smoke, quick airy whoosh (0.5) | `0u5b7S…` | 0.35s |
+| `kill_skeleton` | Short dry clatter of a skeleton's bones collapsing onto stone, quick (0.5) | `urdzJM…` | 0.40s |
+| `kill_mid_rusher` | Short demonic hound yelp ending in a crackling magical fizz, quick (0.5) | `oPEbaa…` | 0.40s |
+| `kill_mid_tank` | Short heavy crack of obsidian rock armor shattering into chunks, deep and dry (0.6) | `8z434O…` | 0.45s |
+| `kill_mid_artillery` | Short arcane energy implosion with a glassy crack and fizzle, quick magical pop (0.5) | `2jfJY9…` | 0.40s |
+| `kill_mid_vanguard` | Armored warrior collapsing, steel plates crashing onto stone with a final low groan (1.0) | `vLJQfU…` | 0.68s |
+| `kill_mid_raider` | Goblin chieftain death screech followed by a handful of coins spilling onto stone (1.0) | `CDDm8N…` | 0.80s |
+| `kill_mid_hexer` | Plague shaman death, a guttural wheeze with a bubbling toxic hiss and rattling bone charms (1.0) | `6GZBVb…` | 0.80s |
+| `kill_mid_stalker` | Shadow stalker vanishing, a sharp reversed whoosh and ghostly rasp sucked into a magical rift (1.0) | `puZwTr…` | 0.77s |
+| `kill_gatekeeper_golem` | Stone golem crumbling apart, deep rock cracks and boulders collapsing with a low rumble (1.5) | `4WtKBO…` | 1.30s |
+| `kill_greed_raider` | Greedy goblin boss death cry followed by a burst of gold coins scattering across stone (1.5) | `3vbD63…` | 1.30s |
+| `kill_abyss_necromancer` | Necromancer death, a ghostly wail swallowed by a dark magical implosion and clattering bones (1.5) | `AQcSW4…` | 1.30s |
+| `kill_rift_lord` | Dimensional rift lord defeated, a warping tear collapsing inward with a heavy sub-bass boom (1.5) | `1ud9Qi…` | 1.17s |
+| `kill_thorn_queen` | Thorn queen death, thick vines snapping and dry wood splintering with a fading creature hiss (1.5) | `aRGRc6…` | 1.11s |
+| `kill_forge_colossus` | Molten forge giant collapsing, hissing steam, cracking hot metal and a heavy iron crash (1.5) | `FOsr26…` | 1.30s |
+| `kill_harvester` | Soul harvester death, many ghostly whispers rushing away and a scythe clanging onto stone (1.5) | `Ae4rAN…` | 1.30s |
+| `kill_abyss_king` | Abyss king defeated, a deep demonic roar cut short by a massive dark energy implosion and rumble (1.5) | `JfwrB7…` | 1.30s |
+
+| 피격음 슬롯 | 프롬프트 (duration_seconds) | 설치한 테이크 | 길이 |
+|---|---|---|---:|
+| `hit_slime` | Single short wet squishy slap on a jelly blob, tiny gooey plop, dry close-mic (0.5) | `W5pjVs…` | 0.15s |
+| `hit_goblin` | Single short thwack on a small leathery creature with a tiny grunt, quick, dry close-mic (0.5) | `DHtjXP…` | 0.20s |
+| `hit_ogre` | Single short heavy meaty punch on a huge thick-skinned body, deep fleshy thud, dry close-mic (0.5) | `15xGJh…` | 0.20s |
+| `hit_shield_bearer` | Single short sword strike on a heavy iron shield, sharp metallic clank, dry close-mic (0.5) | `4biri3…` | 0.20s |
+| `hit_shadow_assassin` | Single short muffled hit on dark cloth with a faint shadowy whoosh, quick, dry close-mic (0.5) | `8WFzcu…` | 0.18s |
+| `hit_skeleton` | Single short hollow bone clack, a strike on a dry skeleton, quick, dry close-mic (0.5) | `428JS8…` | 0.15s |
+| `hit_mid_rusher` | Single short hit on a demonic hound's hide with a tiny crackle of magic, quick, dry close-mic (0.5) | `1EkG0Q…` | 0.18s |
+| `hit_mid_tank` | Single short strike chipping hard obsidian rock armor, glassy stone crack, dry close-mic (0.5) | `8iaWC3…` | 0.20s |
+| `hit_mid_artillery` | Single short hit on a crackling arcane ward, quick magical zap, dry close-mic (0.5) | `NI9pXQ…` | 0.18s |
+| `hit_mid_vanguard` | Single short blow on thick steel plate armor, heavy dull clang, dry close-mic (0.5) | `yoDthW…` | 0.22s |
+| `hit_mid_raider` | Single short punch on leather armor with a small jingle of coins, quick, dry close-mic (0.5) | `WesEPp…` | 0.22s |
+| `hit_mid_hexer` | Single short hit on a robed shaman, rattling bone charms and a wet toxic hiss, quick, dry (0.5) | `GkVEkN…` | 0.22s |
+| `hit_mid_stalker` | Single short slash through a shadow creature, airy ghostly whoosh impact, quick, dry (0.5) | `EDu8YP…` | 0.22s |
+| `hit_gatekeeper_golem` | Single short heavy strike on a stone golem, solid rock knock with a few falling pebbles, dry (0.5) | `BDJwPI…` | 0.28s |
+| `hit_greed_raider` | Single short heavy thump on a fat creature carrying a sack of gold coins that rattle, dry (0.5) | `MxnMut…` | 0.24s |
+| `hit_abyss_necromancer` | Single short hit on a dark magic barrier, hollow bone knock with a brief ghostly hum, dry (0.5) | `N9nKeW…` | 0.28s |
+| `hit_rift_lord` | Single short strike on a dimensional rift creature, warped distorted thump with a glassy shimmer (0.5) | `CMNmFO…` | 0.28s |
+| `hit_thorn_queen` | Single short strike on thick thorny vines and bark, woody crack, dry close-mic (0.5) | `cNM8eh…` | 0.27s |
+| `hit_forge_colossus` | Single short strike on hot molten iron armor, ringing clang with a quick steam hiss (0.5) | `NXzISs…` | 0.28s |
+| `hit_harvester` | Single short hit on a ghostly reaper, hollow bone knock with a brief whispering echo (0.5) | `9WVkyi…` | 0.30s |
+| `hit_abyss_king` | Single short heavy blow on dark abyssal armor, deep metallic thud with a low demonic rumble (0.5) | `8Q74Pf…` | 0.28s |
+
+## ElevenLabs 효과음 39종 (2026-12-02 — 아래 1차 매칭표보다 우선, 그중 7종은 위에서 되돌렸다)
+
+- **생성:** ElevenLabs Sound Effects v3 (`eleven_text_to_sound_v3`, prompt_influence 0.55, 루프 2종은 `loop`), 소리마다 3~4 테이크.
+  ElevenLabs 플로우 `sH6ASdJuOgcSmx4nMgrf` 에 소리 이름을 라벨로 단 노드 39개가 남아 있어 같은 설정으로 다시 돌릴 수 있다.
+- **원본:** 받은 mp3 테이크와 목록은 `_raw_packs/sfx/elevenlabs/` (`manifest.tsv` — git · 빌드 제외). 지금 설치본 재현 =
+  `python tools/process_eleven_sfx.py _raw_packs/sfx/elevenlabs/manifest.tsv --pick seal_stamp=iSko0p`
+- **가공:** `python tools/process_eleven_sfx.py <manifest.tsv> [--pick 이름=테이크ID] [--sheet <폴더>]` — 앞 무음 −40 dB · 꼬리 −50 dB
+  트리밍, 소리별 최대 길이 + 페이드, 대체하는 기본 소리(`assets/sfx/<이름>.wav`)와 같은 순간 라우드니스(가장 큰 100 ms 의 RMS)로
+  맞춤(피크 −1 dBFS, 넘치면 룩어헤드 리미터로 최대 6 dB), 루프는 50 ms 이음매 크로스페이드, 44.1 kHz OGG Vorbis q5.
+  테이크 순위 = 휴리스틱(어택 · 타격 수 · 잘린 꼬리 · 클리핑 · 리미터로도 모자란 크기) → 1위가 `assets/sfx_custom/<이름>.ogg`,
+  1~4위가 `tools/sfx_drafts/c~f/<이름>.wav` (`--tune` 효과음 탭 [C]~[F], 무음 테이크는 뺀다).
+- **사람이 고친 선택:** `seal_stamp` = 4위였던 `iSko0p`(짧고 깨끗한 쿵 — 나머지는 긴 잡음 꼬리), `supply_low` 는 첫 프롬프트가
+  길게 한 번 울리는 종이라 프롬프트를 바꿔 다시 만들었다, `ui_click` 은 버튼마다 울려 0.15초로 자른다.
+- **크기 메모:** 뾰족한 자연음이라 리미터로도 원래 크기에 못 미친 소리 — `forge_fail` −7 dB · `coin_buy` −5 dB · `forge_crack` −4 dB
+  (나머지는 ±3 dB 안). 들어 보고 작으면 `--tune` 효과음 탭의 볼륨으로 올린다.
+
+| 슬롯 | 프롬프트 (duration_seconds) | 설치한 테이크 | 길이 |
+|---|---|---|---:|
+| `ui_click` | Single short crisp click of a small brass button on an iron panel, dry, close-mic (0.5) | `Q7t5NY…` | 0.15s |
+| `flaw_found` | Small brass click followed by a soft clear glass chime, short appraisal ping (0.8) | `TsdkEt…` | 0.80s |
+| `coin_buy` | Small handful of gold coins dropped onto a wooden counter, short bright jingle (0.7) | `fUGukZ…` | 0.59s |
+| `forge_charge` | Rising magical energy charge-up hum with crackling embers, building tension (1.0) | `URRBuH…` | 0.86s |
+| `forge_success` | Bright ringing anvil hit followed by a short triumphant magical chime, success sting (1.2) | `AeBTuU…` | 1.01s |
+| `forge_fail` | Dull failed hammer strike on metal, low clank with a descending fizzle of dying sparks (1.0) | `U1Cv9Q…` | 1.00s |
+| `forge_heat` | Short whoosh of forge bellows flaring the fire, roaring flame burst (0.6) | `196iga…` | 0.60s |
+| `forge_overclock_ok` | Massive anvil strike with a long bright magical golden ringing shimmer (1.8) | `93UFZW…` | 1.28s |
+| `forge_shatter` | Metal blade shattering into pieces, harsh crack and scattering metal shards (1.4) | `7xJloN…` | 1.21s |
+| `forge_strike` | Heavy blacksmith hammer striking a hot iron anvil, single sharp metallic clang with a short ring, close-mic (0.8) | `WidakB…` | 0.50s |
+| `forge_breakthrough` | Powerful magical breakthrough, deep impact boom swelling into a bright ascending shimmer (2.0) | `1cQDVw…` | 1.41s |
+| `forge_crack` | Sharp crack of cooling iron splitting, brittle metallic snap (0.6) | `bwTTdQ…` | 0.18s |
+| `resonance_burst` | Huge arcane energy burst, deep whoomp with shimmering crystalline resonance swelling outward (1.8) | `3ggENM…` | 1.52s |
+| `uv_defect_reveal` | Ominous magical reveal sting, dissonant glassy zap with a low hiss (0.7) | `317dm4…` | 0.68s |
+| `coin_tally` | Quick series of small gold coins clinking as they are counted and stacked on wood (1.0) | `2wk0ki…` | 0.83s |
+| `shop_door_bell` | Small brass bell above a shop door jingling as the door opens (1.4) | `0Ske2K…` | 1.35s |
+| `guest_footsteps_out` | Leather boots walking away on old wooden floorboards, four footsteps fading out (1.6) | `1yXnIb…` | 1.47s |
+| `supply_low` | Two short dull metallic warning beeps in quick succession, low pitch, muted alarm (0.8) | `FyCLwi…` | 0.51s |
+| `forge_dud` | Dull heavy thud of metal hitting metal, muted clunk with no ring (0.5) | `mmzCfR…` | 0.48s |
+| `midboss_horn` | Deep ominous war horn blast echoing in the distance (2.0) | `DWqeWo…` | 1.89s |
+| `overclock_on` | Heavy iron lever pulled down with a clunk, then a surging electric hum (1.0) | `8oCTpP…` | 0.84s |
+| `intro_thunder` | Close thunder crack with a deep rolling rumble, violent magical storm (3.0) | `xgJBgA…` | 2.70s |
+| `seal_stamp` | Wax seal stamp pressed firmly onto thick parchment on a wooden desk, soft solid thump (0.6) | `iSko0p…` | 0.60s |
+| `iris_brass` | Brass mechanical iris shutter closing, quick metallic ratcheting slide (0.8) | `19SSEk…` | 0.50s |
+| `shutter_slam` | Heavy wooden shop shutter with iron bands slamming down shut, loud bang with a short rattle (1.3) | `K7isuZ…` | 1.08s |
+| `bolt_unlock` | Heavy iron door bolt sliding open with a solid clunk (0.9) | `OEvO9p…` | 0.72s |
+| `title_thunder` | Distant thunder rumbling across the sky at night, long low roll (3.5) | `87LM7d…` | 3.43s |
+| `sign_creak` | Old wooden hanging sign creaking once on rusty iron chains (0.6) | `0JxKRQ…` | 0.60s |
+| `seal_clue_found` | Delicate silver bell chime with a faint magical shimmer, discovery (1.3) | `I4zwGK…` | 1.16s |
+| `master_toll` | Single deep cathedral bell toll, ominous, long resonant decay (3.0) | `HgSfKb…` | 2.57s |
+| `aegis_break` | Magical barrier shattering like a giant pane of glass, powerful crystalline explosion (1.2) | `1J5mkt…` | 1.00s |
+| `chain_burst` | Punchy explosive burst of gold coins scattering with bright jingling sparkle (1.0) | `llRLiu…` | 1.00s |
+| `absorb_pull` | Magical suction whoosh, swirling energy being pulled inward, rising (0.8) | `3qdnrY…` | 0.48s |
+| `absorb_land` | Soft magical metallic thump as energy is absorbed into a blade, short shimmering ring (0.5) | `6ZqUiL…` | 0.48s |
+| `grade_reveal_rare` | Bright magical two-note chime rising upward, clear and sparkly (1.0) | `3REbQd…` | 0.91s |
+| `grade_reveal_unique` | Magical ascending harp arpeggio with sparkling chimes, treasure reveal (1.5) | `22GKrF…` | 1.34s |
+| `grade_reveal_legendary` | Legendary treasure reveal, deep low impact swelling into a golden shimmering choir chord (2.5) | `5ojOMb…` | 2.11s |
+| `uv_hum` | Steady low magical electric hum of a glowing lens, continuous, smooth (3.0, loop) | `EVfvnw…` | 2.95s |
+| `scrub` | Stiff bristle brush scrubbing wet metal, continuous rhythmic back and forth scrubbing (3.0, loop) | `AHhB0t…` | 2.95s |
+
 - **변환 규격:** `44.1kHz`, `OGG Vorbis (q=5)`, 앞뒤 무음 트리밍(`-45 dB`), 카테고리별 피크 정규화(전투/망치/패링/팡파르 `-1.0 dB`, 동전/종/환경 `-2.0 ~ -3.5 dB`, UI 클릭 `-4.5 dB`, 미세 탭/루프 `-5.5 ~ -7.0 dB`)
 - **교체 방법:** `love . --tune` → `F9` → `[효과음]` 탭에서 청음 후, 변경하고 싶은 슬롯은 아래 대체 후보 1·2 원본 파일로 변환해 `assets/sfx_custom/<슬롯>.ogg`에 덮어쓰고 `[오디오 파일 다시 읽기]`를 누르면 즉시 반영됩니다.
 - **기존 더빙(`assets/voices/`) 대체:** 권리 관계가 불명확한 `edge-tts` 더빙 참조를 제거하고 `guest_greet_1`, `guest_greet_2`, `guest_caught` 3종 CC0 반응 효과음으로 대체했습니다.

@@ -68,7 +68,7 @@ return {
     },
 
     auction = {
-        tip = { price = "경매가 {price} G\n시세 x{ratio}", offer = "제시 {price} G\n시세 x{ratio}", want = "{star}성 이상", gauge = "게이지 +{points}" },
+        tip = { price = "경매가 {price} G\n시세 x{ratio}", offer = "제시 {price} G\n시세 x{ratio}", want = "{star}성 이상", gauge = "게이지 +{points}", ward = "보유 {count}\n파괴 1회를 하락으로" },
         start = "경매 시작",
         running = "경매 진행 중",
         used = "오늘 경매 끝",
@@ -80,6 +80,8 @@ return {
         lot_forge = "+{min}~+{max} 고강화 완제품",
         lot_buy = "정가 {min}~{max}% 고가 매입",
         lot_catalyst = "진화 촉매",
+        lot_ward = "파괴 방지권 {min}~{max} G",
+        ward = "용광로 파괴 방지권",
         limit = "제한 시간 {seconds}초",
         today = "오늘 {count} / {max}",
         gold = "보유 {gold} G",

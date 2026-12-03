@@ -32,6 +32,8 @@ end
 local function wanted(w, listing, budget)
     if listing.catalyst ~= nil then
         return true
+    elseif listing.ward then
+        return false                 -- AI 는 파괴 위험 없는 단계까지만 강화한다
     end
     local item = listing.item
     if not item:is_weapon() then

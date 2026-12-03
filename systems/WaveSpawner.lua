@@ -102,7 +102,7 @@ function WaveSpawner:new(day, rng, schedule, modifiers, wave_day)
     self._interval = WaveCrowd.interval(wave_day)
     self._timer = WAVES.first_delay
     self._elapsed = 0
-    self.threat = WaveCrowd.threat(wave_day, modifiers.endless, modifiers.hp_ramp)    -- 날마다 강해지는 마물 (밤 시작 알림 · 새벽 막대가 읽는다)
+    self.threat = WaveCrowd.threat(wave_day, modifiers.endless, (modifiers.hp_ramp or 1) * (modifiers.month_hp or 1))    -- 날마다 강해지는 마물 (밤 시작 알림 · 새벽 막대가 읽는다)
     self._hp_scale = self.threat.hp * (modifiers.hp_mult or 1)
     self._damage_scale = self.threat.damage * (modifiers.damage_mult or 1)
     self._speed_mult = modifiers.speed_mult or 1

@@ -48,7 +48,10 @@ local function check_ramp()
     w.gold = 1e6
     check(w:start_night(), "night 30 starts")
     local base = WaveCrowd.threat(w:wave_day(30), nil).hp * (w:night_modifiers().hp_mult or 1)
-    check(near(w.combat.threat.hp, base * MODES.broker.hp_ramp, 1e-6), "the night's threat carries the broker day-30 ramp")
+    local month_hp = 1 + require("data.waves").monthly_hp * 2              -- 30일 = 세 번째 달: 10일마다 +30%p 두 번
+    check(near(w:night_modifiers().month_hp, month_hp, 1e-9), "day 30 monsters carry two 10-day HP steps")
+    check(near(w.combat.threat.hp, base * MODES.broker.hp_ramp * month_hp, 1e-6),
+        "the night's threat carries the broker day-30 ramp and the 10-day HP steps")
     w:destroy()
     local PORTAL = require("data.portal_combat")
     local camp = require("systems.Workshop")({ difficulty = "master_trace" })

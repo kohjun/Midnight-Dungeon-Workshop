@@ -51,7 +51,7 @@ end
 -- 중간 보스 확정 보상: 연마석 + 보너스 골드
 function Drops:_midboss_reward(payload)
     local reward, workshop = WAVES.midboss.reward, self._workshop
-    local gold = reward.gold + reward.gold_per_month * (Calendar.month(workshop.day) - 1)
+    local gold = math.floor((reward.gold + reward.gold_per_month * (Calendar.month(workshop.day) - 1)) * workshop:gold_growth() + 0.5)
     workshop:add_stones(reward.stones, "drop")
     workshop:add_gold(gold, "midboss")
     EventBus.emit("combat:midboss_slain", { monster = payload.monster, gold = gold, stones = reward.stones, x = payload.x, y = payload.y })

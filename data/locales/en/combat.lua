@@ -50,7 +50,7 @@ return {
         trait_knockback = "Knockback resistance {pct}%",
         trait_winter = "Winter hide: damage taken -{pct}%",
         trait_interference = "Rift interference: damage taken -{pct}%",
-        gimmick_web = "Webs a weapon cell every {interval}s — click {clicks} times to clear",
+        gimmick_web = "Webs a weapon cell for {duration}s every {interval}s — click {clicks} times to clear",
         gimmick_greed = "Steals {steal} G every {interval}s — kill it before the wall for x{mult} back",
         gimmick_necro = "Summons skeletons\nCrimson shield reflects {pct}% of damage taken",
         gimmick_rift = "Swaps physical ↔ elemental immunity every {interval}s",

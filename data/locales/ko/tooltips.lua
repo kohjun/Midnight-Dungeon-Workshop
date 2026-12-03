@@ -49,7 +49,7 @@ return {
         summon = {
             title = "손님 호출 {cost} G",
             body = "하루 {cap}명\n아침 {free}명 무료",
-            rule = "유료 {base} G → +{step} G씩",
+            rule = "유료 {costs} G",
             today = "오늘 {count} / {cap}\n아침 초기화",
         },
         settings = {

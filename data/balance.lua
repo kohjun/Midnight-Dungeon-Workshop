@@ -8,14 +8,13 @@ return {
         -- 시작 지급 유물: 튜토리얼이 아닌 런은 진열장 cell 칸에 이 유물을 두고 시작한다 (무기 없이 밤을 맞는 소프트락 방지)
         starter_items = { { id = "flame_sword", grade = "common", cell = 12 } },
         -- 하루 정규 손님 daily_cap 명: 첫 free_visits 명은 아침에 무료로 찾아오고(작업대가 비어 있으면 저절로, 아니면 [손님 호출] 0 G),
-        -- 그 뒤는 [손님 호출] 유료 — n 번째 유료 호출 = base_cost + step_cost × (n − 1). 할인(영구 스탯 · [공방 개조] 흥정)은 그 뒤에 빼고
+        -- 그 뒤는 [손님 호출] 유료 — n 번째 유료 호출 = paid_costs[n] (목록보다 많으면 마지막 값). 할인(영구 스탯 · [공방 개조] 흥정)은 그 뒤에 빼고
         -- min_cost 아래로는 안 내려간다. daily_cap 을 다 부르면 [손님 호출]은 "5/5 마감" — 다음 날 아침 초기화.
         -- 돌발 이벤트 손님(Appraisal:present_special — is_special_visit)은 이 상한을 쓰지 않는다
         summon = {
             daily_cap = 5,
             free_visits = 1,
-            base_cost = 100,
-            step_cost = 40,
+            paid_costs = { 50, 80, 120, 150 },  -- 2 · 3 · 4 · 5번째 손님 (2026-12-03 — 예전 100 + 40씩)
             min_cost = 50,
         },
     },
@@ -83,6 +82,10 @@ return {
     dawn = { flawless_base = 5, flawless_per_day = 2 },      -- 골드 = base + per_day × 일차
 
     economy = {
+        -- 10일(1개월)마다 골드 수입 +monthly_gold (기존 대비 — 1~10일 x1 · 11~20일 x1.2 · 21~30일 x1.4 …, 2026-12-03 사람이 정한 값):
+        --   진열 수익 · 처치 골드 · 새벽 무피해 보너스 · 중간 보스 · 분기 군주 보상 · 저주 계약 · 무기 스킬 · 포탈 보상
+        --   (매각 · 경매 · 돌발 용사 · 의뢰 보상은 그대로 — WorkshopEconomy:gold_growth)
+        monthly_gold = 0.2,
         daily_income_ratio = 0.60,  -- 일일 수익 = 기본 판매가(원형 가치 × 감정 등급 × 결함) × 비율 (유료 손님 호출에 맞춰 0.25 → 0.40, 암시장 장물아비 제거 뒤 0.44, 공짜 UV · 정화수 보충을 없앤 뒤 0.47, 패치 G 유물 골드 효과 하향 뒤 0.60)
         -- 진열 수익 체감: 수익이 큰 유물 income_full 점까지는 전액, 그 밖의 유물은 income_tail_share 만 (systems/DayCycle —
         -- 진열장이 5x5 로 넓어진 후반에 골드가 눈덩이처럼 불어나지 않게, 진열품이 적은 초반은 그대로)

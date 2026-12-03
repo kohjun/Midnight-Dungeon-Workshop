@@ -3,7 +3,7 @@
 -- 비활성(enabled 가 false) 버튼은 어둡게 그리고 클릭을 차단한다. 누를 때마다 "ui:button_pressed" 를 발행한다 (효과음).
 -- 누를 수 있는 버튼 위에 포인터가 있으면 update 가 커스텀 커서 "hover" 를 요청한다 (ui/CursorManager, 우선순위 1).
 -- label 은 문자열 또는 문자열을 반환하는 함수 (언어 전환에 바로 반응하려면 함수).
--- opts: { on_click, enabled = fn, active = fn, visible = fn, style = "normal"|"accent"|"danger"|"tool",
+-- opts: { on_click, enabled = fn, active = fn, visible = fn, style = "normal"|"accent"|"danger"|"tool"|"primary",
 --         hidden = bool (그리기는 다른 뷰가 담당), disabled_message = string | fn → string,
 --         key_hint = string (모서리 단축키), icon = ui/Icons 이름,
 --         layout = "row"(기본: 아이콘 + 글자 한 줄) | "tile"(큰 아이콘 위 · 글자 아래 — 도구 선반),
@@ -31,6 +31,7 @@ local STYLE_COLORS = {
     normal = "button",
     accent = "button_accent",
     danger = "button_danger",
+    primary = "button_primary",     -- 주 실행 버튼: 스킨 btn_primary(붉은 밀랍) — 없으면 이 색
     tool = "button_tool",
 }
 local SHAKE_PIXELS = 6
@@ -208,7 +209,7 @@ function Button:_draw_tile(r, text_color, alpha)
     local gauge = self._opts.gauge
     local top = -r.h / 2
     if icon ~= nil then
-        Icons.draw(icon, 0, top + 12 + TILE_ICON / 2, TILE_ICON, text_color, alpha)
+        ButtonDecor.tile_icon(icon, 0, top + 12 + TILE_ICON / 2, TILE_ICON, text_color, alpha)
     end
     local font = Draw.font("button_small")
     Draw.label_text(self:label_text(), -r.w / 2 + 2, top + TILE_ICON + 20, r.w - 4, "center", "button_small", text_color, alpha)
@@ -245,7 +246,14 @@ function Button:draw()
     love.graphics.scale(self:scale())
     local state = not (enabled or active) and "disabled" or ((active or self._anim.press > 0.3) and "pressed"
         or (self._anim.hover > 0.5 and "hover" or "normal"))
-    local skinned = UiSkin.button(state, -r.w / 2, -r.h / 2, r.w, r.h, 1, fill)  -- assets/ui 의 btn_* 4상태 × 스타일 색 (없으면 코드 몸체)
+    local skinned = false
+    local style = self._opts.style or "normal"
+    local art = style == "primary" and "btn_primary" or (style == "normal" and "btn_secondary" or nil)
+    if art ~= nil and enabled and not active then     -- 원화 버튼: 밀랍 주 실행 · 철제 보조 (색을 곱하지 않는다 — 호버 · 눌림은 밝기만)
+        local k = state == "pressed" and 0.78 or 0.88 + 0.12 * self._anim.hover
+        skinned = UiSkin.draw(art, -r.w / 2, -r.h / 2, r.w, r.h, { color = { k, k, k } })
+    end
+    skinned = skinned or UiSkin.button(state, -r.w / 2, -r.h / 2, r.w, r.h, 1, fill)  -- assets/ui 의 btn_* 4상태 × 스타일 색 (없으면 코드 몸체)
     if not skinned then
         draw_body(r, fill, active and colors.accent or colors.panel_border, active and 0.6 or self._anim.press, enabled or active)
     end
@@ -269,7 +277,7 @@ function Button:draw()
         love.graphics.setColor(0, 0, 0, DISABLED_SHADE)
         love.graphics.rectangle("fill", -r.w / 2, -r.h / 2, r.w, r.h, CORNER, CORNER)
     end
-    if self._opts.emphasis then
+    if self._opts.emphasis and self._opts.style ~= "primary" then     -- 밀랍 버튼은 제 황동 틀이 있어 테를 겹치지 않는다
         ButtonDecor.emphasis(r, enabled, CORNER)
     end
     if self._opts.gold_hover and self._anim.hover > 0.01 then     -- 호버 시 금빛 테두리
