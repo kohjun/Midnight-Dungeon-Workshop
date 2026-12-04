@@ -2,11 +2,18 @@
 ElevenLabs Music takes -> a seamless game music loop (assets/sfx_custom/<name>.ogg, loaded before assets/bgm/<name>.wav).
 
     python tools/process_eleven_music.py <name> <take.mp3> [<take.mp3> ...] [--pick <id>] [--dry-run]
+                                         [--ref <loudness.wav|ogg>] [--out <file.ogg>] [--whole] [--min-loop <s>] [--limit]
 
 name      : the loop's key in data/audio.lua (e.g. night_bgm) - its built-in assets/bgm/<name>.wav sets the loudness
 take.mp3  : downloaded takes (the 2026-12-03 night_bgm takes are in _raw_packs/music/elevenlabs/, out of git and the
             build); the take id = the part of the file name after the last "_" (night_bgm_8AdcmH.mp3 -> 8AdcmH)
 --pick    : install this take instead of the best-scoring one (id or its first letters)
+--ref     : match this file's loudness instead of assets/bgm/<name>.wav (new loops that have no built-in file)
+--out     : write here instead of assets/sfx_custom/<name>.ogg (new loops are the only file: assets/bgm/<name>.ogg)
+--min-loop: shortest loop considered (default MIN_LOOP) - a theme that keeps building rarely matches itself 48 s later
+--limit  : pull rare loud peaks (wood pops) down with a look-ahead limiter instead of lowering the whole loop
+--whole   : the take already loops (ElevenLabs Sound Effects "Loop: On" ambience) - keep it whole, only level it;
+            the best take is the one whose end runs most smoothly into its start
 
 Per take: decode (ffmpeg, stereo 44.1 kHz) -> cut a faded-out tail (1 s RMS 8 dB under the median) -> find the loop
 (start a, end b): frames every 20 ms carry 48 log-spaced band energies (timbre and harmony) + spectral flux (rhythm);
@@ -79,14 +86,14 @@ def features(mono):
     return tone, flux
 
 
-def find_loop(mono, end):
+def find_loop(mono, end, min_loop=MIN_LOOP):
     tone, flux = features(mono[:end])
     n = len(flux)
     before, after = int(BEFORE * RATE / HOP), int(AFTER * RATE / HOP)
     kernel = np.ones(before + after)
     best = (-9.0, 0, 0)
     first = max(before, int(CROSSFADE * RATE / HOP) + 1)
-    for lag in range(int(MIN_LOOP * RATE / HOP), n - first - after):
+    for lag in range(int(min_loop * RATE / HOP), n - first - after):
         tone_sim = np.einsum("ij,ij->i", tone[:n - lag], tone[lag:])
         flux_sim = flux[:n - lag] * flux[lag:]
         score = (np.convolve(tone_sim, kernel, "valid") + 0.25 * np.convolve(flux_sim, kernel, "valid")) / len(kernel)
@@ -121,8 +128,25 @@ def make_loop(x, a, b):
     return loop
 
 
-def level(loop, reference):
+def limit(y, attack=0.005, release=0.12):
+    """Look-ahead peak limiter: each over-ceiling peak is pulled down to the ceiling, ramping in over `attack` and
+    back out over `release` (for crackling ambience whose rare pops are 20 dB above the bed)."""
+    peak = np.max(np.abs(y), axis=1)
+    need = np.minimum(1.0, PEAK_CEILING / np.maximum(peak, 1e-12))
+    ahead = int(attack * RATE)
+    padded = np.concatenate([need, np.ones(ahead)])
+    held = np.minimum.reduce([padded[i:i + len(need)] for i in range(ahead + 1)])   # 다가오는 피크를 미리 본다
+    gain, g, k = np.empty_like(held), 1.0, 1.0 / (release * RATE)
+    for i, h in enumerate(held):
+        g = h if h < g else min(h, g + k)
+        gain[i] = g
+    return y * gain[:, None]
+
+
+def level(loop, reference, limited=False):
     y = loop * (reference / rms(loop))
+    if limited:
+        y = limit(y)
     peak = float(np.max(np.abs(y)))
     return y * (PEAK_CEILING / peak) if peak > PEAK_CEILING else y
 
@@ -133,23 +157,40 @@ def write_ogg(path, stereo):
                     "-c:a", "libvorbis", "-q:a", "5", path], input=stereo.astype(np.float32).tobytes(), check=True)
 
 
+def seam(mono):
+    """How smoothly a take that is meant to loop runs from its end into its start (1 = same waveform)."""
+    span = int(0.05 * RATE)
+    tail, head = mono[-span:], mono[:span]
+    jump = abs(float(mono[-1] - mono[0])) / (rms(mono) * 4)
+    level_match = min(rms(tail), rms(head)) / max(rms(tail), rms(head))
+    return level_match - jump
+
+
+def option(argv, name):
+    return argv[argv.index(name) + 1] if name in argv else None
+
+
 def main(argv):
-    args = [a for a in argv if not a.startswith("--")]
+    values = {option(argv, k) for k in ("--pick", "--ref", "--out", "--min-loop")} - {None}
+    args = [a for a in argv if not a.startswith("--") and a not in values]
     if len(args) < 2:
         print(__doc__)
         return 1
-    pick = argv[argv.index("--pick") + 1] if "--pick" in argv else None
-    if pick is not None:
-        args.remove(pick)
+    pick, whole = option(argv, "--pick"), "--whole" in argv
     name, takes = args[0], args[1:]
-    reference = rms(decode(os.path.join(ROOT, "assets", "bgm", name + ".wav"), 1)[:, 0])
+    ref = option(argv, "--ref") or os.path.join(ROOT, "assets", "bgm", name + ".wav")
+    reference = rms(decode(ref, 1)[:, 0])
     results = []
     for path in takes:
         take = os.path.splitext(os.path.basename(path))[0].rsplit("_", 1)[-1]
         x = decode(path)
         mono = x.mean(axis=1)
+        if whole:
+            results.append((seam(mono), take, x, 0, len(x), 1.0, len(x)))
+            print("%-8s whole %5.2fs  seam %.3f" % (take, len(x) / RATE, results[-1][0]))
+            continue
         end = usable_end(mono)
-        score, a, b = find_loop(mono, end)
+        score, a, b = find_loop(mono, end, float(option(argv, "--min-loop") or MIN_LOOP))
         b, corr = refine(mono, a, b)
         results.append((score, take, x, a, b, corr, end))
         print("%-8s end %5.1fs  loop %5.2f..%5.2f = %5.2fs  score %.3f  seam corr %.2f"
@@ -162,12 +203,14 @@ def main(argv):
         results.remove(chosen[0])
         results.insert(0, chosen[0])
     score, take, x, a, b, corr, _ = results[0]
-    loop = level(make_loop(x, a, b), reference)
+    loop = level(x if whole else make_loop(x, a, b), reference, "--limit" in argv)
     print("install %s: %.2fs, peak %.1f dBFS, rms %.1f dBFS (built-in %.1f)"
           % (take, len(loop) / RATE, 20 * np.log10(np.max(np.abs(loop))), 20 * np.log10(rms(loop)),
              20 * np.log10(reference)))
     if "--dry-run" not in argv:
-        write_ogg(os.path.join(ROOT, "assets", "sfx_custom", name + ".ogg"), loop)
+        out = option(argv, "--out") or os.path.join(ROOT, "assets", "sfx_custom", name + ".ogg")
+        write_ogg(out, loop)
+        print("wrote", os.path.relpath(out, ROOT))
     return 0
 
 

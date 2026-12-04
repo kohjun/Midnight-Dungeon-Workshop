@@ -80,6 +80,11 @@ return {
         -- '스승의 흔적' 캠페인 (tools/audio_trace.py): UV 로 찾은 스승의 은빛 인장 · 최종 보스 등장 조종 · 균열 아이기스 파훼
         seal_clue_found = { file = "assets/sfx/seal_clue_found.wav", category = "bell", volume = 0.7, min_interval = 0.2, voices = 1 },
         master_toll = { file = "assets/sfx/master_toll.wav", category = "bell", volume = 1.0, min_interval = 1.0, voices = 1 },
+        -- 시네마틱 영상의 효과음 큐 (data/cinematics.lua — ElevenLabs Sound Effects v3, tools/process_eleven_sfx.py)
+        portal_open = { file = "assets/sfx_custom/portal_open.ogg", category = "world", volume = 0.7, min_interval = 0.5, voices = 1 },
+        barrier_rise = { file = "assets/sfx_custom/barrier_rise.ogg", category = "world", volume = 0.6, min_interval = 0.5, voices = 1 },
+        parchment_unroll = { file = "assets/sfx_custom/parchment_unroll.ogg", category = "world", volume = 0.7, min_interval = 0.5, voices = 1 },
+        quill_scratch = { file = "assets/sfx_custom/quill_scratch.ogg", category = "world", volume = 0.6, min_interval = 0.5, voices = 1 },
         aegis_break = { file = "assets/sfx/aegis_break.wav", category = "impact", volume = 0.95, min_interval = 0.3, voices = 1 },
         -- 밤 연쇄 처치 폭발 (ui/ChainCounter 의 ui:chain_burst — tools/audio_feedback.py): 쿵 + 금속 아르페지오 + 동전 반짝임
         chain_burst = { file = "assets/sfx/chain_burst.wav", category = "coin", volume = 0.8, min_interval = 0.4, voices = 1 },
@@ -200,6 +205,15 @@ return {
             boss_pitch = 1.06, boss_gain = 1.2, final_pitch = 1.12, final_gain = 1.4 },
         night_ambience = { file = "assets/bgm/night_ambience.wav", category = "loop", volume = 0.45, fade = 0.8, stream = true, scene = true,
             final_gain = 1.35 },                -- 최종 결전에서는 포탈 저주파도 부풀어 오른다
+        -- 시네마틱(인트로 · 엔딩 영상 — data/cinematics.lua 의 stage.music): ElevenLabs Music v2.5 루프 + Sound Effects v3 환경음 루프
+        intro_calm_bgm = { file = "assets/bgm/intro_calm_bgm.ogg", category = "loop", volume = 0.55, bus = "bgm", fade = 0.7, stream = true, scene = true },
+        intro_storm_bgm = { file = "assets/bgm/intro_storm_bgm.ogg", category = "loop", volume = 0.55, bus = "bgm", fade = 0.7, stream = true, scene = true },
+        intro_rise_bgm = { file = "assets/bgm/intro_rise_bgm.ogg", category = "loop", volume = 0.55, bus = "bgm", fade = 0.7, stream = true, scene = true },
+        ending_bright_bgm = { file = "assets/bgm/ending_bright_bgm.ogg", category = "loop", volume = 0.55, bus = "bgm", fade = 0.7, stream = true, scene = true },
+        ending_dark_bgm = { file = "assets/bgm/ending_dark_bgm.ogg", category = "loop", volume = 0.55, bus = "bgm", fade = 0.7, stream = true, scene = true },
+        rain_ambience = { file = "assets/bgm/rain_ambience.ogg", category = "loop", volume = 0.34, fade = 0.7, stream = true, scene = true },
+        hearth_ambience = { file = "assets/bgm/hearth_ambience.ogg", category = "loop", volume = 0.3, fade = 0.7, stream = true, scene = true },
+        wind_ambience = { file = "assets/bgm/wind_ambience.ogg", category = "loop", volume = 0.32, fade = 0.7, stream = true, scene = true },
     },
 
     -- 장면 → 함께 트는 루프 (Audio.set_scene)
@@ -208,6 +222,9 @@ return {
         menu = { "workshop_ambient" },
         day = { "day_bgm", "day_ambience" },
         night = { "night_bgm", "night_ambience" },
+        intro_calm = { "intro_calm_bgm", "hearth_ambience" }, intro_storm = { "intro_storm_bgm", "rain_ambience" },
+        intro_cold = { "intro_calm_bgm", "wind_ambience" }, intro_rise = { "intro_rise_bgm", "hearth_ambience" },
+        ending_bright = { "ending_bright_bgm" }, ending_dark = { "ending_dark_bgm", "wind_ambience" },
     },
     default_scene = "menu",
 

@@ -7,6 +7,7 @@
 
 local Tween = require("lib.tween")
 local MeshDeformer = require("ui.MeshDeformer")
+local MonsterRig = require("ui.MonsterRig")
 
 local SpriteBank = {}
 
@@ -189,45 +190,51 @@ function SpriteBank.draw_item(image, glow, glow_alpha)
     draw_unit(image)
 end
 
--- 몬스터 스프라이트: (x, y) 중심·size 크기, tint 색 곱, flash 면 흰색 실루엣.
+-- 피격 중에도 선화가 보이도록 원화 위에 짧은 난색 섬광만 겹친다.
+function SpriteBank.hit_light(paint, alpha, amount)
+    LG.setColor(1, 0.88, 0.72, alpha * (0.14 + 0.42 * (amount or 1)))
+    SpriteBank.paint_silhouette(paint)
+end
+
+-- 몬스터 스프라이트: (x, y) 중심·size 크기, tint 색 곱.
 -- art: data/art.lua 의 보정 (flip · scale) 또는 nil.
 -- pose: ui/EntityMotion 의 포즈 { dx, dy, rot, sx, sy, alpha, deform, time, glow_color, glow_alpha } 또는 nil.
 -- outline: 등급 윤곽선 { color, width(px), alpha } (ui/OutlineShader.style) 또는 nil — 그림 아래 8방향으로 먼저 깐다.
 --       deform 이 있으면 ui/MeshDeformer 로 격자 메시를 변형해 그린다 (뒤집기·흰 점멸 셰이더와 그대로 합쳐진다)
 function SpriteBank.draw_monster(image, monster, x, y, size, tint, flash, art, pose, outline)
     pose = pose or NO_POSE
+    local feet = pose.foot_offset and pose.foot_offset * size
     size = size * (art and art.scale or 1)
     local flip = (art and art.flip) and -1 or 1
+    local mesh, height = MonsterRig.prepare(image, monster, pose, flip, size)
     local function paint()
-        if pose.deform ~= nil then
+        if mesh then
+            LG.draw(mesh)
+        elseif pose.deform ~= nil then
             MeshDeformer.draw(image, pose.deform, pose.time or 0, monster)
         else
             draw_unit(image)
         end
     end
     LG.push()
-    LG.translate(x + (pose.dx or 0), y + (pose.dy or 0))
-    LG.rotate(pose.rot or 0)
+    local grounded = mesh and feet and not pose.rig.jelly
+    local dy = grounded and pose.dy - pose.lift or (pose.dy or 0)
+    LG.translate(x + (pose.dx or 0), y + dy + (mesh and feet or 0))
+    LG.rotate(mesh and 0 or pose.rot or 0)
     LG.scale(flip * size * (pose.sx or 1), size * (pose.sy or 1))
+    if mesh and feet then
+        LG.translate(0, -height * 0.5)
+    end
     local alpha = pose.alpha or 1
     if outline ~= nil then
         require("ui.OutlineShader").around(paint, outline.width / size, outline)
     end
-    if flash then
-        LG.setColor(1, 1, 1, alpha)
-        LG.setShader(shader())
-        shader():send("threshold", SILHOUETTE_THRESHOLD)
-        paint()
-        LG.setShader()
-    else
-        LG.setColor(tint[1], tint[2], tint[3], alpha)
-        local Sway = require("ui.IdleSwayShader")       -- 정지 원화의 부분 흔들림 (갈기 · 망토 · 옷자락 — 개체마다 위상이 다르다)
-        local swaying = monster ~= nil and Sway.begin(monster.art_id or monster.type_id, monster, pose.time or 0, "monster")
-        paint()
-        if swaying then
-            Sway.finish()
-        end
-    end
+    LG.setColor(tint[1], tint[2], tint[3], alpha)
+    local Sway = require("ui.IdleSwayShader")
+    local swaying = monster ~= nil and Sway.begin(monster.art_id or monster.type_id, monster, pose.time or 0, "monster")
+    paint()
+    if swaying then Sway.finish() end
+    if flash then SpriteBank.hit_light(paint, alpha, pose.flash_amount) end
     if (pose.glow_alpha or 0) > 0.01 then          -- 방벽 공격 예비 동작의 붉은 기운
         local glow = pose.glow_color
         LG.setBlendMode("add")

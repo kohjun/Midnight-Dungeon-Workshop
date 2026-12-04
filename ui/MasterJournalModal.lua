@@ -7,7 +7,7 @@
 --   오른쪽  : 고른 편의 본문(문단 · 서명 · 은빛 인장 도장) / 봉인된 편은 찾는 법 (다음 편이면 인장이 숨기 시작하는 날짜)
 -- 그리기 조각은 ui/MasterJournalPage. 카드를 클릭해 편을 고르고, ESC / [닫기] 로 닫는다.
 -- 규칙 계산 없음: systems/MasterTrace 의 수기 수 · 점화 상태를 읽기만 한다.
--- 안 읽은 수기 수 MasterJournalModal.unread(workshop) — [수기] 버튼의 숫자 배지 (창을 열면 0, 이어하기 직후에도 0).
+-- 열어 본 편만 읽음 처리한다. 런 저장에는 편별 기록이, 도감에는 영구 열람 상태가 남는다.
 -- 좌표: card_rect(i) · close_rect() · page_rect() (스모크 테스트용).
 
 local Class = require("lib.classic")
@@ -23,6 +23,7 @@ local Parchment = require("ui.Parchment")
 local SealSigil = require("ui.SealSigil")
 local CursorManager = require("ui.CursorManager")
 local MasterJournalPage = require("ui.MasterJournalPage")
+local Illustration = require("ui.ArchiveIllustration")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -35,14 +36,11 @@ local UNROLL_TIME = 0.42
 local PAGE_FADE = 0.28
 local HOVER_PRIORITY = 1
 local SUBTITLE_SIZES = { SIZE.small, SIZE.tiny }
-local SEEN = setmetatable({}, { __mode = "k" })     -- MasterTrace → 지난번에 창을 열었을 때까지 본 수기 수
+local Archive = require("systems.StoryArchive")
 
--- 이 런에서 본 수기 수 (처음 묻는 순간의 수 = 이어하기 직후에는 이미 열린 편을 다 본 것으로 친다)
-local function seen_count(trace)
-    if SEEN[trace] == nil then
-        SEEN[trace] = trace.journals
-    end
-    return SEEN[trace]
+local function unread(trace, index)
+    if Archive.hasJournal(index) then return Archive.isNew("journals", index) end
+    return not (trace.read_pages and trace.read_pages[index])
 end
 
 function MasterJournalModal.unread(workshop)
@@ -50,7 +48,11 @@ function MasterJournalModal.unread(workshop)
     if trace == nil then
         return 0
     end
-    return math.max(0, trace.journals - seen_count(trace))
+    local count = 0
+    for i = 1, trace.journals do
+        if unread(trace, i) then count = count + 1 end
+    end
+    return count
 end
 
 function MasterJournalModal.array_rect()
@@ -80,6 +82,7 @@ end
 
 function MasterJournalModal:new(workshop)
     self._workshop = workshop
+    self.art = Illustration(L.x + L.w - 276, L.y + 17)
     self.closed = false
     self._time = 0
     self._hovered = nil
@@ -88,13 +91,9 @@ function MasterJournalModal:new(workshop)
     self._tweens:to(self._anim, UNROLL_TIME, { unroll = 1 }):ease("out_cubic")
     local trace = workshop.master_trace
     local journals = trace and trace.journals or 0
-    self._new_from = trace and seen_count(trace) + 1 or journals + 1     -- 이 번호부터 "새 수기"
-    if trace ~= nil then
-        SEEN[trace] = journals
-    end
     self:select(math.max(1, journals))           -- 가장 최근에 열린 편 (없으면 1편 — 찾는 법 안내)
     self._close = Button(MasterJournalModal.close_rect(), function() return I18n.t("trace.journal.close") end, {
-        style = "accent", on_click = function() self.closed = true end,
+        style = "accent", on_click = function() self.art:select(nil); self.closed = true end,
     })
 end
 
@@ -114,6 +113,13 @@ end
 -- 편 고르기: 본문이 은은하게 다시 번진다
 function MasterJournalModal:select(index)
     index = math.max(1, math.min(MasterTrace.JOURNALS, index))
+    self.art:select(self:is_unlocked(index) and string.format("J%02d", index) or nil)
+    if self:is_unlocked(index) then
+        local trace = self._workshop.master_trace
+        trace.read_pages = trace.read_pages or {}
+        trace.read_pages[index] = true
+        Archive.markRead("journals", index)
+    end
     if index ~= self._selected then
         self._selected = index
         self._anim.page = 0
@@ -124,6 +130,8 @@ end
 function MasterJournalModal:update(dt, pointer_x, pointer_y)
     self._time = self._time + dt
     self._tweens:update(dt)
+    self.art:update(pointer_x, pointer_y)
+    if self.art.expanded then return end
     self._hovered = nil
     for i = 1, MasterTrace.JOURNALS do
         if inside(MasterJournalModal.card_rect(i), pointer_x, pointer_y) then
@@ -136,6 +144,7 @@ end
 
 -- 모든 클릭을 소비한다
 function MasterJournalModal:mousepressed(x, y)
+    if self.art:mousepressed(x, y) then return true end
     if self._close:contains(x, y) then
         self._close:press()
         return true
@@ -149,8 +158,12 @@ function MasterJournalModal:mousepressed(x, y)
 end
 
 function MasterJournalModal:keypressed(key)
+    if self.art:keypressed(key) then return end
     if Input.is_action(key, "back") then
+        self.art:select(nil)
         self.closed = true
+    elseif key == "up" or key == "down" then
+        self:select(self._selected + (key == "up" and -1 or 1))
     end
 end
 
@@ -182,6 +195,7 @@ local function draw_divider()
 end
 
 function MasterJournalModal:draw()
+    if self.art:draw_full() then return end
     local workshop, time = self._workshop, self._time
     local unroll = self._anim.unroll
     LG.setColor(0, 0, 0, 0.62 * math.min(1, unroll * 2))
@@ -192,10 +206,11 @@ function MasterJournalModal:draw()
     Viewport.set_scissor(L.x, L.y, L.w, bottom - L.y)
     local journals = self:journals()
     draw_header(journals, time)
+    self.art:draw_button()
     draw_divider()
     MasterJournalPage.array(workshop.master_trace, MasterJournalModal.array_rect(), time)
     for i = 1, MasterTrace.JOURNALS do
-        local info = { unlocked = i <= journals, new = i >= self._new_from and i <= journals }
+        local info = { unlocked = i <= journals, new = i <= journals and unread(self._workshop.master_trace, i) }
         MasterJournalPage.card(MasterJournalModal.card_rect(i), i, info, i == self._selected, i == self._hovered, time)
     end
     local alpha = self._anim.page

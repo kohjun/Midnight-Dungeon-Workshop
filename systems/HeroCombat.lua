@@ -110,9 +110,16 @@ function HeroCombat:update(dt)
     end
 end
 
--- 다음 타격까지 남은 시간 — 손이 닿는 목표가 있을 때만 (없으면 nil). 화면의 공격 예비 동작(ui/LaneHeroMotion)이 읽는다, 규칙 영향 없음
-function HeroCombat:next_strike_in()
+-- 인자 없이 부르면 사거리 안의 타이머. 연출은 접근 중인 첫 목표도 미리 받아 망치를 든다.
+function HeroCombat:next_strike_in(lookahead)
     local ai = self.ai
+    if lookahead ~= nil then
+        local eta, enemy = ai:approach(lookahead, self._stats and self._stats.move_speed or 1)
+        if enemy ~= nil then
+            return math.max(self._cooldown, eta), enemy
+        end
+        return nil
+    end
     local target = ai.target
     if target == nil or target.dead then
         return nil

@@ -11,6 +11,7 @@
 local Draw = require("ui.Draw")
 local SpriteBank = require("ui.SpriteBank")
 local IdleSwayShader = require("ui.IdleSwayShader")
+local HeroRig = require("ui.HeroRig")
 local ART = require("data.art")
 local ANIM = require("data.animations")
 
@@ -111,17 +112,23 @@ function LaneHeroArt.figure(pose, x, ground_y, height, time, opts)
     local alpha = opts.alpha or 1
     local cx = x + (opts.dx or 0)
     local left, top, w, h, image, scale = LaneHeroArt.box(pose, cx, ground_y, height)
-    Draw.set_color({ 0, 0, 0 }, 0.5 * alpha)          -- 얇은 접지 그림자
-    LG.ellipse("fill", cx, ground_y + 1, HERO.shadow_w * height / HERO.height * 0.5, 6 * height / HERO.height, 28)
+    if opts.shadow ~= false then
+        Draw.set_color({ 0, 0, 0 }, 0.5 * alpha)
+        LG.ellipse("fill", cx, ground_y + 1, HERO.shadow_w * height / HERO.height * 0.5, 6 * height / HERO.height, 28)
+    end
     local hx, hy = LaneHeroArt.point(pose, "hammer", cx, ground_y, height)
     local gx, gy = LaneHeroArt.point(pose, "gauntlet", cx, ground_y, height)
     local aura = opts.aura or SPEC.default_color
     local pulse = SPEC.aura.alpha * (0.75 + 0.25 * math.sin(time * SPEC.aura.pulse)) * alpha
     Draw.glow(cx, ground_y - height * 0.52, height * SPEC.aura.back_radius, aura, SPEC.aura.back * alpha)   -- 어두운 돌길에서 떠 보이게
-    Draw.glow(hx, hy, height * SPEC.aura.radius, aura, pulse)
+    local rig = opts.motion and pose ~= "block" and SpriteBank.image(HERO.poses.idle.sprite)
+    if not rig then Draw.glow(hx, hy, height * SPEC.aura.radius, aura, pulse) end
     Draw.glow(gx, gy, height * SPEC.aura.radius * 0.85, aura, pulse)
     local breathe = 1 + (opts.breathe or 0)
-    if image ~= nil then
+    if rig then
+        hx, hy = HeroRig.draw(rig, cx, ground_y, height, opts.motion, time, alpha)
+        Draw.glow(hx, hy, height * SPEC.aura.radius, aura, pulse)
+    elseif image ~= nil then
         local iw, ih = image:getDimensions()
         LG.setColor(1, 1, 1, alpha)
         local swaying = IdleSwayShader.begin(HERO.poses[pose].sprite, HERO, time, "hero")     -- 머리카락 · 옷자락만 흔든다

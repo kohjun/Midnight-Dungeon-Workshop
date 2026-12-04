@@ -1,6 +1,6 @@
 -- ui/TutorialView.lua
 -- 튜토리얼 화면: 스포트라이트 암막(ui/Spotlight — 설명 대상만 뚫고 나머지는 반투명 검정, 황금빛 맥동 테두리) +
--- 화면 가운데 안내 카드 — 머리줄(튜토리얼 N / 15 · 진행 막대 · 단계 제목) / 본문(의미 단위 줄바꿈, 조작 키는 황금 · 행동 목표는
+-- 화면 가운데 안내 카드 — 머리줄(튜토리얼 N / 18 · 진행 막대 · 단계 제목) / 본문(의미 단위 줄바꿈, 조작 키는 황금 · 행동 목표는
 -- 밝은 양피지 색 — ui/RichText 의 ^키^ · `목표` 표식) / 아랫줄([다음] · [건너뛰기], 직접 해 보는 단계는 그 안내 문구).
 -- 카드는 화면 정중앙이 기본이고 강조 영역과 겹치면 가운데 위 · 아래 · 오른쪽 · 왼쪽 후보로 옮긴다 (LAYOUT.tutorial_banners).
 -- 대상 클릭은 막지 않는다 (띠의 버튼만 입력을 먹는다). 단계 판정은 systems/Tutorial — 여기서는 current_step() 을 읽어 그리기만 한다.
@@ -14,6 +14,9 @@ local Slots = require("ui.Slots")
 local Draw = require("ui.Draw")
 local Spotlight = require("ui.Spotlight")
 local RichText = require("ui.RichText")
+local LaneHero = require("ui.LaneHero")
+local LaneRangeMarker = require("ui.LaneRangeMarker")
+local DawnBar = require("ui.DawnBar")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -26,10 +29,23 @@ local BODY_SIZES = { 16, 15, SIZE.small, SIZE.tiny, 12 }       -- 본문: 카드
 local TITLE_FONT = { role = "display", size = 22 }
 local COLORS = { text = { 0.88, 0.84, 0.76 }, key = C.gold, goal = { 1.0, 0.95, 0.80 } }    -- 본문 · 조작 키 · 행동 목표
 local BANNERS = LAYOUT.tutorial_banners
--- 강조 대상 → 사각형 (버튼·슬롯 외의 고정 영역)
+local NIGHT = LAYOUT.night
+-- 강조 대상 → 사각형 (버튼·슬롯 외의 영역 — 표 = 고정 자리, 함수 = 그 밤의 자리를 workshop 으로 잰다)
 local AREAS = {
     workbench = LAYOUT.day.workbench, storage = LAYOUT.day.storage_section, counter = LAYOUT.day.customer_card,
-    tag = LAYOUT.day.appraisal_tag, furnace = LAYOUT.day.furnace_section, lever = LAYOUT.night.lever_panel, lane = LAYOUT.night.lane,
+    tag = LAYOUT.day.appraisal_tag, furnace = LAYOUT.day.furnace_section, intel = LAYOUT.day.wave_intel,
+    lever = NIGHT.lever_panel, lane = NIGHT.lane, dawn = LAYOUT.dawn_summary,
+    range = function(workshop)              -- 사거리 한계선: 몬스터가 걷는 돌길 띠를 세로로 가로지르는 금빛 점선
+        return { x = LaneRangeMarker.x(workshop) - 14, y = NIGHT.field.y, w = 28, h = NIGHT.field.h }
+    end,
+    hero = function(workshop)               -- 레인의 주인공 (발바닥 기준 위로 키만큼)
+        local x, ground, height = LaneHero.anchor(workshop)
+        return { x = x - 42, y = ground - height, w = 84, h = height + 6 }
+    end,
+    dawn_bar = function()
+        local x, y, w, h = DawnBar.rect()
+        return { x = x - 26, y = y - 4, w = w + 52, h = h + 22 }   -- 양 끝 달 · 해 아이콘과 아래 줄 글자까지
+    end,
 }
 
 function TutorialView:new(workshop)
@@ -63,7 +79,7 @@ function TutorialView:is_visible()
 end
 
 -- "button:<id>" | "slot:<area>" | "area:<name>" | "hud:<card>" → x, y, w, h (여백 전)
-function TutorialView.target_rect(target, input)
+function TutorialView.target_rect(target, input, workshop)
     local kind, name = target:match("^(%w+):([%w_]+)$")
     if kind == "button" then
         local rect = input:button(name).rect
@@ -74,6 +90,9 @@ function TutorialView.target_rect(target, input)
         return Slots.grid_bounds()
     elseif kind == "area" and AREAS[name] ~= nil then
         local r = AREAS[name]
+        if type(r) == "function" then
+            r = r(workshop)
+        end
         return r.x, r.y, r.w, r.h
     elseif kind == "hud" and LAYOUT.hud[name] ~= nil then
         local r = LAYOUT.hud[name]
@@ -89,7 +108,7 @@ function TutorialView:spot_rects(input)
         local area = target:match("^slot:(.+)$") or (target == "area:grid" and "grid") or nil
         local button = target:match("^button:(.+)$")
         if (area == nil or Slots.is_visible(area)) and (button == nil or input:button(button):is_visible()) then
-            local x, y, w, h = TutorialView.target_rect(target, input)
+            local x, y, w, h = TutorialView.target_rect(target, input, self._workshop)
             rects[#rects + 1] = { x = x - PAD, y = y - PAD, w = w + PAD * 2, h = h + PAD * 2 }
         end
     end

@@ -6,7 +6,7 @@
 --      상태 sealed / idle / live / link · 켜진 도선의 황금빛 픽셀 · 과부하면 붉은 주황 (--shots: smoke_conduits_day.png)
 --   ③ 진열장 머리 호버: 도선 설명 + 수익 줄 (공명 회로 중앙 코어는 없다)
 --   ④ 레인의 주인공(ui/LaneHero): 방벽선 앞 배치 · 동조 유물(장착 무기 → 최고 강화 → 없음)과 오라 색 · combat:fired 에는 반응 없음(근접만)
---      · combat:hero_strike(주인공의 실제 타격) → 근접 내려찍기 · combat:wall_hit → 방어 + 룬 방패(방어 중에는 투사 안 함,
+--      · combat:hero_strike(주인공의 실제 타격) → 근접 내려찍기 · combat:hero_guard → 방어 + 룬 방패(방어 중에는 투사 안 함,
 --      반격은 방어 포즈 그대로) ·
 --      밤이 시작되면 초기화 · 원화 3포즈가 같은 배율 · 원화 없이도 실루엣으로 그려짐
 --      (--shots: smoke_hero_idle.png · smoke_hero_attack.png · smoke_hero_block.png)
@@ -168,7 +168,9 @@ local function check_night(w, ui, shots, segment_of)
     -- 방어
     hero:update(1)
     EventBus.emit("combat:wall_hit", { monster = near, damage = 5, x = wall_x, y = near.y })
-    check(hero.pose == "block" and #hero.shields == 1, "a wall hit raises the block pose and a rune shield")
+    check(hero.pose == "idle" and #hero.shields == 0, "wall damage alone cannot trigger a remote guard")
+    EventBus.emit("combat:hero_guard", { monster = near, damage = 3, blocked = 2, x = wall_x, y = near.y })
+    check(hero.pose == "block" and #hero.shields == 1, "a real guard raises the block pose and a rune shield")
     local waves = #hero.waves
     EventBus.emit("combat:fired", fired)
     check(#hero.waves == waves and hero.flash == 0, "no cast while blocking")
@@ -178,8 +180,11 @@ local function check_night(w, ui, shots, segment_of)
     w.combat.monsters = {}
     hero:update(0.05)
     local block = kit().render("smoke_hero_block.png", shots, function() draw(2.6) end)
-    local r = ANIM.block.shield_radius * 0.82
-    check(kit().any_pixel(block, x + height * 0.2 - r * 0.45 + r, ground_y - height * 0.55, 8, gold), "the rune shield glows gold in front of the hero")
+    local shield = hero.shields[1]
+    local r = ANIM.block.shield_radius * (0.82 + 0.3 * (1 - shield.life / ANIM.block.shield_time))
+    x, ground_y = hero:feet()
+    check(kit().any_pixel(block, x + shield.facing * (height * 0.2 + r * 0.55), ground_y - height * 0.55, 8, gold),
+        "the rune shield glows gold in front of the hero")
     hero:update(ANIM.block.pose_time + 0.1)
     check(hero.pose == "idle", "the block pose ends")
     EventBus.emit("phase:night_started", { workshop = w, day = w.day })
@@ -234,6 +239,36 @@ local function check_art(shots, missing_assets)
     SpriteBank.set_enabled(true)
 end
 
+local function check_swing(shots)
+    local Motion, Art = require("ui.LaneHeroMotion"), require("ui.LaneHeroArt")
+    local m = Motion()
+    local spec = require("data.animations").hero.motion
+    local enemy = { x = 667, y = 430 }
+    local ai = { x = 620, facing = 1 }
+    local remaining = spec.windup
+    local hero = { next_strike_in = function() return remaining, enemy end }
+    m:reset(ai.x)
+    local middle = false
+    for i = 1, 4 do
+        remaining = spec.windup - i / 30
+        m:update(1 / 30, ai, hero)
+        local p = m:pose(75, 4)
+        middle = middle or (p.contact > 0.05 and p.contact < 0.95)
+    end
+    check(middle, "the swing passes through an intermediate pose at 30 fps")
+    m:strike(enemy.x, enemy.y, 1)
+    local p = m:pose(75, 4)
+    check(p.contact == 1 and p.windup == 0, "impact is visible on the damage tick")
+    p.target_dx, p.target_dy = enemy.x - ai.x - p.dx, -53
+    kit().render("smoke_hero_contact.png", shots, function()
+        for _, facing in ipairs({ -1, 1 }) do
+            local x = 640 + facing * 170
+            local _, _, hx = Art.figure("attack", x, 480, 132, 1, { motion = p, facing = facing, dx = p.dx * facing })
+            check((hx - x) * facing > 0, "the hammer follows the direction of the strike")
+        end
+    end)
+end
+
 function SmokeLaneHero.run(log, shots, missing_assets)
     require("core.RNG").set_seed(3303)
     check_intro(shots, missing_assets)
@@ -250,6 +285,7 @@ function SmokeLaneHero.run(log, shots, missing_assets)
     ui.destroy()
     w:destroy()
     check_art(shots, missing_assets)
+    if not missing_assets then check_swing(shots) end
     log("lane hero ok (intro 7 scenes / 14 beats + circuit scene, 40 mana conduits: dark by day, ignite from the centre at night, "
         .. "sealed/idle/live/link, overclock red; showcase hover; hero: attune color, no cast on showcase shots (melee only), "
         .. "melee smash near the wall, block + rune shield, reset, silhouettes without art)")

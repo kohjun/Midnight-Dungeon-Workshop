@@ -124,10 +124,16 @@ PROMPTS = {
     "hit_forge_colossus": ("hit", 0.28, 1, "Single short strike on hot molten iron armor, ringing clang with a quick steam hiss", 0.5),
     "hit_harvester": ("hit", 0.28, 1, "Single short hit on a ghostly reaper, hollow bone knock with a brief whispering echo", 0.5),
     "hit_abyss_king": ("hit", 0.28, 1, "Single short heavy blow on dark abyssal armor, deep metallic thud with a low demonic rumble", 0.5),
+    # 인트로 시네마틱 (2026-12-04 — 영상은 소리가 없고 data/cinematics.lua 의 큐 시각에 재생한다)
+    "portal_open": ("swell", 3.0, None, "A magical rift portal tearing open in a rock cliff during a storm: deep stone crack, a rising reversed whoosh that swells into a swirling low purple energy roar with crackling arcane sparks, dark fantasy, no music, no voices", 3.0),
+    "barrier_rise": ("swell", 2.5, None, "A golden magical barrier dome rising from the ground: shimmering rising chime glissando, a warm resonant hum that locks into place with a soft crystalline ring, guild ward spell, dark fantasy, no music, no voices", 2.48),
+    "parchment_unroll": ("any", 1.6, None, "An old thick parchment scroll being unrolled and laid flat on a wooden desk: dry paper rustle and crinkle, a soft wooden rod rolling, close and quiet, no music, no voices", 1.6),
+    "quill_scratch": ("any", 3.5, None, "A feather quill pen writing quickly on rough parchment, scratchy ink strokes and a few short pauses, close and intimate, candlelit study, no music, no voices", 3.48),
 }
 # 기본 합성음이 없는 새 소리의 크기 기준 (짧은 처치음 = 피격음 · 우두머리 처치음 = 강화 파쇄음)
 REFERENCE = {name: ("monster_hit" if spec[1] < 0.6 else "forge_shatter") for name, spec in PROMPTS.items()
              if name.startswith("kill_") or name.startswith("hit_")}
+REFERENCE.update(portal_open="aegis_break", barrier_rise="forge_charge", parchment_unroll="iris_brass", quill_scratch="sign_creak")
 
 
 def decode(path):

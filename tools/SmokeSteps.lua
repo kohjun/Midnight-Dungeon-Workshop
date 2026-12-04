@@ -49,11 +49,11 @@ function SmokeSteps.new(ctx)
     end
 
     -- 튜토리얼이 해당 단계에 도달할 때까지 대기
-    function S.expect_tutorial(step_id)
+    function S.expect_tutorial(step_id, timeout)
         return step("expect tutorial step " .. step_id, function()
             local last = ctx.last["tutorial:step_changed"]
             return last ~= nil and last.step == step_id
-        end)
+        end, timeout)
     end
 
     function S.wait(frames)

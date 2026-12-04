@@ -22,7 +22,7 @@ return {
         },
         arrival = {
             warden = "The Rift Warden bars the way",
-            master = "The master's echo raises his hammer",
+            master = "Tap, tap. Orwen’s echo lifts the hammer.",
         },
         hud = {
             hero = "Hero",

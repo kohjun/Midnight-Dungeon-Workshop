@@ -21,7 +21,7 @@ return {
         },
         arrival = {
             warden = "균열의 파수꾼이 길을 막는다",
-            master = "스승의 잔영이 망치를 든다",
+            master = "똑, 똑. 스승의 얼굴을 한 잔영이 망치를 든다.",
         },
         hud = {
             hero = "주인공",

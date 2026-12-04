@@ -1,5 +1,5 @@
 -- systems/Tutorial.lua
--- Day 1 고정 시나리오 튜토리얼 단계 머신. 단계 정의·잠금 규칙은 data/tutorial.lua.
+-- Day 1 고정 시나리오 튜토리얼 단계 머신 (낮 → 첫 밤 → 새벽 정산). 단계 정의·잠금 규칙은 data/tutorial.lua.
 -- 게임 이벤트를 구독해 진행하고, 이후 단계의 완료 이벤트가 먼저 오면 그 단계까지 건너뛴다.
 -- 그리기 금지 — 안내 띠·강조 표시는 ui/TutorialView 가 current_step() 을 읽어 그린다.
 
@@ -9,6 +9,7 @@ local Item = require("entities.Item")
 local I18n = require("systems.I18n")
 local Progress = require("systems.Progress")
 local TUTORIAL = require("data.tutorial")
+local SUMMON = require("data.balance").workshop.summon
 
 local Tutorial = Class:extend()
 
@@ -92,11 +93,16 @@ local function mult_text(value)
     return tostring(math.floor((value or 1) * 10 + 0.5) / 10)
 end
 
--- 단계 안내 문구 (현재 언어, {name} / {address} 를 플레이어 이름으로, {rate} / {gold} 를 이 계약의 과부하 배율로 치환)
+-- 단계 안내 문구 (현재 언어, {address} 를 호칭으로, {rate} / {gold} / {wear} 를 이 계약의 과부하 연사 · 골드 · 마모 배율로,
+-- {costs} 를 유료 손님 호출 비용 목록으로 치환)
 function Tutorial:hint_text(step)
-    local rules = self._workshop.overclock_rules or {}
-    local text = I18n.t("tutorial.steps." .. step.id, { rate = mult_text(rules.rate_mult), gold = mult_text(rules.gold_mult) })
-    return self._workshop:personalize(text)
+    local w = self._workshop
+    local rules = w.overclock_rules or {}
+    local text = I18n.t("tutorial.steps." .. step.id, {
+        rate = mult_text(rules.rate_mult), gold = mult_text(rules.gold_mult), wear = mult_text(w:overclock_wear_mult()),
+        costs = table.concat(SUMMON.paid_costs, ", "),
+    })
+    return w:personalize(text)
 end
 
 -- 읽는 동안 밤 전투를 멈추는 단계인지 (data/tutorial.lua 의 pause, RunState 가 매 프레임 본다)

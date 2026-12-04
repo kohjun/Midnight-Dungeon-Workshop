@@ -131,4 +131,49 @@ function LaneHeroAI:near_wall()
     return self.x - HOME_X <= LANE.guard_range * FIELD_SCALE
 end
 
+-- 연출용 접근 예측. 실제 조준선/피해 판정은 update만 결정한다.
+local function incoming_speed(monster)
+    if monster.anchored or monster.stagger_time > 0 then
+        return 0
+    end
+    return monster.speed * monster.slow_factor * (monster.boost_time > 0 and monster.boost_mult or 1)
+end
+
+function LaneHeroAI:approach(seconds, move_speed)
+    local target = self.target
+    local reach = LANE.reach * FIELD_SCALE
+    local run = LANE.speed * FIELD_SCALE * move_speed
+    if target ~= nil and not target.dead then
+        local dx = target.x - self.x
+        local gap = math.abs(dx) - target.radius - reach
+        if gap <= 0 then
+            return 0, target
+        end
+        local closing = run + (dx > 0 and 1 or -1) * incoming_speed(target)
+        if closing > 0 then
+            return gap / closing, target
+        end
+    elseif self.mode == "advance" then
+        -- 전선에서 기다리면 적이 조준선을 넘는 프레임에 이미 근접 거리 안일 수 있다.
+        local limit = self:max_x()
+        local soonest, next_target = seconds, nil
+        for _, enemy in ipairs(self._combat.monsters) do
+            if not enemy.dead and enemy.x >= limit then
+                local speed = incoming_speed(enemy)
+                if speed > 0 then
+                    local crossing = (enemy.x - limit) / speed
+                    local gap = limit - self.x - enemy.radius - reach
+                    local contact = crossing + math.max(0, gap) / (run + speed)
+                    if contact < soonest then
+                        soonest, next_target = contact, enemy
+                    end
+                end
+            end
+        end
+        if next_target ~= nil then
+            return soonest, next_target
+        end
+    end
+end
+
 return LaneHeroAI

@@ -7,6 +7,7 @@
 
 local Draw = require("ui.Draw")
 local Slots = require("ui.Slots")
+local ComboLinks = require("ui.ComboLinks")
 local UI = require("data.ui")
 
 local SynergyChips = {}
@@ -68,6 +69,7 @@ function SynergyChips.draw(workshop, input, time)
             end
         end
     end
+    ComboLinks.draw(workshop, input, hover, time)
     for index, mult in pairs(SynergyChips.multipliers(workshop)) do
         local x, y, w = Slots.rect("grid", index)
         local color = mult < 1 and C.link_curse or (mult >= STRONG and C.gold or C.link_boost)

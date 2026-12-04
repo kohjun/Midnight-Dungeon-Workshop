@@ -12,6 +12,7 @@
 local Class = require("lib.classic")
 local EventBus = require("core.EventBus")
 local MetaProgression = require("systems.MetaProgression")
+local I18n = require("systems.I18n")
 local Progress = require("systems.Progress")
 local Endings = require("systems.Endings")
 local ACHIEVEMENTS = require("data.achievements")
@@ -36,6 +37,12 @@ function Achievements:new(workshop)
     local function on(event, fn)
         EventBus.subscribe(event, fn, { owner = self, priority = OBSERVER })
     end
+    on("combat:relic_combo", function(p)
+        if p.workshop == workshop and MetaProgression.record_combo(p.id) then
+            local name = I18n.t("combo." .. p.id .. ".name")
+            EventBus.emit("ui:message", { text = I18n.t("combo.discovered", { name = name }), kind = "good" })
+        end
+    end)
     on("forge:succeeded", function(p)
         self:_check("forge_level", function(spec) return (p.level or 0) >= spec.level end)
     end)

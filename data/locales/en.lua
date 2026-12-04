@@ -25,5 +25,7 @@ return {
         require("data.locales.en.market"),
         require("data.locales.en.intel"),
         require("data.locales.en.lore"),
+        require("data.locales.en.story"),
+        require("data.locales.en.archive_ui"),
     },
 }

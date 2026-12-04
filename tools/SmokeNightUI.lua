@@ -53,6 +53,25 @@ local function place(combat, id, x, y)
     return monster
 end
 
+local function check_depth()
+    local depth, tip = require("ui.LaneDepth"), require("ui.MonsterTooltip")
+    local combat = { monsters = {} }
+    local front = place(combat, "goblin", 760, 451)
+    local back = place(combat, "goblin", 760, 450)
+    depth.update(combat.monsters, 0.2)
+    local shift = depth.offset(front)
+    check(shift > 0 and shift < front.radius and depth.offset(back) < 0, "crowded actors separate within their contact radii")
+    local hero = { feet = function() return 760, (depth.feet(front) + depth.feet(back)) * 0.5, 132 end }
+    local order = depth.order(combat.monsters, {}, hero)
+    check(order[1].index == 2 and order[2].index == 3 and order[3].index == 1, "feet sort the hero between two monsters")
+    check(front.y == 451 and back.y == 450 and combat.monsters[1] == front, "visual sorting preserves targeting order and coordinates")
+    check(tip.hovered(combat, back.x, back.y + depth.offset(back)) == back, "hover tests the visible sprite")
+    check(depth.shot_y({ target = front, x = front.x, y = front.y }) == front.y + shift, "a shot meets its visible target")
+    back.x = 940
+    depth.update(combat.monsters, 0.03)
+    check(depth.offset(front) > 0 and depth.offset(front) < shift, "the offset eases away after passing")
+end
+
 local function check_styles()
     local OutlineShader = require("ui.OutlineShader")
     local mid, a, b = OutlineShader.style("mid", 0), OutlineShader.style("boss", 0.1), OutlineShader.style("boss", 0.6)
@@ -181,7 +200,39 @@ local function check_speed_and_dawn(w, ui, shots)
     Settings.set("night_speed", 1)
 end
 
+local function check_arrival(w, ui, shots)
+    local weather, arrival = require("ui.LaneWeather"), require("ui.LaneArrival")
+    local settings, bus = require("systems.Settings"), require("core.EventBus")
+    local combat, original = w.combat, settings.get("shake")
+    local boss = place(w.combat, "gatekeeper_golem", 1160, 465)
+    bus.emit("combat:boss_arrived", { monster = boss, x = boss.x, y = boss.y })
+    combat:_remove_dead()
+    check(arrival.sample(combat, 5).push == 0, "camera survives the frame's monster cleanup")
+    settings.set("shake", 1)
+    local full = arrival.sample(combat, 5.34).push
+    check(full > 0 and arrival.sample({}, 5.34) == nil, "the zoom belongs to this combat")
+    kit().render("smoke_boss_arrival.png", shots, function()
+        require("ui.NightLayoutView").draw(w, ui.input, 5.34, { attacks = ui.attacks, motion = ui.motion })
+    end)
+    check(require("ui.MonsterTooltip").hovered(w.combat, 1160, 465) == boss, "the boss is still under the pointer")
+    settings.set("shake", 0.5)
+    check(arrival.sample(combat, 5.34).push == full * 0.5, "half motion halves the zoom")
+    settings.set("shake", 0)
+    check(arrival.sample(combat, 5.34).push == 0, "camera motion can be disabled")
+    settings.set("shake", original)
+    check(arrival.sample(combat, 6.4) == nil, "the portal camera returns to the lane")
+    local winter = 3 * require("data.calendar").season_days + 1
+    check(weather.kind(winter, { seasons = true }) == "snow", "the seasonal contract has winter snow")
+    local kinds = {}
+    for _, day in ipairs({ 1, 2, 3, 7 }) do
+        kinds[weather.kind(day)] = true
+        kit().render(nil, false, function() weather.draw({ day = day }, 1.2) end)
+    end
+    check(kinds.rain and kinds.fog and kinds.fireflies and kinds.snow, "ordinary nights vary without rolling battle RNG")
+end
+
 function SmokeNightUI.run(log, shots)
+    check_depth()
     check_styles()
     local w = require("systems.Workshop")({ difficulty = "broker" })
     w.max_hp, w.hp = 100000, 100000
@@ -192,8 +243,10 @@ function SmokeNightUI.run(log, shots)
     check_lane(w, ui, shots)
     check_threat(w, ui, shots)
     check_speed_and_dawn(w, ui, shots)
+    check_arrival(w, ui, shots)
     ui.destroy()
     w:destroy()
+    require("ui.Slots").set_mode_provider(nil)
     check_portal(shots)
     log("night UI ok (tier outlines: none / mid orange / boss magenta pulsing on the lane and in the portal arena, mid-tier "
         .. "tooltip tier/traits/charge/stagger, x1/x2/x3 segments by click and Tab with a gold active border, dawn bar between the "

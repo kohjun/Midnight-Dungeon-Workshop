@@ -11,10 +11,9 @@
 -- 내레이션은 beats(로케일 intro.lines[i])마다 타자기로 찍히고, 장면 시계는 그 비트의 hold 에서 멈춰 클릭·Space·Enter 를 기다린다
 -- (찍는 중에 누르면 문장 즉시 완성, 다 찍힌 뒤 누르면 다음 비트). 멈춰 있어도 불티·전투는 계속 움직인다. Esc / 오른쪽 위 [건너뛰기] = 건너뛰기.
 -- 카메라 좌표는 그림 안의 정규화 위치(0~1)와 확대 배율.
--- video 파일이 있으면 코드 연출 대신 그 영상(Ogg Theora .ogv)을 재생한다.
+-- data/cinematics.lua 의 three.js 시네마틱 영상이 모두 있으면 이 코드 연출 대신 그 영상을 튼다 (states/IntroState · ui/CinemaPlayer).
 
 return {
-    video = "assets/video/intro.ogv",
     background = "assets/backgrounds/title.png",
     cut = "assets/intro/cut1.png",
     duration = 53,          -- 마지막 비트를 넘기고 이 시각이 되면 끝 (건너뛰기: Esc / [건너뛰기])

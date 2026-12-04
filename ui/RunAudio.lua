@@ -26,7 +26,7 @@ end
 function RunAudio.update(dt, workshop, input)
     Audio.set_loop("uv_hum", workshop.appraisal.lens_on)
     Audio.set_loop("scrub", input:is_scrubbing())
-    local night = workshop.phase == "night"
+    local night = workshop.phase == "night" and workshop.result ~= "victory" -- 마지막 일지 뒤 승리 연출까지 새벽 음악 유지
     Audio.set_scene(night and "night" or "day")
     Audio.set_intensity(night and boss_tension(workshop.combat) or 0)
     Audio.update(dt)

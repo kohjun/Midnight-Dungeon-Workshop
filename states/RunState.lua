@@ -37,6 +37,7 @@ local Tooltip = require("ui.Tooltip")
 local TutorialView = require("ui.TutorialView")
 local HoverTooltip = require("ui.HoverTooltip")
 local DawnSummary = require("ui.DawnSummary")
+local StoryScene = require("ui.StoryScene")
 local MorningGuild = require("ui.MorningGuild")
 local RunOverlays = require("ui.RunOverlays")
 local SpriteBank = require("ui.SpriteBank")
@@ -72,6 +73,7 @@ function RunState:enter(params)
         })
     end
     self._workshop = workshop
+    require("systems.StoryArchive").bind(workshop, self)
     workshop.combat:set_dawn_gate(true)     -- 밤은 웨이브를 다 소탕하고 셔터가 화면을 덮은 순간 끝난다 (_watch_dawn)
     self._fx = Effects()
     self._hud = Hud()
@@ -102,6 +104,7 @@ function RunState:enter(params)
     self._tutorial_view = TutorialView(workshop)
     self._hover = HoverTooltip(workshop)                    -- 상단 HUD · 공방 도구 호버 설명
     self._dawn = DawnSummary(workshop, self._hud)           -- 밤 소탕 → 새벽 정산창 → 카운트업 → dawn_candle
+    self._story = StoryScene(workshop)
     self._morning = MorningGuild(workshop)                  -- 아침에 고를 의뢰 · 받을 보상이 있으면 길드 [의뢰] 탭을 스스로 연다
     Slots.set_mode_provider(function()        -- 화면 모드: 밤 / 낮 · 임시 거치대 칸 수 (공방 개조 '임시 거치대 확장')
         return workshop.phase == "night" and "night" or "day"
@@ -127,13 +130,9 @@ function RunState:enter(params)
 end
 
 -- 개발 도구(스모크 테스트)용 읽기 접근자
-function RunState:get_modal()
-    return self._overlays.modal
-end
-
-function RunState:get_menu()
-    return self._overlays.menu
-end
+function RunState:get_modal() return self._overlays.modal end
+function RunState:get_menu() return self._overlays.menu end
+function RunState:get_story() return self._story end
 
 -- 개발 도구(스모크 테스트)용 연출 계층 접근자
 for name, field in pairs({ get_tutorial_view = "_tutorial_view", get_hud = "_hud", get_dawn = "_dawn", get_hover = "_hover",
@@ -157,6 +156,7 @@ function RunState:exit()
 end
 
 function RunState:update(dt)
+    if self._story:update(dt) then return end
     self._time = self._time + dt
     self._hud:update(dt)
     self._fx:update(dt)     -- 연출(파티클·플래시)은 일시 정지 중에도 마저 사라진다
@@ -175,11 +175,13 @@ function RunState:update(dt)
     local tutorial = workshop.tutorial              -- 새벽 정산창 · 밤 튜토리얼 안내를 읽는 동안 전투는 멈춘다
     if not self._dawn:is_blocking() and not (tutorial ~= nil and tutorial:is_pausing()) then
         FixedStep.run(night and dt - frozen or dt, speed, function(step)
+            if self._story:is_open() then return end
             workshop:update(step)
             self._attacks:update(step, workshop.combat)
             self._motion:update(step, workshop.combat)
         end)
     end
+    if self._story:is_open() then return end     -- 마지막 밤에도 일지를 덮은 뒤 승리 연출을 시작한다.
     self._ambient:update(dt, workshop.phase)
     self._dawn:update(dt)
     self._morning:update(self._overlays)
@@ -198,15 +200,11 @@ function RunState:update(dt)
     self:_check_result(dt)
 end
 
-function RunState:resume()
-    self._in_portal = false
-end
+function RunState:resume() self._in_portal = false end
 
 function RunState:_check_result(dt)
     local result = self._workshop.result
-    if self._ended or result == nil then
-        return
-    end
+    if self._ended or result == nil then return end
     if self._end_timer == nil then
         self._overlays:close_all()
         self._end_timer = UI.anim.end_delay
@@ -221,9 +219,7 @@ end
 
 -- 런 정산(RP 적립·기록) 후 next_state 로 전환. 기본은 결과 화면(GameOverState, 정산 내역 전달)
 function RunState:_end_run(reason, next_state, next_params)
-    if self._ended then
-        return
-    end
+    if self._ended then return end
     self._ended = true
     RunSave.clear()                             -- 끝난 런은 이어 할 수 없다
     local result = RunResult.build(self._workshop, reason)      -- 클리어 · 엔딩 · 무한 모드 정산 · RP
@@ -236,6 +232,7 @@ function RunState:_end_run(reason, next_state, next_params)
 end
 
 function RunState:draw()
+    if self._story:is_open() then return self._story:draw() end
     local workshop, input, time = self._workshop, self._input, self._time
     RoomBackdrop.draw(workshop.phase)
 
@@ -273,24 +270,26 @@ function RunState:draw()
 end
 
 function RunState:mousemoved(x, y)
+    if self._story:is_open() then return self._story:mousemoved(x, y) end
     self._input:mousemoved(x, y)
     self._dawn:mousemoved(x, y)
 end
 
-function RunState:mousepressed(x, y, button)
-    if self._end_timer ~= nil or self._overlays:mousepressed(x, y, button) or self._dawn:mousepressed(x, y) then
+function RunState:mousepressed(x, y, button)      -- 튜토리얼 카드의 버튼은 새벽 정산창보다 먼저 (카드는 정산창을 비켜 선다)
+    if self._story:is_open() then return self._story:mousepressed(x, y, button) end
+    if self._end_timer ~= nil or self._overlays:mousepressed(x, y, button) or self._tutorial_view:mousepressed(x, y)
+        or self._dawn:mousepressed(x, y) then
         return
     end
-    if not self._tutorial_view:mousepressed(x, y) then
-        self._input:mousepressed(x, y, button)
-    end
+    self._input:mousepressed(x, y, button)
 end
 
 function RunState:mousereleased(x, y, button)
-    self._input:mousereleased(x, y, button)
+    if not self._story:is_open() then self._input:mousereleased(x, y, button) end
 end
 
 function RunState:keypressed(key)
+    if self._story:is_open() then return self._story:keypressed(key) end
     if self._end_timer ~= nil or self._overlays:keypressed(key) or self._dawn:keypressed(key) then
         return
     end

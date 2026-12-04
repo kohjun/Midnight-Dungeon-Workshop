@@ -191,6 +191,36 @@ local function check_forge_and_uv(canvas)
     w:destroy()
 end
 
+-- 한 번의 픽셀 읽기로 같은 등급의 1~5성 탄환 잔광과 광선 끝 섬광을 비교한다.
+local function check_star_effects()
+    local Item = require("entities.Item")
+    local effects = require("ui.AttackEffects")(require("ui.Effects")())
+    local lg = love.graphics
+    local canvas = lg.newCanvas(184, 240)
+    lg.push("all")
+    lg.setCanvas(canvas)
+    lg.origin()
+    lg.clear(0, 0, 0, 1)
+    for star = 1, 5 do
+        local y = star * 48 - 24
+        local opts = { grade = "legendary", star = star }
+        effects:_draw_shot({ item = Item("frost_crossbow", opts), x = 52, y = y, vx = 1, vy = 0 })
+        effects:_draw_beam({ item = Item("necro_codex", opts), x1 = 96, y1 = y, x2 = 160, y2 = y, life = 1, max_life = 1 })
+    end
+    lg.pop()
+    effects:destroy()
+    local data = canvas:newImageData()
+    local last_wake, last_flare = -1, -1
+    for star = 1, 5 do
+        local y = star * 48 - 24
+        local wake, flare = 0, 0
+        for x = 0, 32 do wake = wake + select(3, data:getPixel(x, y)) end
+        for dy = 0, 22 do flare = flare + select(3, data:getPixel(160, y + dy)) end
+        check(wake > last_wake and flare > last_flare, "visible star progression for projectile and beam at " .. star)
+        last_wake, last_flare = wake, flare
+    end
+end
+
 local function check_audio_scenes()
     local Audio = require("systems.Audio")
     if Audio.loop_level("night_bgm") == nil then
@@ -217,11 +247,12 @@ function SmokeCombatFeel.run(log)
     local kills = check_fixed_step()
     check_impacts()
     check_crit_and_hitstop()
+    check_star_effects()
     check_tooltip(canvas)
     check_forge_and_uv(canvas)
     love.graphics.pop()
     local audio = check_audio_scenes()
-    log("combat feel ok (1x == 3x fixed substeps, %d kills; knockback resist; fire splash; crit; hitstop cooldown; tooltip; "
+    log("combat feel ok (1x == 3x fixed substeps, %d kills; knockback resist; fire splash; crit; hitstop cooldown; star effects; tooltip; "
         .. "forge overclock drama; UV forgery discount + reaction%s)", kills, audio and "; audio crossfade" or "")
 end
 

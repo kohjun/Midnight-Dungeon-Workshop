@@ -14,6 +14,8 @@ local RNG = require("core.RNG")
 local Draw = require("ui.Draw")
 local SpriteBank = require("ui.SpriteBank")
 local AttackMarks = require("ui.AttackMarks")
+local LaneDepth = require("ui.LaneDepth")
+local ComboEffects = require("ui.ComboEffects")
 local ChainCounter = require("ui.ChainCounter")
 local ATTACKS = require("data.attacks")
 
@@ -22,6 +24,11 @@ local AttackEffects = Class:extend()
 local LG = love.graphics
 local STYLES = ATTACKS.styles
 local INK = ATTACKS.ink
+
+local function tier_for(item)
+    local level = item and item.star_level and item:star_level() or 1
+    return ATTACKS.star_tiers[level] or ATTACKS.star_tiers[1]
+end
 
 -- 유물의 공격 연출 종류
 function AttackEffects.style(item)
@@ -45,6 +52,9 @@ function AttackEffects:new(fx)
     self._marks = AttackMarks(fx)
     self.chain = ChainCounter(fx)                   -- 연쇄 처치 카운터 (레인 위쪽 가운데)
     self._time = 0
+    self._combos = ComboEffects()
+    EventBus.subscribe("combat:relic_combo", function(p) self._combos:cast(p) end, { owner = self, priority = -100 })
+    EventBus.subscribe("phase:night_started", function() self._combos:reset() end, { owner = self })
     EventBus.subscribe("combat:fired", function(p) self:_on_fired(p) end, { owner = self, priority = -100 })
     EventBus.subscribe("combat:splash", function(p)          -- 화염 스플래시: 퍼지는 충격 고리 두 겹 + 불티 파편
         local splash = ATTACKS.splash
@@ -55,7 +65,7 @@ function AttackEffects:new(fx)
     end, { owner = self, priority = -100 })
     EventBus.subscribe("combat:damage_dealt", function(p)
         if p.item ~= nil then
-            self._marks:impact(AttackEffects.style(p.item), p.x, p.y, p.monster.radius)
+            self._marks:impact(AttackEffects.style(p.item), p.x, p.y + LaneDepth.offset(p.monster), p.monster.radius)
         end
     end, { owner = self, priority = -100 })
 end
@@ -77,6 +87,7 @@ end
 function AttackEffects:update(dt, combat)
     self._time = self._time + dt
     self._marks:update(dt)
+    self._combos:update(dt)
     self.chain:update(dt)
     for _, shot in ipairs(combat.projectiles) do          -- 화염탄 불티 · 서리 결정 · 심연 구체 잉크 궤적
         local style = AttackEffects.style(shot.item)
@@ -85,7 +96,7 @@ function AttackEffects:update(dt, combat)
         if rate ~= nil and self._rng:chance(math.min(1, rate * dt)) then
             local shape = style == "curse" and "ink" or (style == "frost" and "shard" or "spark")
             local colors = spec.trail_colors or spec.colors or { spec.color, spec.core }
-            self._fx:burst(shot.x, shot.y, {
+            self._fx:burst(shot.x, LaneDepth.shot_y(shot), {
                 count = 1, colors = colors, speed_max = style == "fire" and 42 or 28, life_max = 0.42, size_max = 4.2,
                 gravity = style == "fire" and -70 or (style == "curse" and 26 or 0), shape = shape,
             })
@@ -110,29 +121,43 @@ end
 
 function AttackEffects:_draw_beam(beam)
     local t = beam.life / beam.max_life
+    local tier = tier_for(beam.item)
     local style = beam.item and AttackEffects.style(beam.item) or "lightning"
     LG.setBlendMode("add")
     if style == "frost" then                               -- 얼음 광선: 곧은 빛 + 하얀 심
         local spec = STYLES.frost
         Draw.set_color(spec.color, 0.45 * t)
-        LG.setLineWidth(12 * t + 2)
+        LG.setLineWidth((12 * t + 2) * tier.scale)
         LG.line(beam.x1, beam.y1, beam.x2, beam.y2)
         Draw.set_color(spec.core, t)
-        LG.setLineWidth(3)
+        LG.setLineWidth(3 * tier.scale)
         LG.line(beam.x1, beam.y1, beam.x2, beam.y2)
     else                                                   -- 전격 아크: 여러 갈래 지그재그 (매 프레임 다시 갈라진다)
         local spec = STYLES.lightning
         for strand = 1, spec.strands do
             local points = zigzag(self._rng, beam.x1, beam.y1, beam.x2, beam.y2, spec.segments, spec.jitter * (strand == 1 and 0.6 or 1))
             Draw.set_color(beam.item and spec.color or beam.color, (strand == 1 and 0.55 or 0.25) * t)
-            LG.setLineWidth((strand == 1 and 9 or 4) * t + 1)
+            LG.setLineWidth(((strand == 1 and 9 or 4) * t + 1) * tier.scale)
             LG.line(points)
             if strand == 1 then
                 Draw.set_color(spec.core, t)
-                LG.setLineWidth(2)
+                LG.setLineWidth(2 * tier.scale)
                 LG.line(points)
             end
         end
+    end
+    if tier.flare > 0 then
+        local r = tier.flare * t
+        Draw.set_color(style == "frost" and STYLES.frost.core or STYLES.lightning.core, 0.72 * t)
+        LG.push()
+        LG.translate(beam.x2, beam.y2)
+        LG.rotate(math.atan2(beam.y2 - beam.y1, beam.x2 - beam.x1))
+        LG.polygon("fill", -3, 0, 0, -r, 3, 0, 0, r)
+        if tier.split then
+            LG.rotate(0.85)
+            LG.polygon("fill", -2, 0, 0, -r * 0.8, 2, 0, 0, r * 0.8)
+        end
+        LG.pop()
     end
     LG.setBlendMode("alpha")
 end
@@ -143,7 +168,22 @@ function AttackEffects:_draw_shot(shot)
     local spec = STYLES[style]
     local angle = math.atan2(shot.vy, shot.vx)
     LG.push()
-    LG.translate(shot.x, shot.y)
+    LG.translate(shot.x, LaneDepth.shot_y(shot))
+    local tier = tier_for(shot.item)
+    if tier.wake > 0 then
+        -- 잔광은 속도 방향에 고정한다. 회전하는 물리탄과 별개이며 추가 입자를 만들지 않는다.
+        LG.push()
+        LG.rotate(angle)
+        Draw.set_color(spec.core or spec.edge or spec.colors[2], 0.54)
+        LG.polygon("fill", -tier.wake, 0, -2, -4, -2, 4)
+        if tier.split then
+            local tail = -tier.wake * 0.75
+            LG.polygon("fill", tail, -9, -4, -7, -4, -4)
+            LG.polygon("fill", tail, 9, -4, 7, -4, 4)
+        end
+        LG.pop()
+        LG.scale(tier.scale, tier.scale)
+    end
     if style == "fire" then
         local crescent = spec.crescent_shapes[shot.item.proto.shape]
         LG.rotate(angle)
@@ -205,6 +245,7 @@ function AttackEffects:draw(combat)
         self:_draw_shot(shot)
     end
     self._marks:draw()
+    self._combos:draw()
     self.chain:draw()
 end
 

@@ -4,6 +4,8 @@
 --   줄마다 한 줄에 들어가는 가장 큰 서사 글꼴을 고르고(긴 이름·영어), 묶음 전체가 아래 레터박스 위에 들어가도록 시작 높이를 올린다.
 --   제목이 뜰 때 엔딩마다 울림 하나 (CHIMES — 진엔딩은 스승의 은빛 인장 종, 새로운 문지기는 깊은 조종).
 -- Space / Enter / 클릭: 아직 줄이 남았으면 전부 펼치고, 다 펼쳐졌으면 결과 화면으로 (min_time 전 입력은 무시).
+-- data/cinematics.lua 의 three.js 엔딩 영상(행동 클립 + 루프 클립)이 있으면 장면 대신 그 영상을 깔고(ui/CinemaPlayer) 엔딩 배경음
+-- (data/audio.lua 의 scenes — ending_bright · ending_dark)을 튼다. 없으면 예전 장면(ui/EndingScenes).
 -- params: RunState 가 넘긴 결과 표 (ending, name, medal_new, ... — GameOverState 로 그대로 넘긴다).
 
 local Class = require("lib.classic")
@@ -16,9 +18,12 @@ local Draw = require("ui.Draw")
 local Effects = require("ui.Effects")
 local Lettering = require("ui.Lettering")
 local EndingScenes = require("ui.EndingScenes")
+local CinemaPlayer = require("ui.CinemaPlayer")
+local Art = require("ui.StoryArt")
 local LoreBadge = require("ui.LoreBadge")
 local AUDIO = require("data.audio")
 local ENDINGS = require("data.endings")
+local CINEMA = require("data.cinematics").endings
 local UI = require("data.ui")
 
 local EndingState = Class:extend()
@@ -38,16 +43,37 @@ function EndingState:enter(result)
     Audio.set_scene("menu")
     self._result = result or {}
     self._id = self._result.ending or ENDINGS.order[1]
+    local art_id = Art.endingId(self._id)
+    self._art = art_id and Art.load(art_id)
     self._time = 0
     self._done = false
     self._fx = Effects()
-    self._scene = EndingScenes(self._id, self._fx)
+    local film = CINEMA[self._id]
+    self._cinema = CinemaPlayer.available(film) and CinemaPlayer(film) or nil
+    self._scene = self._cinema == nil and EndingScenes(self._id, self._fx) or nil
+    local music = film and film.stages[1].music
+    if self._cinema ~= nil and AUDIO.scenes[music] ~= nil then
+        Audio.set_scene(music)
+    end
     self._address = I18n.t("story.address", { name = self._result.name or I18n.t("story.default_name") })
     self._chimed = false
     self._lines = self:_layout_lines()
 end
 
+function EndingState:exit()
+    if self._art then self._art:release() end
+    self._art = nil
+    if self._cinema ~= nil then
+        self._cinema:release()
+        self._cinema = nil
+    end
+end
+
 -- 개발 도구(스모크 테스트)용
+function EndingState:is_cinematic()
+    return self._cinema ~= nil
+end
+
 function EndingState:get_ending()
     return self._id
 end
@@ -102,7 +128,11 @@ end
 function EndingState:update(dt)
     Audio.update(dt)          -- 배경음 크로스페이드
     self._time = self._time + dt
-    self._scene:update(dt, self._time)
+    if self._cinema ~= nil then
+        self._cinema:update(dt)
+    else
+        self._scene:update(dt, self._time)
+    end
     self._fx:update(dt)
     if not self._chimed and self._time >= ENDINGS.title_at then
         self._chimed = true
@@ -149,7 +179,13 @@ end
 function EndingState:draw()
     local sw, sh = Viewport.width(), Viewport.height()
     self._fx:push_shake()
-    self._scene:draw(self._time)
+    if self._art then
+        Art.draw(self._art, 0, LETTERBOX, sw, sh - 2 * LETTERBOX)
+    elseif self._cinema ~= nil then
+        self._cinema:draw(sw, sh)
+    else
+        self._scene:draw(self._time)
+    end
     self._fx:draw()
     self._fx:pop_shake()
     LG.setColor(0, 0, 0, 1)

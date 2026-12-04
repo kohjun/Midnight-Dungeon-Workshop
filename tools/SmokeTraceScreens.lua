@@ -186,7 +186,9 @@ local function check_lines_fit()
     for _, code in ipairs({ "ko", "en" }) do
         set_language(code)
         for _, id in ipairs(ENDINGS.campaign) do
-            local lines = ending_state(id, LONG_NAME, false):get_lines()
+            local state = ending_state(id, LONG_NAME, false)
+            local lines = state:get_lines()
+            state:exit()                    -- 엔딩 영상(ui/CinemaPlayer)을 닫는다
             local last = lines[#lines]
             check(#lines >= 4 and last.y + last.height <= Viewport.height() - 40, string.format(
                 "%s: %s epilogue (%d lines) must end above the letterbox (bottom %d)", code, id, #lines, last.y + last.height))
@@ -229,6 +231,7 @@ local function check_endings(shots, missing_assets)
         local state = ending_state(id, "모험왕", true)
         check(state:get_ending() == id, "EndingState plays " .. id)
         offscreen(filename, shots, function() state:draw() end)
+        state:exit()
     end
 end
 

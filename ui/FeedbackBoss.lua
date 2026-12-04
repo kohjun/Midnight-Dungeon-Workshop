@@ -7,6 +7,7 @@
 
 local I18n = require("systems.I18n")
 local MidBossView = require("ui.MidBossView")
+local LaneArrival = require("ui.LaneArrival")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -30,13 +31,16 @@ function FeedbackBoss.subscribe(feedback)
         feedback:_on(event, handler)
     end
 
+    on("phase:night_started", function() LaneArrival.reset(feedback._workshop.combat) end)
     on("combat:boss_arrived", function(p)
+        LaneArrival.begin(feedback._workshop.combat, p.monster)
         local pattern = p.monster.spec.pattern
         if pattern ~= nil then
             hud:toast(I18n.t("boss.hint_" .. pattern), "warn")
         end
     end)
     on("combat:midboss_arrived", function(p)
+        LaneArrival.begin(feedback._workshop.combat, p.monster)
         local color = MidBossView.aura_color(p.monster)
         fx:flash(color, 0.28, 0.45)
         fx:shake(0.35)

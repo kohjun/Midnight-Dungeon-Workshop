@@ -4,6 +4,12 @@
 return {
     compendium = {
         title = "Relic Compendium",
+        combos = "Synergies",
+        combo_count = "Discovered  {found} / {total}",
+        combo_help = "Place two relics side by side or vertically. Trigger their effect at night to record it here.",
+        combo_unknown = "Undiscovered",
+        combo_ready = "On display",
+        combo_clue = "Clue",
         button = "Codex",
         menu = "Relic Compendium",
         subtitle = "Relics revealed {owned}/{total}  |  Achievements {achieved}/{achievements}  |  Endings {endings}/{ending_total}",
@@ -73,10 +79,10 @@ return {
             condition = "See the contract through and pay the final ward upkeep (default ending)",
             title = "Safe Relocation — A New Sign Inside the Walls",
             lines = {
-                "The guild's red seal landed on the final ward upkeep receipt.",
-                "With the relocation deposit paid, the workshop's tools and relics went onto the cart.",
-                "Inside the city walls, the old sign hung again over a small shop.",
-                "The portal's nightly howl is now a story from beyond the walls.",
+                "The Guild stamped your last ward receipt in red.",
+                "You paid the deposit and hung the old sign over a little shop inside the walls.",
+                "You set your appraisal bench by the window.",
+                "That afternoon, sunlight warmed the back of your hand as you held your first customer's relic.",
             },
         },
         monopoly = {
@@ -86,8 +92,8 @@ return {
             lines = {
                 "Even after the ward upkeep, the vault overflowed.",
                 "The move never happened. Instead, you bought the land around the portal.",
-                "Every adventurer now passes through this workshop before the dungeon.",
-                "Not even the guild signs an appraisal without your approval.",
+                "Even the Guild needs your signature to issue an appraisal now.",
+                "You read your new apprentice’s first estimate, smile and tap twice on the bench.",
             },
         },
         true_dawn = {
@@ -96,10 +102,10 @@ return {
             title = "Dawn of the Perfect Seal — The Master's Last Appraisal",
             lines = {
                 "As the four seals blazed silver-blue, the shade's hammer froze in midair.",
-                "\"Well appraised, my apprentice. That was a fake.\" — your master's voice rang through the workshop one last time.",
-                "The rift was stitched shut like a seam, leaving only rune-carved stones on the cliff.",
-                "Morning light found the signboard. No upkeep collector will ever knock again.",
-                "Your master's old loupe lies on the workbench. Today, too, it waits for the first customer.",
+                "“Well spotted, my apprentice. That was a fake.”",
+                "The rift closed. For the first time in years you heard the waves below the cliff.",
+                "Orwen’s old loupe lay on the bench. A single fingerprint marked the middle of the lens.",
+                "You took out your polishing cloth, then slipped it back into your pocket.",
             },
         },
         new_gatekeeper = {
@@ -108,9 +114,9 @@ return {
             title = "The New Gatekeeper — Before a Gate That Would Not Close",
             lines = {
                 "The last night passed, but a dark seal array could not close the gate.",
-                "The rift breathed in and drew your shadow toward it.",
-                "As your master once did, you now hold the gate from the inside.",
-                "A new apprentice keeps the workshop, and customers' relics arrive with an unfamiliar silver seal.",
+                "You set your shoulder where Orwen’s had been and pushed. The gate closed a handspan.",
+                "Some time later a new apprentice raised the workshop shutter.",
+                "Your writing appeared on the first customer’s relic. ‘Clean your lens first, lad.’",
             },
         },
         abyss = {
@@ -118,7 +124,7 @@ return {
             condition = "Nightmare: slay the final boss with {share}%+ of displayed relics cursed ({cursed}+)",
             title = "Abyssal Dominion — The Portal Greets Its New Master",
             lines = {
-                "On the last night, the cursed relics wailed crimson as one.",
+                "Before you could lift your hand, every cursed relic tapped once in reply.",
                 "Beyond the portal, the fallen lord's throne stood empty.",
                 "You walked into the rift, the showcase keys in hand.",
                 "Now the Dungeon Guild comes to this workshop to pay its upkeep.",

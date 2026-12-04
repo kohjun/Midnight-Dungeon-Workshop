@@ -2,9 +2,7 @@
 -- 밤 레인의 몸을 격자 스프라이트 시트로 그린다 (규격 data/battle_anim.lua · 재생 systems/SheetAnimPlayer · 그리기 ui/SheetAtlas).
 -- 클립 시트가 assets/anim 에 있으면 그리고 true, 없으면 false → 호출 측(ui/LaneHero · ui/LaneView)이 지금의 코드 모션
 -- (원화 + 메시 변형 · 코드 실루엣 · 도형)을 그린다. 그래서 빈 assets/anim · --missing-assets 는 예전 화면 그대로다.
---   주인공 : 방어 = hero_block / 선딜 · 타격 · 후딜 = hero_attack — 선딜이 시작될 때 "hit" 프레임까지 남은 선딜 시간만큼 앞에서
---            돌리고, 실제 타격 순간(combat:hero_strike)에는 "hit" 프레임으로 맞춘다 / 움직이면 hero_walk(움직인 속도만큼 빠르게
---            — 한 바퀴 = 두 걸음 = ui/LaneHeroMotion 의 걸음 거리 x 2) / 그 밖 hero_idle
+--   주인공 : hero_block / hero_attack (선딜 · 실제 피해 · 복귀에 맞춰 재생) / hero_walk · hero_run (이동 거리) / hero_idle
 --   몬스터 : 방벽 예비 동작 · 돌진 = <art>_attack ("hit" 프레임이 방벽에 닿는 순간에 오도록 재생 속도를 맞춘다) /
 --            경직 · 큰 피격 직후 = <art>_hit / 그 밖 = <art>_walk (실제로 움직인 속도 몫 — 멈추면 프레임도 멈춘다) /
 --            서 있으면(방벽에 붙음 · 포격 자리) <art>_idle (data/idle_anim.lua) /
@@ -19,6 +17,8 @@ local ANIM = require("data.animations")
 local ART = require("data.art")
 local BATTLE = require("data.battle_anim")
 local IDLE = require("data.idle_anim")
+local SOCKETS = require("data.hero_sockets")
+local Draw = require("ui.Draw")
 
 local SheetBodies = {}
 
@@ -61,9 +61,9 @@ function SheetBodies.hero_clip(pose_name, motion, current)
         return "hero_block"
     elseif motion.phase ~= nil then
         return "hero_attack"
-    elseif current ~= nil and current.id == "hero_attack" and not current.done and motion.speed < BATTLE.play.moving * 3 then
-        return "hero_attack"                                         -- 휘두른 뒤 끝까지 (뛰기 시작하면 끊는다)
     elseif motion.speed > BATTLE.play.moving then
+        local threshold = current and current.id == "hero_run" and 0.72 or 0.9
+        if motion.speed > ART.hero.height * threshold and SheetAtlas.has("hero_run") then return "hero_run" end
         return "hero_walk"
     end
     return SheetAtlas.has("hero_stand") and "hero_stand" or "hero_idle"      -- 대기 시트 (data/idle_anim.lua — hero/idle.png)
@@ -77,30 +77,50 @@ function SheetBodies.update_hero(state, dt, pose_name, motion)
         state.phase = motion.phase
         return
     end
-    local player, changed = player_for(state, "player", id)
+    local player = player_for(state, "player", id)
     player:set_speed(1)
     if id == "hero_attack" then
-        local hit = event_time(player.spec, "hit") or 0
-        if motion.phase == "strike" and state.phase ~= "strike" then
-            player:seek(hit)                                         -- 실제 타격 순간 = hit 프레임
-        elseif motion.phase == "windup" and (changed or state.phase ~= "windup") then
-            player:seek(math.max(0, hit - ANIM.hero.motion.windup * (1 - motion.windup)))   -- 남은 선딜만큼 앞에서
+        -- 예측이 바뀌어도 타격 전에 접촉 프레임으로 넘어가지 않는다.
+        local fps = player.spec.fps
+        local hit = (event_time(player.spec, "hit") or 0) * fps
+        local frame = hit
+        if motion.phase == "windup" then
+            frame = math.min(hit - 0.001, hit * motion.windup)
+        elseif motion.phase == "recover" then
+            frame = hit + 3 + (player.spec.frame_count - hit - 4) * math.min(1, motion.timer / ANIM.hero.motion.recover)
+        elseif state.phase == "strike" then
+            frame = hit + math.min(2, 3 * motion.timer / ANIM.hero.motion.strike)
         end
-    elseif id == "hero_walk" then
-        local cycle = 2 * ANIM.hero.motion.stride * ART.hero.height     -- 한 바퀴 = 두 걸음
-        player:set_speed(motion.speed * player:duration() / cycle)
+        player:seek((frame + 0.00001) / fps)
+    elseif id == "hero_walk" or id == "hero_run" then
+        -- 발이 바닥에 닿은 동안의 원화 좌표상 이동량. 걷기↔달리기 전환에도 같은 발을 이어 간다.
+        local distance = (motion.stride - (state.stride or motion.stride)) * ANIM.hero.motion.stride
+        local cycle = (id == "hero_run" and 588 or 420) / 585
+        state.step = ((state.step or 0) + distance / cycle) % 1
+        player:seek(state.step * player:duration())
+    else
+        player:update(dt)
     end
-    state.phase = motion.phase
-    player:update(dt)
+    state.phase, state.stride = motion.phase, motion.stride
 end
 
 -- ui/LaneHero 가 변환(돌아섬)을 건 상태에서. 발 = (x, feet_y), height = 코드 실루엣 키. 그렸으면 true
-function SheetBodies.draw_hero(state, x, feet_y, height, facing)
+function SheetBodies.draw_hero(state, x, feet_y, height, facing, aura)
     if not state.drawable or state.player == nil then
         return false
     end
     LG.setColor(1, 1, 1, 1)
-    return SheetAtlas.draw_player(state.player, x, feet_y, { size = height, flip = facing < 0 })
+    local p = state.player
+    local drawn = SheetAtlas.draw_player(p, x, feet_y, { size = height, flip = facing < 0 })
+    local point = SOCKETS[p.id] and SOCKETS[p.id][p.frame]
+    if drawn and aura and point then
+        local size = height * p.spec.scale / (p.id == "hero_attack" and 240/154 or p.id == "hero_run" and 192/140 or 1.15)
+        local hx, hy = x + point[1]*size*facing, feet_y + point[2]*size
+        local hit = state.phase == "strike"
+        Draw.glow(hx, hy, size * (hit and 0.26 or 0.16), aura, hit and 0.85 or 0.52)
+        Draw.glow(x + point[3]*size*facing, feet_y + point[4]*size, size * 0.13, aura, 0.39)
+    end
+    return drawn
 end
 
 -- ── 몬스터 ──────────────────────────────────────────────
@@ -122,7 +142,7 @@ function SheetBodies.update_monster(state, monster, dt)
     state.hurt = math.max(0, (state.hurt or 0) - dt)
     state.hurt_gap = math.max(0, (state.hurt_gap or 0) - dt)
     local base, kind = art(monster), "walk"
-    if state.phase == "windup" or state.phase == "lunge" then
+    if state.phase == "windup" or state.phase == "lunge" or (state.follow_through or 0) > 0 then
         kind = "attack"
     elseif (monster.stagger_time or 0) > 0 or state.hurt > 0 then
         kind = "hit"
@@ -141,11 +161,15 @@ function SheetBodies.update_monster(state, monster, dt)
     local player, changed = player_for(state, "_sheet_player", id)
     state.sheet = player
     if kind == "attack" then
-        if changed then                                              -- hit 프레임이 방벽에 닿는 순간에 오게
-            local lead = (state.phase == "windup" and WALL.windup - state.timer or 0) + WALL.lunge
-                - (state.phase == "lunge" and state.timer or 0)
-            local hit = event_time(player.spec, "hit")
+        local hit = event_time(player.spec, "hit")
+        if hit and (state.follow_through or 0) > 0 then
+            if state.just_hit then player:seek(hit) end
+            player:set_speed(1)
+        elseif changed then                                         -- hit 프레임이 방벽에 닿는 순간에 오게
+            local lead = state.attack_eta or ((state.phase == "windup" and WALL.windup - state.timer or 0) + WALL.lunge
+                - (state.phase == "lunge" and state.timer or 0))
             player:set_speed((hit ~= nil and lead > 0.02) and hit / lead or 1)
+            dt = 0
         end
     elseif kind == "hit" then
         if state.hurt_new and not changed then
@@ -188,13 +212,9 @@ function SheetBodies.draw_monster(x, y, size, pose, tint, outline)
     if outline ~= nil then
         OutlineShader.around(paint, outline.width, outline)
     end
-    if pose.flash then
-        LG.setColor(1, 1, 1, alpha)
-        SpriteBank.paint_silhouette(paint)
-    else
-        LG.setColor(tint[1], tint[2], tint[3], alpha)
-        paint()
-    end
+    LG.setColor(tint[1], tint[2], tint[3], alpha)
+    paint()
+    if pose.flash then SpriteBank.hit_light(paint, alpha, pose.flash_amount) end
     if (pose.glow_alpha or 0) > 0.01 then                            -- 방벽 공격 예비 동작의 붉은 기운
         local glow = pose.glow_color
         LG.setBlendMode("add")

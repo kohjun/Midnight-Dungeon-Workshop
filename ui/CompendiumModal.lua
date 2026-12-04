@@ -28,6 +28,7 @@ local CompendiumEndings = require("ui.CompendiumEndings")
 local CompendiumAchievements = require("ui.CompendiumAchievements")
 local CompendiumTabs = require("ui.CompendiumTabs")
 local CompendiumLore = require("ui.CompendiumLore")
+local CompendiumCombos = require("ui.CompendiumCombos")
 local ITEMS = require("data.items")
 local ACHIEVEMENTS = require("data.achievements")
 local ENDINGS = require("data.endings")
@@ -61,7 +62,7 @@ function CompendiumModal.cell_rect(row, col)
     return { x = x, y = y, w = L.cell, h = L.cell }
 end
 
--- 탭 버튼 (1 = 유물 · 2 = 도전과제 · 3 = 스승의 기록): 창 왼쪽 위 (ui/CompendiumTabs)
+-- 탭 버튼 (1 = 유물 · 2 = 도전과제 · 3 = 스승의 기록 · 4 = 시너지)
 function CompendiumModal.tab_rect(index)
     return CompendiumTabs.rect(index)
 end
@@ -102,7 +103,6 @@ local function sorted_row(archetype)
     return ids
 end
 
--- workshop: 인게임에서 연 경우의 공방 (없으면 타이틀 메뉴의 도감)
 function CompendiumModal.open(workshop)
     return CompendiumModal(workshop)
 end
@@ -132,18 +132,16 @@ function CompendiumModal:new(workshop)
         self._rows[row] = { archetype = archetype, entries = entries }
     end
     self._selected = self._rows[1].entries[1]
-    self._hover = nil
+    self._workshop = workshop
     self.tab = "relics"
     self._lore = CompendiumLore(CompendiumModal.achievements_area())     -- [스승의 기록] 탭
     self._close = Button(CompendiumModal.close_rect(), function() return I18n.t("modal.close") end, {
-        style = "accent", on_click = function() self.closed = true end,
+        style = "accent", on_click = function() self._lore.art:select(nil); self.closed = true end,
     })
 end
 
 function CompendiumModal:_entry_at(x, y)
-    if self.tab ~= "relics" then
-        return nil
-    end
+    if self.tab ~= "relics" then return nil end
     for _, row in ipairs(self._rows) do
         for _, entry in ipairs(row.entries) do
             local r = entry.rect
@@ -162,22 +160,20 @@ function CompendiumModal:update(dt, pointer_x, pointer_y)
     if self._hover ~= nil then
         CursorManager.request("hover", HOVER_PRIORITY)       -- 도감 칸: 커스텀 커서 (ui/CursorManager)
     end
-    if self.tab == "lore" then
-        self._lore:update(dt, pointer_x, pointer_y)
-    end
+    if self.tab == "lore" then self._lore:update(dt, pointer_x, pointer_y) end
     self._close:update(dt, pointer_x, pointer_y)
 end
 
--- 탭 바꾸기 ([스승의 기록]을 열면 읽지 않은 첫 기록을 고른다)
 function CompendiumModal:set_tab(id)
+    if id ~= "lore" then self._lore.art:select(nil) end
     self.tab = id
-    if id == "lore" then
-        self._lore:open()
-    end
+    if id == "combos" then self._combos = CompendiumCombos.entries(self._workshop, self._rows) end
+    if id == "lore" then self._lore:open() end
 end
 
 -- 모든 클릭을 소비한다
 function CompendiumModal:mousepressed(x, y)
+    if self._lore.art:mousepressed(x, y) then return true end
     if self._close:contains(x, y) then
         self._close:press()
         return true
@@ -199,10 +195,14 @@ function CompendiumModal:mousepressed(x, y)
 end
 
 function CompendiumModal:keypressed(key)
+    if self._lore.art:keypressed(key) then return end
     if Input.is_action(key, "back") then
+        self._lore.art:select(nil)
         self.closed = true
-    elseif key == "tab" then                   -- 탭 전환 [유물] → [도전과제] → [스승의 기록]
+    elseif key == "tab" then
         self:set_tab(CompendiumTabs.next(self.tab))
+    elseif self.tab == "lore" then
+        self._lore:keypressed(key)
     end
 end
 
@@ -242,13 +242,12 @@ function CompendiumModal:_draw_grid()
     end
 end
 
--- 인게임 도감: 이번 계약의 기준 ("이번 계약: 68300 G 이상 · 방벽 50%" / 스승의 흔적: "이번 계약: 봉인진 2/4 · 수기 3/6").
--- 타이틀 메뉴의 도감이면 nil
 function CompendiumModal:target_text()
     return CompendiumEndings.target_text(self._ending_status)
 end
 
 function CompendiumModal:draw()
+    if self._lore.art:draw_full() then return end
     local alpha = self._anim.alpha
     love.graphics.setColor(0, 0, 0, 0.68 * alpha)
     love.graphics.rectangle("fill", 0, 0, Viewport.width(), Viewport.height())
@@ -273,9 +272,11 @@ function CompendiumModal:draw()
         total = total + #row.entries
     end
     CompendiumTabs.draw(self.tab, self._time)
-    if self.tab ~= "relics" then                -- 도전과제 24종 (스팀 도전과제와 1:1) · 스승의 기록 (서사 아카이브)
+    if self.tab ~= "relics" then
         if self.tab == "achievements" then
             CompendiumAchievements.draw(CompendiumModal.achievements_area(), L.y + 56, self._time)
+        elseif self.tab == "combos" then
+            CompendiumCombos.draw(self._combos, CompendiumModal.achievements_area(), self._time)
         else
             self._lore:draw()
         end

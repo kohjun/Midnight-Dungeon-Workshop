@@ -208,7 +208,9 @@ function SmokeScenario.build(ctx)
         return w.tribute:is_paid(10) and w.tribute:due_today(10) == nil and w.phase == "day"
     end), S.wait(5), S.shot("tribute_paid"))
     add(S.button("start_night"), S.expect_event("phase:night_started"))
-    add(S.speed(8), S.expect_event("phase:shop_opened", NIGHT_TIMEOUT_SECONDS), S.speed(1), S.wait(20), S.shot("guild_shop"))
+    add(S.speed(8), S.expect_event("phase:shop_opened", NIGHT_TIMEOUT_SECONDS), S.speed(1), S.wait(20),
+        S.check("day 10 diary before shop", function() return StateManager.current():get_story().chapter == 1 end),
+        S.wait_transition(), S.shot("story_dawn"), S.press("escape"), S.wait(20), S.shot("guild_shop"))
     add(S.click_rect(Modal.row_button_rect(5), "buy appraisal scroll"), S.expect_event("shop:purchased"))
     add(S.click_rect(Modal.footer_rect(1, 1), "start next day"), S.expect_event("phase:day_started"))
     add(S.check("day 11 after the shop", function() return workshop().day == 11 and workshop().scrolls == 1 end), S.dismiss_guild())

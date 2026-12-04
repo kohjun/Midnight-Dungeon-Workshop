@@ -18,14 +18,15 @@ local EventBus = require("core.EventBus")
 local Grid = require("systems.Grid")
 local LaneHero = require("ui.LaneHero")
 local MotionGait = require("ui.MotionGait")
+local MonsterRig = require("ui.MonsterRig")
+local LaneDepth = require("ui.LaneDepth")
 local SheetBodies = require("ui.SheetBodies")
 local ANIM = require("data.animations")
-local LAYOUT = require("data.layout")
+local MonsterAttack = require("ui.MonsterAttack")
 
 local EntityMotion = Class:extend()
 
 local GAITS, WALL, HIT, DEATH = ANIM.gaits, ANIM.wall, ANIM.hit, ANIM.death
-local WALL_X = LAYOUT.night.wall.x + LAYOUT.night.wall.w
 local DUST = { { 0.42, 0.37, 0.33 }, { 0.3, 0.27, 0.25 } }
 
 local function ease(t)
@@ -67,7 +68,8 @@ end
 function EntityMotion:state(monster)
     local state = self._states[monster]
     if state == nil then
-        state = { push_x = 0, push_y = 0, vel_x = 0, vel_y = 0, flash = 0, phase = "walk", timer = 0, stride = 0, speed_ratio = 0 }
+        state = { push_x = 0, push_y = 0, vel_x = 0, vel_y = 0, flash = 0, phase = "walk", timer = 0,
+            stride = (monster.anim or 0) / (math.pi * 2), speed_ratio = 0 }
         self._states[monster] = state
     end
     return state
@@ -88,7 +90,11 @@ function EntityMotion:_hit(p)
         local length = math.max(1, math.sqrt((p.x - cx) ^ 2 + (p.y - cy) ^ 2))
         dx, dy = (p.x - cx) / length, (p.y - cy) / length
     end
-    state.vel_x, state.vel_y = state.vel_x + dx * HIT.impulse, state.vel_y + dy * HIT.impulse * 0.5
+    -- 연쇄 타격이 한 틱에 몰려도 발이 피격 범위를 완전히 벗어나지 않는다.
+    local impulse = HIT.impulse * (1 - (p.monster.spec.knockback_resist or 0))
+    local cap = impulse * 1.35
+    state.vel_x = math.max(-cap, math.min(cap, state.vel_x + dx * impulse))
+    state.vel_y = math.max(-cap * 0.5, math.min(cap * 0.5, state.vel_y + dy * impulse * 0.5))
 end
 
 -- 방벽 타격: 사라지는 우두머리는 잔상이 돌진 끝 자세에서 스쿼시 → 물러나며 사라진다.
@@ -98,7 +104,7 @@ function EntityMotion:_wall_hit(p)
     local monster = p.monster
     local state = self:state(monster)
     if not monster.dead then
-        state.phase, state.timer = "walk", 0
+        MonsterAttack.hit(state, monster)
         return
     end
     self._ghosts[#self._ghosts + 1] = {
@@ -123,35 +129,38 @@ function EntityMotion:_killed(p)
         speed_min = 60, speed_max = 230, angle = -math.pi / 2, spread = math.pi * 0.9, gravity = 420, life_max = 0.6, size_max = 4 })
 end
 
+-- 배속과 긴 프레임에서도 스프링이 발산하지 않도록 작은 간격으로 적분한다.
+local function settle(state, dt)
+    while dt > 0 do
+        local step = math.min(dt, 1 / 60)
+        local ax = -HIT.stiffness * state.push_x - HIT.damping * state.vel_x
+        local ay = -HIT.stiffness * state.push_y - HIT.damping * state.vel_y
+        state.vel_x, state.vel_y = state.vel_x + ax * step, state.vel_y + ay * step
+        state.push_x, state.push_y = state.push_x + state.vel_x * step, state.push_y + state.vel_y * step
+        dt = dt - step
+    end
+end
+
 function EntityMotion:update(dt, combat)
     self.wall_hit = math.max(0, self.wall_hit - dt * 3)
+    LaneDepth.update(combat.monsters, dt)
     self.hero:update(dt)
     for _, monster in ipairs(combat.monsters) do
         local state = self:state(monster)
         state.flash = math.max(0, state.flash - dt)
-        local ax = -HIT.stiffness * state.push_x - HIT.damping * state.vel_x     -- 넉백 스프링
-        local ay = -HIT.stiffness * state.push_y - HIT.damping * state.vel_y
-        state.vel_x, state.vel_y = state.vel_x + ax * dt, state.vel_y + ay * dt
-        state.push_x, state.push_y = state.push_x + state.vel_x * dt, state.push_y + state.vel_y * dt
+        settle(state, dt)
         local gait = EntityMotion.gait_of(monster)
         local footfall = MotionGait.advance(state, monster, gait, dt)
         local dust = GAITS[gait] and GAITS[gait].dust
         if footfall and dust ~= nil then                                -- 실제로 발을 디딘 순간 발밑 먼지
-            self._fx:burst(monster.x, monster.y + monster.radius, { count = dust, colors = DUST,
+            local feet = LaneDepth.feet(monster)
+            self._fx:burst(monster.x, feet, { count = dust, colors = DUST,
                 speed_min = 20, speed_max = 80, angle = -math.pi / 2, spread = 1.2, gravity = 140, life_max = 0.5 })
         end
-        local speed = monster.speed * (monster.slow_factor or 1)
-        local eta = monster.sieging and (monster.siege_timer or 0) or (monster.x - monster.radius - WALL_X) / math.max(1, speed)
-        if state.phase == "walk" and eta <= WALL.windup + WALL.lunge then
-            state.phase, state.timer, state.anchor_x = "windup", 0, monster.x
-        elseif state.phase ~= "walk" then
-            state.timer = state.timer + dt
-            if state.phase == "windup" and state.timer >= WALL.windup then
-                state.phase, state.timer = "lunge", 0
-            end
-        end
+        MonsterAttack.update(state, monster, dt)
         if not monster.dead then
             SheetBodies.update_monster(state, monster, dt)          -- 시트 클립 (없으면 state.sheet = nil → 코드 모션)
+            state.just_hit = false
         end
     end
     for i = #self._ghosts, 1, -1 do
@@ -167,41 +176,30 @@ function EntityMotion:update(dt, combat)
 end
 
 -- 그릴 때 쓸 포즈 (같은 표를 다시 쓴다 — 바로 그려서 쓸 것)
-function EntityMotion:pose(monster, time)
+function EntityMotion:pose(monster, time, out)
     local state = self:state(monster)
-    local pose = self._pose
-    local r = monster.radius
+    local pose = out or self._pose
     local sheet = state.sheet                                  -- 시트로 그리면 몸짓은 클립이 맡고 위치(돌진 · 넉백)만 따른다
     local dy, rot, sx, sy = 0, 0, 1, 1
     if sheet == nil then
         dy, rot, sx, sy = MotionGait.pose(state, monster, EntityMotion.gait_of(monster), time)
         rot = rot + math.max(-0.35, math.min(0.35, state.vel_x * HIT.tilt))     -- 넉백으로 밀리는 동안 뒤로 젖혀진다
     end
-    local body = sheet == nil and 1 or 0
-    local dx = 0
-    pose.glow_alpha = 0
-    if state.phase == "windup" then                            -- 제자리에 멈춰 뒤로 젖히며 붉은 기운을 모은다
-        local p = ease(state.timer / WALL.windup)
-        dx = (state.anchor_x - monster.x) + WALL.lean_back * r * p
-        rot = rot + WALL.lean_angle * p * body
-        pose.glow_alpha = p
-    elseif state.phase == "lunge" then                         -- 방벽으로 빠르게 돌진
-        local p = math.min(1, state.timer / WALL.lunge)
-        local from = (state.anchor_x - monster.x) + WALL.lean_back * r
-        dx = from + (-WALL.overshoot * r - from) * p * p
-        rot = rot + (WALL.lean_angle * (1 - p) - 0.15 * p) * body
-        sx, sy = sx * (1 + 0.15 * p * body), sy * (1 - 0.08 * p * body)
-        pose.glow_alpha = 1 - p * 0.5
-    end
     pose.sheet = sheet
-    state.last_dx = dx
-    pose.dx, pose.dy = dx + state.push_x, dy + state.push_y
+    pose.dx, pose.dy = state.push_x, dy + state.push_y
     pose.rot, pose.sx, pose.sy = rot, sx, sy
     pose.flash = state.flash > 0
-    pose.glow_color = WALL.glow
+    pose.flash_amount = state.flash / HIT.flash
+    pose.swing = 0
     pose.deform = ANIM.monsters[monster.art_id or monster.type_id]
     pose.time = time + monster.anim * 0.37
     pose.alpha = 1
+    pose.rig, pose.shadow_scale = nil, 1
+    if sheet == nil then
+        MonsterRig.pose(pose, state, monster)
+    end
+    MonsterAttack.pose(pose, state, monster)
+    state.last_dx = pose.dx - state.push_x
     return pose
 end
 
@@ -212,8 +210,10 @@ end
 -- 잔상 포즈: 타격 스쿼시 → 뒤로 물러나며 옅어진다 (ghost.x 기준 상대 dx)
 function EntityMotion:ghost_pose(ghost, time)
     local pose = self._pose
+    pose.rig, pose.shadow_scale = nil, 1
     local r = ghost.monster.radius
     pose.dy, pose.flash, pose.glow_color = 0, false, WALL.glow
+    pose.flash_amount = math.max(0, 1 - ghost.t / 0.05)
     pose.deform = ANIM.monsters[ghost.monster.art_id or ghost.monster.type_id]
     pose.time = time
     pose.sheet = ghost.sheet or (ghost.kind ~= "death" and self:state(ghost.monster).sheet or nil)
@@ -226,8 +226,19 @@ function EntityMotion:ghost_pose(ghost, time)
     if ghost.kind == "death" then                              -- 처치: 꺾이며 주저앉고 흐려진다 (첫 순간 흰 점멸)
         local p = math.min(1, ghost.t / DEATH.time)
         local bend = 1 - (1 - p) * (1 - p)
-        pose.dx, pose.dy, pose.rot = ghost.dir * r * 0.25 * bend, DEATH.sink * r * p * p, ghost.dir * DEATH.tilt * bend
-        pose.sx, pose.sy = 1 + DEATH.squash * 0.5 * p, 1 - DEATH.squash * p
+        local gait = EntityMotion.gait_of(ghost.monster)
+        if ghost.monster.art_id == "slime" then
+            pose.dx, pose.dy, pose.rot = 0, r * 1.2 * bend, 0
+            pose.sx, pose.sy = 1 + 0.55 * bend, 1 - 0.92 * bend
+        elseif gait == "heavy" then
+            pose.dx, pose.dy, pose.rot = ghost.dir * r * 0.2 * bend, r * bend, ghost.dir * DEATH.tilt * p * 0.45
+            pose.sx, pose.sy = 1 + 0.14 * bend, 1 - 0.48 * bend
+        else
+            pose.dx = ghost.dir * r * 0.85 * bend
+            pose.dy = r * (DEATH.sink * p * p - math.sin(p * math.pi) * 0.6)
+            pose.rot = ghost.dir * DEATH.tilt * bend
+            pose.sx, pose.sy = 1 + DEATH.squash * 0.5 * p, 1 - DEATH.squash * p
+        end
         pose.flash, pose.glow_alpha, pose.alpha = ghost.t < 0.05, 0, (1 - p) ^ 1.4
         return pose
     end

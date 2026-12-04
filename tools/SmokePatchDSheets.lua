@@ -18,7 +18,7 @@ end
 
 local DT = 1 / 60
 local NIGHT = require("data.layout").night
-local BATTLE = require("data.battle_anim")
+local FIXTURES = "smoke_lane_clips"
 local CLIPS = {                                    -- 클립마다 한 색 (프레임마다 조금씩 밝아진다 — 픽셀로 시트인지 알아본다)
     hero_idle = { 0.1, 0.9, 0.1 }, hero_walk = { 0.1, 0.2, 0.95 }, hero_attack = { 0.95, 0.1, 0.1 },
     goblin_walk = { 0.9, 0.1, 0.9 }, goblin_attack = { 0.95, 0.9, 0.1 }, goblin_death = { 0.1, 0.9, 0.9 },
@@ -26,7 +26,8 @@ local CLIPS = {                                    -- 클립마다 한 색 (프�
 local IDS = { "hero_idle", "hero_walk", "hero_attack", "goblin_walk", "goblin_attack", "goblin_death" }
 
 local function write_sheets()
-    love.filesystem.createDirectory(BATTLE.dir)
+    require("ui.SheetAtlas").set_dir(FIXTURES)
+    love.filesystem.createDirectory(FIXTURES)
     for _, id in ipairs(IDS) do
         local c, s = CLIPS[id], require("systems.SheetAnimPlayer").spec(id)
         local fw, fh = s.frame_w, s.frame_h
@@ -39,7 +40,7 @@ local function write_sheets()
             local k = (math.floor(y / fh) * s.cols + math.floor(x / fw)) / 60
             return c[1] * (0.9 + k * 0.1), c[2] * (0.9 + k * 0.1), c[3] * (0.9 + k * 0.1), 1
         end)
-        data:encode("png", BATTLE.dir .. "/" .. s.file)
+        data:encode("png", FIXTURES .. "/" .. s.file)
         data:release()
     end
     require("ui.SheetAtlas").reload()
@@ -48,9 +49,9 @@ end
 local function remove_sheets()
     local SheetAnimPlayer = require("systems.SheetAnimPlayer")
     for _, id in ipairs(IDS) do
-        love.filesystem.remove(BATTLE.dir .. "/" .. SheetAnimPlayer.spec(id).file)   -- 세이브 폴더의 파일만 지워진다
+        love.filesystem.remove(FIXTURES .. "/" .. SheetAnimPlayer.spec(id).file)
     end
-    local dir = BATTLE.dir
+    local dir = FIXTURES
     while dir ~= "" do                                               -- 비어 있는 세이브 폴더만 지워진다
         love.filesystem.remove(dir)
         dir = dir:match("^(.*)/[^/]*$") or ""
@@ -110,7 +111,7 @@ local function check_hero(w, fx, shots)
     left = 1
     view:_struck({ monster = { x = ai.x + 60, y = 500, radius = 14 }, counter = false })
     view:update(DT)
-    check(player.id == "hero_attack" and math.abs(player.time - hit - DT) < 1e-6, "the real strike lands on the hit frame")
+    check(player.id == "hero_attack" and player.spec.events[player.frame] == "hit", "the real strike lands on the hit frame")
     view:destroy()
 end
 
@@ -135,10 +136,11 @@ local function check_monster(w, fx, shots)
         SheetBodies.draw_monster(goblin.x, goblin.y + r * 0.95, r * 2.9, motion:pose(goblin, 1), { 1, 1, 1 }, nil)
     end, goblin.x, goblin.y + r * 0.95 - r * 1.2, shots, "smoke_d2_sheet_bodies.png")
     check(near(cr, cg, cb, CLIPS.goblin_walk), ("the goblin body is drawn from the sheet (got %.2f %.2f %.2f)"):format(cr, cg, cb))
-    goblin.x = NIGHT.wall.x + NIGHT.wall.w + goblin.radius + goblin.speed * (ANIM.wall.windup + ANIM.wall.lunge) * 0.5
+    local eta = (ANIM.wall.windup + ANIM.wall.lunge) * 0.5
+    goblin.x = NIGHT.wall.x + NIGHT.wall.w + goblin.radius + goblin.speed * eta
     motion:update(DT, combat)
     local hit = SheetBodies.event_time(state.sheet.spec, "hit")
-    check(state.sheet.id == "goblin_attack" and math.abs(state.sheet.speed - hit / (ANIM.wall.windup + ANIM.wall.lunge)) < 0.05,
+    check(state.sheet.id == "goblin_attack" and math.abs(state.sheet.speed - hit / eta) < 0.05,
         "the wall windup plays goblin_attack timed so its hit frame meets the wall")
     EventBus.emit("combat:monster_killed", { monster = goblin, gold = 0, x = goblin.x, y = goblin.y })
     combat.monsters = {}
@@ -177,6 +179,7 @@ function SmokePatchDSheets.run(log, shots)
         view:destroy()
     end)
     remove_sheets()
+    require("ui.SheetAtlas").set_dir(nil)
     w:destroy()
     if not ok then
         error(err, 0)

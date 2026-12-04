@@ -83,22 +83,22 @@ function MeshDeformer.has_preset(name)
     return DEFORM[name] ~= nil and PRESETS[name] ~= nil
 end
 
-local function build(image, region)
+local function build(image, region, cols, rows)
     local iw, ih = image:getDimensions()
     local rw, rh = region.w * iw, region.h * ih
     local s = 1 / math.max(rw, rh)
     local w, h = rw * s, rh * s
     local verts, map = {}, {}
-    for r = 0, ROWS do
-        for c = 0, COLS do
-            local u, v = c / COLS, r / ROWS
+    for r = 0, rows do
+        for c = 0, cols do
+            local u, v = c / cols, r / rows
             verts[#verts + 1] = { (u - 0.5) * w, (v - 0.5) * h, region.x + u * region.w, region.y + v * region.h, 1, 1, 1, 1 }
         end
     end
-    for r = 0, ROWS - 1 do
-        for c = 0, COLS - 1 do
-            local i = r * (COLS + 1) + c + 1
-            local below = i + COLS + 1
+    for r = 0, rows - 1 do
+        for c = 0, cols - 1 do
+            local i = r * (cols + 1) + c + 1
+            local below = i + cols + 1
             map[#map + 1], map[#map + 2], map[#map + 3] = i, i + 1, below
             map[#map + 1], map[#map + 2], map[#map + 3] = i + 1, below + 1, below
         end
@@ -112,6 +112,10 @@ local function build(image, region)
     mesh:setVertexMap(map)
     mesh:setTexture(image)
     return { image = image, region = region, mesh = mesh, verts = verts, w = w, h = h }
+end
+
+function MeshDeformer.build_grid(image, cols, rows)
+    return build(image, FULL, cols, rows)
 end
 
 local function draw_flat(image, region)
@@ -138,7 +142,7 @@ function MeshDeformer.draw(image, preset, time, key, region)
     end
     local entry = _meshes[key or image]
     if entry == nil or entry.image ~= image or entry.region ~= region then
-        entry = build(image, region)
+        entry = build(image, region, COLS, ROWS)
         if entry == nil then
             draw_flat(image, region)
             return

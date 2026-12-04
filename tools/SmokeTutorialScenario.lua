@@ -1,9 +1,10 @@
 -- tools/SmokeTutorialScenario.lua
--- 스모크 시나리오 B (SmokeScenario 가 A 다음에 끼워 넣는다): 처음 플레이(계약서 없이 견습 + 튜토리얼)의 첫 5분 9단계 전체 완주.
+-- 스모크 시나리오 B (SmokeScenario 가 A 다음에 끼워 넣는다): 처음 플레이(계약서 없이 견습 + 튜토리얼)의 18단계 전체 완주.
 -- 끝나면 tutorial_done 이 저장되었는지 확인한다. check_skip_saves() 는 [건너뛰기]도 tutorial_done 을 저장하는지 헤드리스로 본다.
---   UV 스캔(움직이기만 하면 렌즈 꺼짐 → 누른 채 훑어 결함 적발) → 3 매입(할인) → 2 세척 → [다음](+1 골드 제련 안내)
---   → [자동 배치](무기 → 진열장 첫 빈칸) → [다음](3분류 · 주인공 장비창 · 거치대 안내) → [다음]([길드]·[의뢰]·연마석 안내)
---   → Space 영업 마감 → 밤: 배속 토글 Tab(2x → 3x → 1x) · 몬스터 호버 툴팁 · Space 과부하 → 첫 밤 생존 = 완료
+--   [다음] HUD · 유지비 · 메뉴 · 세 구역 → UV 스캔(움직이기만 하면 렌즈 꺼짐 → 누른 채 훑어 결함 적발) → 3 매입(할인) → 2 세척
+--   → [다음](용광로 안내) → [자동 배치](무기 → 진열장 첫 빈칸) → [다음](배치 규칙 · 흡수) → [다음](오늘 밤 제보 배지)
+--   → Space 영업 마감 → 밤 안내 4단계(전투 정지 — 공명 진열장 · 사거리선과 주인공 · 과부하 레버 · 배속과 [피해])
+--   → 배속 토글 Tab(2x → 1x) · 몬스터 호버 툴팁 · Space 과부하 → 웨이브 소탕 → 새벽 정산 단계(카드가 정산창을 비켜 선다) → Space = 완료
 -- build(S, ctx, env) 는 평평한 스텝 목록을 반환한다. env = { night_timeout }
 
 local SmokeTutorialScenario = {}
@@ -124,8 +125,17 @@ function SmokeTutorialScenario.build(S, ctx, env)
         local relic = workshop().inventory:get("grid", 7)
         return relic ~= nil and relic.proto_id == "flame_sword" and workshop().appraisal:bench_item() == nil
     end), S.wait(5), S.shot("tutorial_place"))                                             -- 작업대 → [자동 배치] → 진열장 (2,2)
-    add(next_button("three categories + hero gear"), S.expect_tutorial("night"), S.wait(5), S.shot("tutorial_night"))
-    -- 밤 안내 ⑧~⑩: 읽는 동안 전투가 멈추고 [다음]을 누르면 이어진다
+    add(next_button("placement rules"), S.expect_tutorial("wave_intel"), S.wait(8), S.check("the intel step spotlights the wave intel badge", function()
+        local r, badge = view():spot_rects(StateManager.current():get_input())[1], LAYOUT.day.wave_intel
+        return r.x == badge.x - 6 and r.y == badge.y - 6 and r.w == badge.w + 12 and r.h == badge.h + 12
+    end), S.shot("tutorial_wave_intel"))
+    add(next_button("wave intel"), S.expect_tutorial("night"), S.wait(5), S.shot("tutorial_night"))
+    add(S.check("the closing step lists this run's guest call costs (no unfilled placeholders)", function()
+        local hint = workshop().tutorial:hint_text({ id = "night" })
+        local costs = require("data.balance").workshop.summon.paid_costs
+        return not hint:find("{", 1, true) and hint:find(table.concat(costs, ", "), 1, true) ~= nil
+    end))
+    -- 밤 안내 ⑬~⑯: 읽는 동안 전투가 멈추고 [다음]을 누르면 이어진다
     local frozen_at = nil
     add(S.press("space"), S.expect_tutorial("night_grid"), S.wait(20), S.check("night tutorial pauses the battle", function()
         local combat = workshop().combat
@@ -134,22 +144,32 @@ function SmokeTutorialScenario.build(S, ctx, env)
     end), S.wait(15), S.check("still paused while reading", function()
         return workshop().combat.elapsed == frozen_at
     end), S.shot("tutorial_night_grid"))
+    add(next_button("night_range"), S.expect_tutorial("night_range"), S.wait(15), S.check("the range step spotlights the range line and the hero", function()
+        local w = workshop()
+        local rects = view():spot_rects(StateManager.current():get_input())
+        local line_x = require("ui.LaneRangeMarker").x(w)
+        local hero_x = require("ui.LaneHero").anchor(w)
+        local card = view():banner_rect()
+        local function inside(r, x)
+            return r.x < x and x < r.x + r.w
+        end
+        return #rects == 2 and inside(rects[1], line_x) and inside(rects[2], hero_x)
+            and card.y + card.h <= rects[1].y and card.y + card.h <= rects[2].y       -- 카드는 레인 하늘(가운데 위)에
+    end), S.shot("tutorial_night_range"))
     add(next_button("night_lever"), S.expect_tutorial("night_lever"), S.wait(15), S.shot("tutorial_night_lever"))
-    add(S.check("the lever hint states this contract's overclock rate and gold (no unfilled placeholders)", function()
+    add(S.check("the lever hint states this contract's overclock rate, gold and wear (no unfilled placeholders)", function()
         local function fmt(value)
             return "x" .. tostring(math.floor(value * 10 + 0.5) / 10)
         end
         local function token(text)      -- "x2.5" 가 "x2" 로도 잡히지 않게 뒤 글자까지 본다
             return text:gsub("%.", "%%.") .. "[^%d%.]"
         end
-        local function states(w)        -- 연사 배율은 정확히 한 번, 그걸 뺀 나머지에 골드 배율 (같은 값이면 두 번)
-            local hint, rules = w.tutorial:hint_text({ id = "night_lever" }), w.overclock_rules
-            local rate, gold = fmt(rules.rate_mult), fmt(rules.gold_mult)
-            local rest, hits = hint:gsub(token(rate), "")
-            return not hint:find("{", 1, true) and hits == (rate == gold and 2 or 1)
-                and (rate == gold or rest:find(token(gold)) ~= nil)
+        local function states(w)        -- 연사 · 골드 · 마모 배율이 모두 적혀 있다
+            local hint, rules = w.tutorial:hint_text({ id = "night_lever" }) .. " ", w.overclock_rules
+            return not hint:find("{", 1, true) and hint:find(token(fmt(rules.rate_mult))) ~= nil
+                and hint:find(token(fmt(rules.gold_mult))) ~= nil and hint:find(token(fmt(w:overclock_wear_mult()))) ~= nil
         end
-        local broker = require("systems.Workshop")({ difficulty = "broker", tutorial = true })   -- 연사 x1.8 · 골드 x2
+        local broker = require("systems.Workshop")({ difficulty = "broker", tutorial = true })   -- 연사 x1.8 · 골드 x2 · 마모 ≈x1.8
         local ok = states(workshop()) and states(broker) and not broker.tutorial:hint_text({ id = "night_lever" }):find("x1.4", 1, true)
         broker:destroy()
         return ok
@@ -169,7 +189,22 @@ function SmokeTutorialScenario.build(S, ctx, env)
     add(S.press("space"), S.expect_event("combat:overclock_changed"), S.check("Space toggles the overclock lever at night", function()
         return workshop().combat.overclock
     end), S.press("space"), S.expect_event("combat:overclock_changed"))
-    add(S.speed(8), S.expect_event("tutorial:completed", env.night_timeout), S.speed(1))
+    -- 웨이브를 다 소탕하면 새벽 정산 단계: 카드는 정산창을 가리지 않고, Space 로 넘기면 튜토리얼이 끝난다
+    local DawnSummary = require("ui.DawnSummary")
+    add(S.call("manual dawn summary", function() DawnSummary.set_auto_confirm(nil) end), S.speed(8),
+        S.expect_tutorial("dawn", env.night_timeout), S.speed(1), S.wait_seconds(0.4),
+        S.check("the dawn step card stands beside the summary, not on it", function()
+            local card, panel = view():banner_rect(), LAYOUT.dawn_summary
+            return StateManager.current():get_dawn().state == "open"
+                and (card.x >= panel.x + panel.w or card.x + card.w <= panel.x)
+        end), S.shot("tutorial_dawn"))
+    add(S.press("space"), S.expect_event("tutorial:completed", env.night_timeout),
+        S.call("auto dawn summary", function() DawnSummary.set_auto_confirm(0.4) end))
+    add(S.await("the morning after the tutorial night", function()      -- 카운트업 · dawn_candle 이 끝나 2일차 낮이 될 때까지
+        local state = StateManager.current()
+        local w = state.get_workshop and state:get_workshop()
+        return w ~= nil and w.day == 2 and w.phase == "day" and not require("ui.TransitionManager").is_active()
+    end, env.night_timeout))
     add(S.dismiss_guild(), S.check("finishing the tutorial saves tutorial_done", function()
         return not ctx.last["tutorial:completed"].skipped and Progress.tutorial_done()
     end))

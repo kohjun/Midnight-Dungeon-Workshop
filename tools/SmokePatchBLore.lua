@@ -124,6 +124,7 @@ local function check_screens(K, shots)
         ending:update(0.1)
     end
     K.render("smoke_ending_lore.png", shots, function() ending:draw() end)
+    ending:exit()
     Progress.use_memory_only()
 end
 

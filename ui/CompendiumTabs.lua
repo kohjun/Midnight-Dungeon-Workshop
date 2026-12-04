@@ -4,6 +4,7 @@
 
 local I18n = require("systems.I18n")
 local MasterLore = require("systems.MasterLore")
+local Archive = require("systems.StoryArchive")
 local Draw = require("ui.Draw")
 local Frame = require("ui.Frame")
 local UiSkin = require("ui.UiSkin")
@@ -16,8 +17,8 @@ local CompendiumTabs = {}
 local C = UI.color
 local SIZE = UI.font_size
 local L = LAYOUT.compendium
-local TABS = { "relics", "achievements", "lore" }
-local LABELS = { relics = "steam.tab_relics", achievements = "steam.tab_achievements", lore = "lore.tab" }
+local TABS = { "relics", "achievements", "lore", "combos" }
+local LABELS = { relics = "steam.tab_relics", achievements = "steam.tab_achievements", lore = "lore.tab", combos = "compendium.combos" }
 local TAB = { w = 150, h = 32, gap = 8 }
 
 CompendiumTabs.IDS = TABS
@@ -51,7 +52,7 @@ function CompendiumTabs.badge(id)
         return 0
     end
     local _, _, unseen = MasterLore.counts()
-    return unseen
+    return unseen + Archive.unread()
 end
 
 function CompendiumTabs.draw(active_id, time)

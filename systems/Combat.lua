@@ -28,7 +28,8 @@ local COMBAT = require("data.combat")
 local ITEMS = require("data.items")
 local CombatRange = require("systems.CombatRange")
 local LaneBuffSkills = require("systems.LaneBuffSkills")
-
+local RelicCombos = require("systems.RelicCombos")
+local COMBOS = require("data.relic_combos")
 local Combat = Class:extend()
 CombatArea.install(Combat)
 NightClock.install(Combat)
@@ -42,9 +43,7 @@ function Combat:new(workshop)
     self.elapsed = 0
     self.overclock_time = 0  -- 이번 밤 과부하를 켜 둔 시간(초) — 길드 의뢰 '과부하 시험' 판정
     self.duration = COMBAT.night.duration
-    self.monsters = {}
-    self.projectiles = {}
-    self.beams = {}
+    self.monsters, self.projectiles, self.beams = {}, {}, {}
     self.webs = {}                      -- 거미줄로 봉인된 진열장 칸 → 남은 클릭 수 (systems/CombatLocks)
     self.range_x = CombatRange.limit_x(workshop)     -- 사거리 한계선 (밤마다 start 가 다시 잰다 — 낮에 개조가 바뀔 수 있다)
     self._cooldowns = setmetatable({}, { __mode = "k" })
@@ -53,6 +52,7 @@ function Combat:new(workshop)
     self.roles = MidRoles(workshop, self)       -- 중간급 역할: 포격술사 충전 · 균열탄
     self.skills = WeaponSkills(workshop, self)  -- 4 · 5성 무기 액티브 스킬
     self.buffs = LaneBuffSkills(workshop, self) -- 마물 버프 스킬 (패치 E)
+    RelicCombos.bind(self)
 end
 
 -- modifiers: 계절 · 포탈 간섭 { hp_mult, defense, interference } (없으면 nil)
@@ -130,9 +130,7 @@ function Combat:summon(type_id, x, y)     -- 그 밤 레인 몬스터가 crowd_c
 end
 
 function Combat:update(dt)
-    if not self.active then
-        return
-    end
+    if not self.active then return end
     self.elapsed = self.elapsed + dt
     for _, monster in ipairs(self._spawner:update(dt) or {}) do
         self:_add_monster(monster)
@@ -147,9 +145,7 @@ function Combat:update(dt)
     Projectiles.update(self, dt, function(item, monster, damage)
         self:_hit(item, monster, damage)
     end)
-    if self.overclock then
-        self.overclock_time = self.overclock_time + dt
-    end
+    if self.overclock then self.overclock_time = self.overclock_time + dt end
     self._wear:update(dt, self.overclock)
     self:_remove_dead()
     self:_check_overtime()
@@ -217,6 +213,7 @@ function Combat:_update_weapons(dt)
                 local target = self:nearest_monster(x, y)
                 if target ~= nil then
                     self:_fire(item, x, y, target, stat.attack * self.buffs.hexes:attack(index))     -- 저주 낙인
+                    RelicCombos.twin(self, item, target)
                     self._wear:shot(item, index)
                     cooldown = math.max(cooldown + 1 / rate, 0)
                 else
@@ -229,7 +226,7 @@ function Combat:_update_weapons(dt)
 end
 
 -- (x, y) = 그 무기가 놓인 진열장 칸의 정중앙
-function Combat:_fire(item, x, y, target, damage)
+function Combat:_fire(item, x, y, target, damage, extra)
     local color = ITEMS.elements[item.element].color
     if item.proto.projectile == "laser" then
         Projectiles.add_beam(self, x, y, target.x, target.y, color, nil, item)
@@ -237,7 +234,8 @@ function Combat:_fire(item, x, y, target, damage)
     else
         Projectiles.add_bullet(self, item, x, y, target, damage, color)
     end
-    EventBus.emit("combat:fired", { item = item, x = x, y = y, tx = target.x, ty = target.y, color = color, combat = self, target = target })
+    EventBus.emit("combat:fired", { item = item, x = x, y = y, tx = target.x, ty = target.y, color = color,
+        combat = self, target = target, extra = extra })
 end
 
 function Combat:_hit(item, monster, damage)
@@ -261,6 +259,8 @@ function Combat:damage_monster(monster, amount, item, silent, damage_type, direc
         EventBus.emit(mark == "immune" and "combat:immune" or "monster:shield_broken", { monster = monster, item = item, x = monster.x, y = monster.y })
         return
     end
+    local combo = direct and RelicCombos.direct(self, item, monster)
+    if combo then final = final * (1 + COMBOS[combo.id].bonus) end
     self._bosses:damaged(monster, final)
     local killed = monster:take_damage(final)
     self._workshop.meter:add(source or item, final + math.min(0, monster.hp), killed)     -- 넘친 피해는 빼고
@@ -270,9 +270,8 @@ function Combat:damage_monster(monster, amount, item, silent, damage_type, direc
             crit = crit == true, damage_type = damage_type or DamageRules.type_of(item), resist = cut,
         })
     end
-    if killed then
-        self:_kill(monster, item)
-    end
+    if killed then self:_kill(monster, item) end
+    if combo then RelicCombos.impact(self, combo, item, monster, amount) end
 end
 
 -- killer: 마지막 피해를 준 유물 (화상·폭발이면 nil 일 수 있음)

@@ -6,7 +6,9 @@
 --   클릭 / Space / Enter: 찍는 중이면 문장 즉시 완성, 다 찍혔으면 다음 비트 (마지막 비트 뒤 → 끝)
 --   Esc (오른쪽 위 흰 글씨 "ESC로 건너뛰기" — ui/IntroSkipHint, 상자 없이 사인파로 깜빡이는 글자, 그 글자를 클릭해도): 바로 끝.
 --   다 찍힌 채 기다릴 때는 아래에 "클릭 또는 Space 로 계속" 이 은은하게 깜빡인다.
--- assets/video/intro.ogv 가 있으면 그 영상을 대신 재생한다 (아무 키·클릭 = 건너뛰기).
+-- data/cinematics.lua 의 three.js 시네마틱 영상(tools/cinematics — 비트마다 행동 클립 + 루프 클립)이 모두 있으면 코드 장면 대신
+-- 그 영상을 튼다 (ui/CinemaPlayer): 문장 · 비트 · 장면 규칙은 같고, 비트의 hold 에서는 루프 클립이 돌며 입력을 기다린다.
+-- 장면이 열리는 동안(text_at 전)의 입력은 무시하고, 장면마다 배경음(stage.music)을 바꾸고, 효과음 큐를 시각에 맞춰 튼다.
 -- params: { run = RunState 매개변수 } — 끝나면 lens_iris 전환으로 낮 공방(RunState). run 이 없으면 타이틀로.
 
 local Class = require("lib.classic")
@@ -24,7 +26,11 @@ local Effects = require("ui.Effects")
 local IntroScenes = require("ui.IntroScenes")
 local TitleLogo = require("ui.TitleLogo")
 local TransitionManager = require("ui.TransitionManager")
+local CinemaPlayer = require("ui.CinemaPlayer")
+local Art = require("ui.StoryArt")
 local INTRO = require("data.intro")
+local CINEMA = require("data.cinematics").intro
+local AUDIO = require("data.audio")
 local LAYOUT = require("data.layout")
 local UI = require("data.ui")
 
@@ -40,6 +46,7 @@ function IntroState:enter(params)
     Audio.set_scene("menu")
     self._run = params and params.run
     self._time, self._beat, self._typed = 0, 1, 0
+    self._art_beat, self._art = nil, nil
     self._done = false
     self._fx = Effects()
     self._scenes = IntroScenes(self._fx)
@@ -47,22 +54,26 @@ function IntroState:enter(params)
     self._pointer = { x = 0, y = 0 }
     local name = (self._run and self._run.name) or Progress.player_name() or I18n.t("story.default_name")
     self._address = I18n.t("story.address", { name = name })
-    self._video = nil
-    if love.filesystem.getInfo(INTRO.video) ~= nil then
-        local ok, video = pcall(LG.newVideo, INTRO.video)
-        if ok then
-            self._video = video
-            video:play()
-        else
-            print("[IntroState] failed to open intro video: " .. tostring(video))
-        end
-    end
+    self._cinema = CinemaPlayer.available(CINEMA) and CinemaPlayer(CINEMA) or nil
+    self._music = nil
 end
 
 function IntroState:exit()
-    if self._video ~= nil then
-        self._video:pause()
+    if self._art then self._art:release() end
+    self._art = nil
+    if self._cinema ~= nil then
+        self._cinema:release()
+        self._cinema = nil
     end
+end
+
+-- 개발 도구(스모크 테스트)용: 영상 시네마틱으로 도는지
+function IntroState:is_cinematic()
+    return self._cinema ~= nil
+end
+
+function IntroState:_beats()
+    return self._cinema ~= nil and CINEMA.beats or INTRO.beats
 end
 
 -- 개발 도구(스모크 테스트)용: 지금 장면 id · 비트 번호
@@ -75,6 +86,9 @@ function IntroState:get_beat()
 end
 
 function IntroState:_stage()
+    if self._cinema ~= nil then
+        return self._cinema:stage()
+    end
     for _, stage in ipairs(INTRO.stages) do
         if self._time < stage.stop then
             return stage
@@ -103,8 +117,27 @@ function IntroState:_finish()
     end)
 end
 
+-- 영상 시네마틱의 클릭 · Space · Enter: 장면이 열리는 동안은 무시 → 문장 완성 → 다음 비트(다음 행동 클립)
+function IntroState:_advance_cinema()
+    local beat = CINEMA.beats[self._beat]
+    if self._time < beat.text_at then
+        return
+    end
+    if self._typed < utf8.len(self:_line(self._beat) or "") then
+        self._typed = math.huge
+    elseif self._cinema:advance() then
+        self._beat, self._typed = self._beat + 1, 0
+    else
+        self:_finish()
+    end
+end
+
 -- 클릭 · Space · Enter: 문장 완성 → 다음 비트
 function IntroState:_advance()
+    if self._cinema ~= nil then
+        self:_advance_cinema()
+        return
+    end
     local beat = INTRO.beats[self._beat]
     if beat == nil then
         self:_finish()
@@ -124,19 +157,30 @@ end
 
 -- 다 찍힌 문장이 hold 에서 입력을 기다리는 중인지
 function IntroState:is_waiting()
-    local beat = INTRO.beats[self._beat]
+    local beat = self:_beats()[self._beat]
     local line = self:_line(self._beat)
-    return beat ~= nil and line ~= nil and self._time >= beat.hold and self._typed >= utf8.len(line)
+    local held = self._cinema ~= nil and self._cinema:in_loop() or (beat ~= nil and self._time >= beat.hold)
+    return beat ~= nil and line ~= nil and held and self._typed >= utf8.len(line)
+end
+
+function IntroState:_update_cinema(dt)
+    self._cinema:update(dt)
+    self._time = self._cinema:time()
+    if self._time >= CINEMA.beats[self._beat].text_at then
+        self._typed = self._typed + dt * INTRO.chars_per_second
+    end
+    local music = self._cinema:stage().music
+    if music ~= self._music and AUDIO.scenes[music] ~= nil then     -- 장면마다 배경음 · 앰비언스
+        self._music = music
+        Audio.set_scene(music)
+    end
 end
 
 function IntroState:update(dt)
     Audio.update(dt)          -- 배경음 크로스페이드
     IntroSkipHint.update(self._pointer)
-    if self._video ~= nil then
-        self._time = self._time + dt
-        if self._time > 0.5 and not self._video:isPlaying() then
-            self:_finish()
-        end
+    if self._cinema ~= nil then
+        self:_update_cinema(dt)
         return
     end
     local beat = INTRO.beats[self._beat]
@@ -161,9 +205,9 @@ function IntroState:update(dt)
 end
 
 function IntroState:_draw_narration(sw, sh)
-    local beat = INTRO.beats[self._beat]
+    local beat = self:_beats()[self._beat]
     local line = self:_line(self._beat)
-    if beat == nil or line == nil or self._time < beat.start then
+    if beat == nil or line == nil or (self._time < (beat.text_at or beat.start) and self._typed <= 0) then
         return
     end
     local y = sh - INTRO.letterbox - NARRATION_H
@@ -190,36 +234,40 @@ end
 
 function IntroState:draw()
     local sw, sh = Viewport.width(), Viewport.height()
-    if self._video ~= nil then
-        Draw.clear({ 0, 0, 0 })
-        local vw, vh = self._video:getDimensions()
-        local scale = math.min(sw / vw, sh / vh)
-        LG.setColor(1, 1, 1, 1)
-        LG.draw(self._video, (sw - vw * scale) / 2, (sh - vh * scale) / 2, 0, scale, scale)
+    -- 삽화는 이 비트의 배경만 교체한다. 시계와 음악, 효과음은 원래 장면을 따라간다.
+    local index = math.min(self._beat, #self:_beats())
+    if self._art_beat ~= index then
+        if self._art then self._art:release() end
+        self._art_beat, self._art = index, Art.load(("I%02d"):format(index))
+    end
+    local since = self._time - (self._cinema and CINEMA or INTRO).logo_at
+    local bar = INTRO.letterbox * math.max(0, math.min(1, 1 - since))
+    if self._art then
+        Art.draw(self._art, 0, bar, sw, sh - 2 * bar)
+    elseif self._cinema then
+        self._cinema:draw(sw, sh)
     else
-        local stage = self:_stage()
         self._fx:push_shake()
-        self._scenes:draw(stage.id, self._time)
+        self._scenes:draw(self:_stage().id, self._time)
         self._fx:draw()
         self._fx:pop_shake()
-        if self._time >= INTRO.logo_at then
-            local k = math.min(1, (self._time - INTRO.logo_at) / INTRO.logo_time)
-            local logo = LAYOUT.title.logo
-            TitleLogo.draw(logo.cx, logo.y, logo.w, k, 1.2 - 0.2 * k)
-        end
-        local bar = INTRO.letterbox * (stage.id == "vow" and math.max(0, 1 - (self._time - INTRO.logo_at)) or 1)
-        LG.setColor(0, 0, 0, 1)
-        LG.rectangle("fill", 0, 0, sw, bar)
-        LG.rectangle("fill", 0, sh - bar, sw, bar)
-        local fade = self:_stage_fade(stage)
-        if fade > 0 then
-            LG.setColor(0, 0, 0, fade)
-            LG.rectangle("fill", 0, 0, sw, sh)
-        end
-        self:_draw_narration(sw, sh)
-        self._fx:draw_flash()
     end
-    IntroSkipHint.draw(love.timer.getTime(), self._pointer)      -- 오른쪽 위 깜빡이는 "ESC로 건너뛰기" (상자 없음)
+    if since >= 0 then
+        local k = math.min(1, since / INTRO.logo_time)
+        local logo = LAYOUT.title.logo
+        TitleLogo.draw(logo.cx, logo.y, logo.w, k, 1.2 - 0.2 * k)
+    end
+    LG.setColor(0, 0, 0, 1)
+    LG.rectangle("fill", 0, 0, sw, bar)
+    LG.rectangle("fill", 0, sh - bar, sw, bar)
+    local fade = not self._cinema and self:_stage_fade(self:_stage()) or 0
+    if fade > 0 then
+        LG.setColor(0, 0, 0, fade)
+        LG.rectangle("fill", 0, 0, sw, sh)
+    end
+    self:_draw_narration(sw, sh)
+    if not self._cinema then self._fx:draw_flash() end
+    IntroSkipHint.draw(love.timer.getTime(), self._pointer)
 end
 
 function IntroState:mousemoved(x, y)
@@ -227,7 +275,7 @@ function IntroState:mousemoved(x, y)
 end
 
 function IntroState:keypressed(key)
-    if Input.is_action(key, "back") or self._video ~= nil then
+    if Input.is_action(key, "back") then
         self:_finish()
     elseif Input.is_action(key, "confirm") then
         self:_advance()
@@ -238,8 +286,6 @@ function IntroState:mousepressed(x, y, button)
     self._pointer.x, self._pointer.y = x, y
     if IntroSkipHint.contains(x, y) then
         Audio.play("ui_click")
-        self:_finish()
-    elseif self._video ~= nil then
         self:_finish()
     elseif Input.is_mouse_action(button, "confirm") then
         self:_advance()

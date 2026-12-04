@@ -15,6 +15,7 @@ local AwakenText = require("ui.AwakenText")
 local EvolutionText = require("ui.EvolutionText")
 local ResonanceView = require("ui.ResonanceView")
 local ItemChips = require("ui.ItemChips")
+local ComboLinks = require("ui.ComboLinks")
 local ITEMS = require("data.items")
 local EVOLUTION = require("data.weapon_evolution")
 local UI = require("data.ui")
@@ -150,6 +151,7 @@ function ItemTooltip.synergy_lines(item, stat, workshop)
     local area, index = workshop.inventory:locate(item)
     local wear = area == "grid" and Wear.neighbor_mult(workshop.inventory, index) or 1
     chips(lines, ItemChips.synergy(item, stat, wear), "synergy")
+    if area == "grid" then ComboLinks.describe(lines, workshop, index, add) end
     for _, bonus in ipairs(stat.bonuses or {}) do
         add(lines, I18n.t("tooltip.bonus", { text = bonus }), C.link_boost, "synergy")
     end

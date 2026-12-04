@@ -7,6 +7,7 @@
 --   pose(state, monster, gait, time) → dy, rot, sx, sy (반경 기준 · 방벽 쪽 = 왼쪽이 앞)
 
 local ANIM = require("data.animations")
+local RIGS = require("data.monster_rigs")
 
 local MotionGait = {}
 
@@ -24,7 +25,9 @@ function MotionGait.advance(state, monster, gait, dt)
     local k = dt > 0 and (1 - math.exp(-dt / math.max(0.01, spec.follow or 0.15))) or 0
     state.speed_ratio = (state.speed_ratio or 0) + (ratio - (state.speed_ratio or 0)) * k
     local before = state.stride or 0
-    state.stride = before + moved / math.max(1, (spec.stride or 1.4) * monster.radius)
+    local rig = RIGS[monster.art_id or monster.type_id]
+    local stride = rig and rig.stride or spec.stride or 1.4
+    state.stride = before + moved / math.max(1, stride * monster.radius)
     return math.floor(state.stride * 2) ~= math.floor(before * 2)      -- 반 사이클마다 한 발
 end
 

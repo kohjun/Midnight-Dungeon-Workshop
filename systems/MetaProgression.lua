@@ -1,5 +1,5 @@
 -- systems/MetaProgression.lua
--- 장인 명성(RP) 영구 재화와 6종 영구 능력치, 업적(특수 유물 해금)·엔딩 수집 기록. 세이브 디렉토리의 save_meta.lua 에
+-- 장인 명성(RP) 영구 재화와 6종 영구 능력치, 업적(특수 유물 해금)·엔딩·발동한 시너지 기록. 세이브 디렉토리의 save_meta.lua 에
 -- 자동 저장/로드한다. 형식은 "return { rp = N, levels = { ... }, achievements = { id, ... }, endings = { id, ... } }" 이며
 -- 빈 환경(setfenv)에서 실행해 읽는다.
 -- 스모크 테스트는 use_memory_only() 로 실제 세이브를 건드리지 않는다.
@@ -9,6 +9,9 @@ local META = require("data.meta")
 local DIFFICULTIES = require("data.difficulties")
 local ACHIEVEMENTS = require("data.achievements")
 local ENDINGS = require("data.endings")
+local COMBOS = require("data.relic_combos")
+local COMBO_IDS = {}
+for _, id in ipairs(COMBOS.order) do COMBO_IDS[id] = true end
 
 local MetaProgression = {}
 
@@ -16,7 +19,7 @@ local _data = nil
 local _persist = true
 
 local function defaults()
-    return { rp = 0, levels = {}, achievements = {}, endings = {} }
+    return { rp = 0, levels = {}, achievements = {}, endings = {}, combos = {} }
 end
 
 -- 저장된 id 목록 → 집합 (알려진 id 만)
@@ -42,6 +45,7 @@ local function sanitize(raw)
     end
     data.achievements = read_set(raw.achievements, ACHIEVEMENTS.list)
     data.endings = read_set(raw.endings, ENDINGS.list)
+    data.combos = read_set(raw.combos, COMBO_IDS)
     return data
 end
 
@@ -74,8 +78,17 @@ local function serialize_set(lines, name, set, order)
     lines[#lines + 1] = string.format("    %s = { %s },", name, table.concat(ids, ", "))
 end
 
--- 저장 형식: "return { rp = N, levels = { id = n, ... }, achievements = { ... }, endings = { ... } }"
+local function load()
+    if _data ~= nil then
+        return _data
+    end
+    _data = _persist and MetaProgression.read_file(META.save_file) or sanitize(nil)
+    return _data
+end
+
+-- 지정된 기록 또는 현재 프로필을 정해진 순서로 저장한다.
 function MetaProgression.serialize(data)
+    data = data or load()
     local lines = { "return {", string.format("    rp = %d,", data.rp), "    levels = {" }
     for _, id in ipairs(META.order) do
         lines[#lines + 1] = string.format("        %s = %d,", id, data.levels[id] or 0)
@@ -83,16 +96,9 @@ function MetaProgression.serialize(data)
     lines[#lines + 1] = "    },"
     serialize_set(lines, "achievements", data.achievements or {}, ACHIEVEMENTS.order)
     serialize_set(lines, "endings", data.endings or {}, ENDINGS.order)
+    serialize_set(lines, "combos", data.combos or {}, COMBOS.order)
     lines[#lines + 1] = "}"
     return table.concat(lines, "\n") .. "\n"
-end
-
-local function load()
-    if _data ~= nil then
-        return _data
-    end
-    _data = _persist and MetaProgression.read_file(META.save_file) or sanitize(nil)
-    return _data
 end
 
 local function save()
@@ -147,6 +153,26 @@ end
 
 function MetaProgression.has_achievement(id)
     return load().achievements[id] == true
+end
+
+function MetaProgression.has_combo(id)
+    return load().combos[id] == true
+end
+
+function MetaProgression.combo_counts()
+    local found = 0
+    for _, id in ipairs(COMBOS.order) do
+        if MetaProgression.has_combo(id) then found = found + 1 end
+    end
+    return found, #COMBOS.order
+end
+
+-- 실제 발동한 날에 즉시 기록한다. 같은 밤의 반복 발동과 이후 계약에서는 저장을 반복하지 않는다.
+function MetaProgression.record_combo(id)
+    if not COMBO_IDS[id] or MetaProgression.has_combo(id) then return false end
+    load().combos[id] = true
+    save()
+    return true
 end
 
 -- 업적 달성 기록 (처음이면 저장 + "meta:achievement_unlocked", true 반환)

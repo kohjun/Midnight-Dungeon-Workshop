@@ -1,5 +1,23 @@
 # 상용 효과음 1차 매칭표 (`assets/sfx_custom/`)
 
+## 2026-12-04 — 인트로 · 엔딩 시네마틱 소리 (ElevenLabs)
+
+three.js 로 구운 인트로 · 엔딩 영상(`assets/video/`, `data/cinematics.lua`)은 소리가 없다 — 게임이 큐 시각에 효과음을 틀고
+장면마다 배경음 · 앰비언스를 바꾼다(`data/audio.lua` 의 scenes `intro_calm` · `intro_storm` · `intro_cold` · `intro_rise` · `ending_bright` · `ending_dark`).
+원본은 모두 `_raw_packs/music/elevenlabs/` · `_raw_packs/sfx/elevenlabs/<이름>__<생성 id>.mp3` (2 테이크씩).
+
+- **배경음 5곡** — Music v2.5, 60초 · instrumental. `python tools/process_eleven_music.py <이름> <테이크…> --ref assets/bgm/day_bgm.wav
+  --out assets/bgm/<이름>.ogg [--min-loop 24]` (기본 `day_bgm.wav` 와 같은 RMS):
+  `intro_calm_bgm` = `01yWhw` 3.44~56.60초(유사도 0.96) · `intro_storm_bgm` = `lG0eTF` 1.50~53.87초(0.80) ·
+  `intro_rise_bgm` = `1SPvZz` 4.16~36.16초(0.77 — 쌓아 올리는 곡이라 48초 루프는 0.51, `--min-loop 24`) ·
+  `ending_bright_bgm` = `1wGY1p` 3.60~56.93초(0.97) · `ending_dark_bgm` = `bm6cPM` 1.50~31.53초(0.78, `--min-loop 24`).
+- **앰비언스 3종** — Sound Effects v3, 20초 · Loop On. `--whole` 로 통째로(끝 → 처음 이음 점수가 높은 테이크) 크기만 맞춘다:
+  `rain_ambience` = `ajKMiF` (기준 `title_ambience.wav`) · `hearth_ambience` = `5CoAqY` (기준 `day_ambience.wav` — 장작 튀는 소리가
+  바닥보다 40 dB 커서 `--limit` 룩어헤드 리미터로 튀는 소리만 누른다) · `wind_ambience` = `GneETw` (기준 `night_ambience.wav`).
+- **단발 4종** — Sound Effects v3, `tools/process_eleven_sfx.py _raw_packs/sfx/elevenlabs/manifest_intro.tsv` (기준 소리 = `REFERENCE`):
+  `portal_open` = `6Wstp7` (기준 `aegis_break`, 차오르는 쪽) · `barrier_rise` = `87SQwn` (`forge_charge`) ·
+  `parchment_unroll` = `uelMeL` (`iris_brass`) · `quill_scratch` = `0WeqWB` (`sign_creak`). 2위 테이크는 `--tune` [D] 시안.
+
 ## 2026-12-03 — 되돌린 소리 · 몬스터 처치음 · 피격음 각 21종 · 밤 배경음
 
 - **기본 합성음으로 되돌림 (사람이 들어 보고):** `coin_tally`(새벽 정산 골드 카운트업) · `shop_door_bell`(손님 입장 종) · `coin_buy`(매입) ·

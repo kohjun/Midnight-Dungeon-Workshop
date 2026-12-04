@@ -57,6 +57,36 @@ local function check_deformer(canvas)
     return image
 end
 
+-- 발을 디딘 반주기에는 월드 좌표가 고정되고, 반대쪽 발만 들린다.
+local function check_monster_rig(image)
+    local MonsterRig = require("ui.MonsterRig")
+    local Monster = require("entities.Monster")
+    local monster = Monster("goblin", 800, 455)
+    local state = { speed_ratio = 1, stride = 0, vel_x = 0, push_y = 0 }
+    local pose = { time = 0, dy = 0, rot = 0, swing = 0 }
+    local function feet(phase)
+        state.stride = phase
+        MonsterRig.pose(pose, state, monster)
+        local mesh = MonsterRig.prepare(image, monster, pose, -1, 100)
+        local x, y = mesh:getVertex(mesh:getVertexCount() - 14)
+        local _, other_y = mesh:getVertex(mesh:getVertexCount())
+        return monster.x - phase * pose.stride_px - x * 100, y, other_y
+    end
+    local planted, floor = feet(0)
+    local middle, foot, other = feet(0.25)
+    check(math.abs(middle - planted) < 0.001 and math.abs(foot - floor) < 0.001 and other < floor,
+        "the planted foot stays in place while the other leg lifts")
+    local _, raised, landed = feet(0.75)
+    check(raised < floor and math.abs(landed - floor) < 0.001, "feet exchange support on the next step")
+    local slime = Monster("slime", 800, 455)
+    state.stride = 0.5
+    MonsterRig.pose(pose, state, slime)
+    check(pose.dy < 0 and pose.shadow_scale < 1, "an airborne slime leaves its shadow on the ground")
+    state.speed_ratio = 0
+    MonsterRig.pose(pose, state, slime)
+    check(pose.dy == 0 and pose.shadow_scale == 1, "a stopped slime settles")
+end
+
 local function check_motion(image, canvas)
     local EventBus = require("core.EventBus")
     local Monster = require("entities.Monster")
@@ -93,7 +123,8 @@ local function check_motion(image, canvas)
     check(motion:state(goblin).phase == "windup", "monster winds up just before the wall")
     local anchored = motion:pose(goblin, 1)
     check(anchored.glow_alpha >= 0 and anchored.dx >= 0, "windup leans back with a red glow")
-    for _ = 1, 15 do
+    for _ = 1, 12 do
+        goblin:update(1 / 60)
         motion:update(1 / 60, combat)
     end
     check(motion:state(goblin).phase == "lunge", "windup turns into a lunge")
@@ -156,6 +187,52 @@ local function check_ambient(canvas)
     ambient:destroy()
 end
 
+local function check_attacks(canvas)
+    local Monster = require("entities.Monster")
+    local Attack = require("ui.MonsterAttack")
+    local specs = require("data.monster_attacks")
+    local siege = require("data.combat").siege
+    local wall = require("data.layout").night.wall
+    local x = wall.x + wall.w
+    local combat = {}
+    require("systems.WallSiege").install(combat)
+    love.graphics.setCanvas(canvas)
+    for _, id in ipairs({ "goblin", "ogre", "slime" }) do
+        local monster, spec = Monster(id, x, 450), specs[id]
+        local state, hits, total = { phase = "walk", push_y = 0 }, 0, 0
+        function combat:_hit_wall(unit, mult)
+            hits, total = hits + 1, total + (mult or 1)
+            Attack.hit(state, unit)
+        end
+        local function step(dt)
+            combat:_wall_contact(monster, dt)
+            Attack.update(state, monster, dt)
+            local pose = { dx = 0, dy = 0, rot = 0, sx = 1, sy = 1 }
+            Attack.pose(pose, state, monster)
+            Attack.draw(monster, monster.x + pose.dx, monster.y, monster.radius, pose)
+            return pose
+        end
+        local impact = step(0)
+        check(impact.impact == 1 and impact.dx < 0, id .. " follows through on contact")
+        local first = monster.siege_timer
+        local windup = step(first - spec.lunge - spec.windup * 0.5)
+        check(windup.attack_cue > 0 and windup.dx > 0 and hits == 1, id .. " telegraphs before damage")
+        local air = step(monster.siege_timer - spec.lunge * 0.5)
+        check(state.phase == "lunge" and hits == 1, id .. " lunges before impact")
+        if id == "slime" then check(air.dy < -monster.radius and air.shadow_scale < 1, "slime leaps") end
+        step(monster.siege_timer)
+        check(hits == 2 and math.abs(first + monster.siege_timer - siege.interval * 2) < 1e-6, id .. " keeps average cadence")
+        check((id == "goblin" and first < siege.interval) or (id == "ogre" and first > siege.interval)
+            or (id == "slime" and first == siege.interval), id .. " has its own rhythm")
+        step(monster.siege_timer)
+        check(hits == 3 and total == 1 + siege.damage_share * 2, id .. " keeps damage over two beats")
+        monster.x = x + monster.radius + siege.release + monster.speed
+        step(0.1)
+        check(not monster.sieging and state.phase == "walk", id .. " disengages after knockback")
+    end
+    love.graphics.setCanvas()
+end
+
 local function render_bestiary(filename)
     local Monster = require("entities.Monster")
     local SpriteBank = require("ui.SpriteBank")
@@ -190,14 +267,16 @@ function SmokeAnimation.run(log, shots)
     local canvas = love.graphics.newCanvas(Viewport.width(), Viewport.height())
     love.graphics.push("all")
     local image = check_deformer(canvas)
+    check_monster_rig(image)
     check_motion(image, canvas)
+    check_attacks(canvas)
     check_ambient(canvas)
     love.graphics.pop()
     if shots then
         render_bestiary("smoke_bestiary.png")
     end
     log("animation ok (mesh 4x6 · breathe/jelly pinned feet · float_cape drift · flat fallback; gaits, wall windup/lunge/ghost, "
-        .. "hit flash + knockback spring; levitation, charge, bench hop, portrait reaction)")
+        .. "three siege rhythms, telegraphs, damage and release; hit flash + knockback spring; levitation, charge, bench hop, portrait reaction)")
 end
 
 return SmokeAnimation

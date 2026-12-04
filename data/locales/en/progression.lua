@@ -21,9 +21,9 @@ return {
         },
         features = {
             overclock = { name = "Overclock lever (Space)",
-                desc = "Pull it to force the circuit's output: faster fire and more kill gold, but your display relics wear out faster. Restore a 0% relic by forging it by day." },
-            guild = { name = "[Guild] requests and supply shop",
-                desc = "Buy UV batteries, purifying water, whetstones and repair kits, and take one of three requests. New requests arrive every 3 days from Day 4." },
+                desc = "Pull it to force the circuit's output: faster fire and more kill gold, but your display relics wear out faster. By day, restore a 0% weapon by forging it, a 0% relic by absorbing a matching relic." },
+            guild = { name = "[Guild] requests, supply shop and auction",
+                desc = "Buy UV batteries, purifying water, whetstones and repair kits, and take one of three requests. New requests arrive every 3 days from Day 4. The [Auction] opens once a day to trade starred weapons and forged gear." },
             quests = { name = "[Requests] pin board", desc = "Track your requests' progress, deadlines and penalties, then [Claim] rewards or [Deliver]." },
             gear = { name = "Hero gear and armor guests",
                 desc = "Guests now bring helmets, armor and boots. Equip weapons and armor on the hero for the door fight and the portal duels." },

@@ -25,5 +25,7 @@ return {
         require("data.locales.ko.market"),
         require("data.locales.ko.intel"),
         require("data.locales.ko.lore"),
+        require("data.locales.ko.story"),
+        require("data.locales.ko.archive_ui"),
     },
 }

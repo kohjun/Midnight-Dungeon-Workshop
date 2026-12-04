@@ -12,6 +12,7 @@ local Parchment = require("ui.Parchment")
 local TooltipBox = require("ui.TooltipBox")
 local StatSymbols = require("ui.StatSymbols")
 local MonsterBuffs = require("systems.MonsterBuffs")
+local LaneDepth = require("ui.LaneDepth")
 local COMBAT = require("data.combat")
 local ENEMIES = require("data.enemies")
 local LAYOUT = require("data.layout")
@@ -50,7 +51,7 @@ function MonsterTooltip.hovered(combat, x, y)
     local best, best_d = nil, math.huge
     for _, monster in ipairs(combat.monsters) do
         local r = monster.radius * NIGHT.sprite_scale
-        local d = (monster.x - x) ^ 2 + (monster.y - r * 0.2 - y) ^ 2
+        local d = (monster.x - x) ^ 2 + (monster.y + LaneDepth.offset(monster) - r * 0.2 - y) ^ 2
         if not monster.dead and d <= r * r and d < best_d then
             best, best_d = monster, d
         end

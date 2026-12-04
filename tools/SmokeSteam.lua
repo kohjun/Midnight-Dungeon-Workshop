@@ -182,6 +182,8 @@ local function check_tab(K, shots)
     modal:keypressed("tab")
     check(modal.tab == "lore", "Tab moves on to the master's records")
     modal:keypressed("tab")
+    check(modal.tab == "combos", "Tab reaches the relic combinations")
+    modal:keypressed("tab")
     check(modal.tab == "relics", "Tab cycles back to relics")
     fresh()
 end

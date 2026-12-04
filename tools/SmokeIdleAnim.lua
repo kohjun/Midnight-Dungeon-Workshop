@@ -1,14 +1,6 @@
 -- tools/SmokeIdleAnim.lua
--- 대기 생동감 검사 (data/idle_anim.lua · systems/BlinkTimer · ui/IdleSwayShader · ui/PortraitAnim · ui/SheetBodies · tools/sprite_pipe.py):
---   ① 규격: 대기 시트마다 종류(kind) 값으로 채워진다 · 칸 크기 자유
---   ② 깜빡임 타이머: open → closed → (연속 두 번이면 gap → closed) → open · 큰 dt 도 차례대로
---   ③ 임시 격자 시트(세이브 폴더 assets/anim/hero · monsters · npcs · guests): 4종 모두 시트로 자동 전환 — 주인공 대기 = hero_stand ·
---      선 몬스터 = <원화>_idle(걷는 몬스터는 아님) · 엘리나 표정 변형은 없으면 elina_idle · 손님 · 바닥 가운데 고정 · 프레임이 넘어간다
---      → 지우면 다시 셰이더 폴백
---   ④ 부분 흔들림 셰이더: 기본 보호(얼굴 원 · 바닥은 그대로, 가장자리만 바뀐다) · 개체마다 다르게 · 마스크(흰 쪽만) ·
---      깨진 마스크 · 꺼짐 · 셰이더 실패에도 크래시 없이 원본 그대로
---   ⑤ 눈 깜빡임 패치: 감은 순간에만 겹친다 · 패치가 없으면 아무것도 안 그린다
---   ⑥ 실제 원화(에셋이 있을 때): 엘리나 · 손님 얼굴 자리는 시간이 흘러도 그대로 · tools/sprite_pipe.py --self-test
+-- 대기 시트 4종과 원화 폴백, 얼굴을 고정하는 흔들림 마스크, 눈 깜빡임, sprite_pipe 검사.
+-- 임시 시트는 실제 원화에 영향을 주지 않도록 smoke_idle_clips 에 격리한다.
 --   --shots: smoke_idle_day.png · smoke_idle_clerk.png · smoke_idle_night.png
 
 local SmokeIdleAnim = {}
@@ -67,7 +59,7 @@ local function write_sheets()
     local Player, paths = require("systems.SheetAnimPlayer"), {}
     for _, id in ipairs(SHEET_IDS) do
         local spec, color = Player.spec(id), SHEETS[id]
-        local path = BATTLE.dir .. "/" .. spec.file
+        local path = require("ui.SheetAtlas").path(id)
         love.filesystem.createDirectory(path:match("^(.*)/[^/]*$"))
         local data = love.image.newImageData(CELL * spec.cols, CELL * spec.rows)
         data:mapPixel(function(x, y)                        -- 프레임마다 밝기가 달라 프레임이 넘어가는지 보인다
@@ -121,7 +113,9 @@ local function check_sheets()
         check(Atlas.has(id), id .. " sheet is picked up (" .. Atlas.reason(id) .. ")")
     end
     check(Bodies.hero_clip("idle", still, nil) == "hero_stand", "an idle hero plays hero/idle.png")
-    check(Bodies.hero_clip("idle", { speed = 500 }, nil) == "hero_walk", "a moving hero does not")
+    check(Bodies.hero_clip("idle", { speed = 60 }, nil) == "hero_walk", "a walking hero leaves idle")
+    local fast = Atlas.has("hero_run") and "hero_run" or "hero_walk"
+    check(Bodies.hero_clip("idle", { speed = 500 }, nil) == fast, "a running hero uses the run sheet when present")
     local goblin = { type_id = "goblin", max_hp = 10, stagger_time = 0 }
     local state = { phase = "walk", speed_ratio = 0 }
     Bodies.update_monster(state, goblin, 1 / 60)
@@ -283,7 +277,11 @@ end
 function SmokeIdleAnim.run(log, shots, missing_assets)
     check_specs()
     check_blink()
-    check_sheets()
+    local atlas = require("ui.SheetAtlas")
+    atlas.set_dir("smoke_idle_clips")
+    local ok, err = pcall(check_sheets)
+    atlas.set_dir(nil)
+    if not ok then error(err, 0) end
     local swaying = check_shader()
     check_blink_patch()
     local art = check_art(swaying)

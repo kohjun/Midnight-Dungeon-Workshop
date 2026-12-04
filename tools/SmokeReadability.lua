@@ -6,7 +6,7 @@
 --      개월 · 매달 · 월말 · 월 중순 / month 표기가 없다 (스승의 수기 본문 trace.journal.* 의 서사 문장만 예외)
 --   ③ 툴팁 영역: 유물 툴팁 줄의 section 이 head → stats → effects → hint 순서로만 바뀐다 · 영역 4개 · TooltipBox 높이에 구분선 몫 포함 ·
 --      주인공 툴팁은 stats / gear / skills / hint
---   ④ 튜토리얼 안내 15단계(ko·en): 모두 "\n" 의미 단위 줄바꿈 · ^키^ 강조 하나 이상 · 표식 짝이 맞는다 · 낮 안내 띠 폭에서 작은 글자로
+--   ④ 튜토리얼 안내 18단계(ko·en): 모두 "\n" 의미 단위 줄바꿈 · ^키^ 강조 하나 이상 · 표식 짝이 맞는다 · 낮 안내 띠 폭에서 작은 글자로
 --      띠 높이 안에 들어간다 (넘으면 tiny 로도 들어간다)
 --   ⑤ 좁은 칸 한 줄 문구(용광로 안내판 · HUD 날짜 카드)가 ko·en 모두 가장 작은 맞춤 글자 크기에서 칸 폭 안
 --   (--shots: smoke_readability_tooltip.png — 유물 툴팁 영역 구분 견본)
@@ -215,7 +215,7 @@ local function check_tutorial()
     local shipped = love.filesystem.getInfo("assets/fonts/ui.ttf") ~= nil      -- 시스템 대체 글꼴은 폭이 달라 배포 글꼴에서만 맞춤 검사
     each_language(function(code)
         for _, step in ipairs(TUTORIAL.steps) do
-            local text = I18n.t("tutorial.steps." .. step.id, { address = "X", rate = "1.4", gold = "1.4" })
+            local text = I18n.t("tutorial.steps." .. step.id, { address = "X", rate = "1.4", gold = "1.4", wear = "1.8", costs = "50, 80, 120, 150" })
             local _, keys = text:gsub("%^", "")
             local _, goals = text:gsub("`", "")
             check(text:find("\n", 1, true) ~= nil, code .. ": tutorial step " .. step.id .. " is broken into lines")

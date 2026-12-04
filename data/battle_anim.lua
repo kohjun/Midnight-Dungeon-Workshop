@@ -35,7 +35,7 @@ return {
     play = { moving = 12, hurt_share = 0.25, hurt_time = 0.5, hurt_gap = 0.6 },
     -- 만드는 순서 (앞일수록 먼저 — 화면에 늘 있거나 가장 많이 보이는 것부터, _research/battle_anim_spec.md)
     order = {
-        "hero_idle", "hero_walk", "hero_attack",                                   -- 1 주인공 (매 밤 화면 가운데)
+        "hero_idle", "hero_walk", "hero_run", "hero_attack",                       -- 1 주인공 (매 밤 화면 가운데)
         "goblin_walk", "goblin_attack", "goblin_hit", "goblin_death",              -- 2 초반 물량 몬스터
         "slime_walk", "slime_attack", "slime_hit", "slime_death",
         "hero_block", "hero_hit",                                                  -- 3 주인공 반응
@@ -51,10 +51,13 @@ return {
     },
     sheets = {
         -- 주인공 (ui/LaneHero — 오른쪽 = 포탈을 본다, 왼쪽으로 달릴 때는 코드가 뒤집는다)
-        hero_idle = { file = "hero_idle.png", fps = 20 },
-        hero_walk = { file = "hero_walk.png", events = STEPS },
-        hero_attack = { file = "hero_attack.png", loop = false, events = STRIKE },
-        hero_block = { file = "hero_block.png", loop = false, events = GUARD },
+        hero_idle = { file = "hero_idle.png", fps = 15 },
+        hero_walk = { file = "hero_walk.png", events = { [1] = "step", [16] = "step" } },
+        hero_run = { file = "hero_run.png", events = { [1] = "step", [16] = "step" },
+            frame_w = 192, frame_h = 192, baseline = 180, scale = 192 / 140 },
+        hero_attack = { file = "hero_attack.png", loop = false, events = STRIKE, fps = 75,
+            frame_w = 240, frame_h = 240, baseline = 220, anchor = { x = 0.45, y = 220 / 240 }, scale = 240 / 154 },
+        hero_block = { file = "hero_block.png", loop = false, events = GUARD, fps = 60 },
         hero_hit = { file = "hero_hit.png", loop = false, fps = 60 },
 
         -- 레인 몬스터 (왼쪽 = 방벽을 본다). 중간 보스 4종은 data/enemies.lua 의 sprite 로 이 시트를 다시 쓴다

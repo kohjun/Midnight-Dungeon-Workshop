@@ -77,8 +77,9 @@ local function check_layout()
     check(not overlaps(B.journal_night, { x = bar.x - 10, y = bar.y - 22, w = bar.w + 20, h = bar.h + 30 }),
         "the night journal button clears the mid-boss bar box")
     check(B.journal_night.y >= lane.y + 20 + Draw.font(UI.font_size.tiny):getHeight(), "the night button is below the dawn label")
-    check(not overlaps(B.journal_night, { x = lane.x + lane.w / 2 - 260, y = lane.y + 88, w = 520, h = 60 }),
-        "the night journal button clears the mid-boss banner (ui/MidBossView)")
+    local _, dawn_y, _, dawn_h = require("ui.DawnBar").rect()
+    check(bar.y - 22 >= dawn_y + dawn_h + 4 + Draw.font(UI.font_size.tiny):getHeight()
+        and bar.y + bar.h + 8 <= require("data.layout").night.meter.y, "the arrival banner fits between dawn and the damage meter")
     check(B.journal_night.x >= lane.x and B.journal_night.x + B.journal_night.w <= lane.x + lane.w
         and not overlaps(B.journal_night, B.speed), "the night journal button stays inside the lane, away from the speed toggle")
 end
@@ -139,7 +140,7 @@ local function check_journal(w, input, shots)
     overlays:open("journal")
     local modal = overlays.menu
     check(modal ~= nil and modal.kind == "journal" and overlays:update_menu(1), "RunOverlays opens the journal as a pausing menu")
-    check(modal:selected() == 2 and MasterJournalModal.unread(w) == 0, "opens on the newest journal and marks it read")
+    check(modal:selected() == 2 and MasterJournalModal.unread(w) == 1, "only the newest opened page is read")
     offscreen("smoke_trace_journal.png", shots, function() modal:draw() end)
     local card = MasterJournalModal.card_rect(5)
     modal:mousepressed(card.x + 30, card.y + card.h / 2)
@@ -164,7 +165,7 @@ local function check_journal(w, input, shots)
     offscreen(nil, false, function() final:draw() end)
     local close = MasterJournalModal.close_rect()
     final:mousepressed(close.x + close.w / 2, close.y + close.h / 2)
-    check(final.closed and MasterJournalModal.unread(w) == 0, "[Close] closes the journal")
+    check(final.closed and MasterJournalModal.unread(w) == 4, "closing keeps unread pages 1 and 3 through 5")
     trace.journals = 2
 end
 

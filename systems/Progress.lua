@@ -25,7 +25,7 @@ local _persist = true
 
 local function defaults()
     return { cleared = {}, tutorial_done = false, player_name = nil, medals = {}, portal_style = {}, best_endless_day = 0,
-        best_endless_contract = nil, lore_seen = {} }
+        best_endless_contract = nil, lore_seen = {}, story = {} }
 end
 
 local function load()
@@ -42,13 +42,15 @@ end
 -- progress.txt 내용 → 진행도 (모르는 키는 건너뛴다)
 function Progress.import(text)
     _data = defaults()
+    local has_story = false
     for line in tostring(text):gmatch("[^\r\n]+") do
         local key, value = line:match("^([%w_]+)=(.*)$")
         if key == "tutorial_done" then
             _data.tutorial_done = value == "1"
         elseif key == "player_name" and value ~= "" then
             _data.player_name = Text.sanitize_name(value, STORY.contract.name_max_chars)
-        elseif key == "cleared" or key == "medals" or key == "lore_seen" then
+        elseif key == "cleared" or key == "medals" or key == "lore_seen" or key == "story" then
+            if key == "story" then has_story = true end
             for id in value:gmatch("[%w_]+") do
                 _data[key][id] = true
             end
@@ -62,6 +64,7 @@ function Progress.import(text)
             _data.best_endless_contract = value
         end
     end
+    if not has_story and _data.lore_seen.beyond_gate then _data.story.legacy_gate = true end
     return _data
 end
 
@@ -89,10 +92,13 @@ function Progress.export()
             styles[#styles + 1] = expedition.boss .. ":" .. rank
         end
     end
+    local flags = {}
+    for key in pairs(data.story) do flags[#flags + 1] = key end
+    table.sort(flags)
     return string.format("tutorial_done=%s\ncleared=%s\nplayer_name=%s\nmedals=%s\nportal_style=%s\nbest_endless_day=%d\n"
-        .. "best_endless_contract=%s\nlore_seen=%s\n", data.tutorial_done and "1" or "0", table.concat(cleared, ","),
+        .. "best_endless_contract=%s\nlore_seen=%s\nstory=%s\n", data.tutorial_done and "1" or "0", table.concat(cleared, ","),
         data.player_name or "", table.concat(medals, ","), table.concat(styles, ","), data.best_endless_day or 0,
-        data.best_endless_contract or "", table.concat(seen, ","))
+        data.best_endless_contract or "", table.concat(seen, ","), table.concat(flags, ","))
 end
 
 local function save()
@@ -115,6 +121,19 @@ end
 
 function Progress.is_cleared(id)
     return load().cleared[id] == true
+end
+
+function Progress.storyFlag(key)
+    return load().story[key] == true
+end
+
+function Progress.addStoryFlags(keys)
+    local flags, changed = load().story, false
+    for _, key in ipairs(keys) do
+        if not flags[key] then flags[key], changed = true, true end
+    end
+    if changed then save() end
+    return changed
 end
 
 -- 스승의 기록(data/master_lore.lua)을 읽었는지 · 읽음 표시 (새 기록 배지 — systems/MasterLore)

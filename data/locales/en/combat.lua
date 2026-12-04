@@ -2,6 +2,42 @@
 -- Night battle text (English): monster hover tooltip, crit/shock/knockback floating text, forge overclock banners. No logic.
 
 return {
+    combo = {
+        discovered = "New synergy | {name}",
+        pair = "{name} | {partner}",
+        shock_tip = "Lightning weapons inflict shock at 2 stars.",
+        slow_tip = "Frost weapons inflict slow at 2 stars.",
+        plasma = {
+            brief = "Direct fire hits on shocked foes deal +30% damage and explode.",
+            name = "Plasma Burst", hint = "What happens when fire meets a shocked foe?",
+            condition = "Fire + lightning weapons | Lightning inflicts shock at 2 stars",
+            effect = "Direct fire hits on shocked foes deal 30% more damage and blast up to 2 nearby foes.",
+        },
+        shatter = {
+            brief = "Direct physical hits on slowed foes deal +35% damage.",
+            name = "Shatter", hint = "Break the ice around a slowed foe.",
+            condition = "Frost + physical weapons | Frost inflicts slow at 2 stars",
+            effect = "Direct physical hits deal 35% more damage to slowed foes.",
+        },
+        hellfire = {
+            brief = "Kills burn up to 3 nearby foes for 2s.",
+            name = "Hellfire", hint = "A cursed flame outlives its victim.",
+            condition = "Fire + Curse | At least one weapon",
+            effect = "Kills by a weapon in the pair spread fire to up to 3 nearby foes for 2 seconds.",
+        },
+        harvest = {
+            brief = "+25% gold per kill (at least 1 G).",
+            name = "Soul Harvest", hint = "Could a curse be worth its weight in gold?",
+            condition = "Gold + Curse | At least one weapon",
+            effect = "Kills by a weapon in the pair earn 25% extra gold, with a minimum bonus of 1 G.",
+        },
+        twin = {
+            brief = "20% chance for the twin to fire at 75% power.",
+            name = "Twin Stars", hint = "Set identical weapons side by side at their peak.",
+            condition = "Two identical 5-star weapons",
+            effect = "Each shot has a 20% chance to trigger an extra shot from its twin at 75% power.",
+        },
+    },
     dawn = {
         title = "Night of {date} Defended",
         kills = "{progress} | {count} slain | best chain {chain} | damage {damage}",

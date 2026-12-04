@@ -17,6 +17,14 @@ return {
     muzzle = { life = 0.16, radius = 26, sparks = 5 },      -- 칸 정중앙 점화 플래시
     recoil = 1.0,                                           -- 발사 반동 세기 (ItemRenderer 의 kick)
     ink = { 0.03, 0.02, 0.025 },
+    -- 성급별 화면 연출만 조정한다. wake = 탄환 잔광 길이, flare = 광선 끝 섬광 반경.
+    star_tiers = {
+        { scale = 1.00, wake = 0,  flare = 0 },
+        { scale = 1.05, wake = 25, flare = 10 },
+        { scale = 1.10, wake = 32, flare = 13 },
+        { scale = 1.15, wake = 39, flare = 16, split = true },
+        { scale = 1.20, wake = 46, flare = 19, split = true },
+    },
 
     styles = {
         fire = {

@@ -5,7 +5,7 @@
 -- 감전 스파크와 보스 상태(보호막·면역·강탈 골드·이름·체력)를 겹쳐 그린다. 투사체·광선은 ui/AttackEffects.
 -- 움직임은 ui/EntityMotion 의 포즈(보행·방벽 공격 예비 동작/돌진·피격 점멸·넉백, 메시 변형 프리셋)를 받아 그리고,
 -- 방벽에 부딪힌 몬스터의 잔상(타격 스쿼시 → 물러나며 사라짐)도 여기서 그린다. 포탈에는 마나 소용돌이(ui/AmbientEffects).
--- 공방 문 앞 결계선에는 주인공(motion.hero — ui/LaneHero)이 선다: 몸은 몬스터보다 먼저, 마력 파동·망치 궤적·룬 방패는 몬스터 위에.
+-- 바닥의 그림자 위에 주인공과 몬스터를 발 위치 순으로 겹치고, 그 위에 마력 파동 · 망치 궤적 · 룬 방패를 그린다.
 
 local Viewport = require("core.Viewport")
 local I18n = require("systems.I18n")
@@ -18,8 +18,12 @@ local SpriteCatalog = require("ui.SpriteCatalog")
 local SheetBodies = require("ui.SheetBodies")
 local Frame = require("ui.Frame")
 local MonsterShapes = require("ui.MonsterShapes")
+local MonsterAttack = require("ui.MonsterAttack")
 local AmbientEffects = require("ui.AmbientEffects")
 local LaneScenery = require("ui.LaneScenery")
+local LaneDepth = require("ui.LaneDepth")
+local LaneArrival = require("ui.LaneArrival")
+local LaneWeather = require("ui.LaneWeather")
 local MidBossView = require("ui.MidBossView")
 local OutlineShader = require("ui.OutlineShader")
 local MidRoleView = require("ui.MidRoleView")
@@ -34,8 +38,6 @@ local C = UI.color
 local SIZE = UI.font_size
 local LG = love.graphics
 local NIGHT = LAYOUT.night
-local STAR_COUNT = 70
-local HILLS = { 0.0, 0.42, 0.12, 0.55, 0.26, 0.38, 0.4, 0.6, 0.55, 0.36, 0.7, 0.5, 0.86, 0.34, 1.0, 0.48 }
 local PORTAL_GLOW = { 0.72, 0.3, 0.95 }
 local BURN_COLOR = { 1.0, 0.5, 0.15 }
 local SLOW_COLOR = { 0.55, 0.85, 1.0 }
@@ -43,51 +45,7 @@ local SHOCK_COLOR = { 0.6, 0.8, 1.0 }
 local IMMUNITY_COLORS = { physical = { 0.8, 0.8, 0.85 }, elemental = { 0.55, 0.75, 1.0 } }
 local WHITE = { 1, 1, 1 }
 local SPRITE_SCALE = 2.9     -- 스프라이트 한 변 = 몬스터 반경 × 배율
-
-local function draw_sky(workshop, lane, time)
-    local horizon = NIGHT.horizon_y
-    for i = 0, 11 do
-        Draw.set_color(Draw.lerp_color(C.night_sky, { 0.13, 0.08, 0.2 }, i / 11))
-        LG.rectangle("fill", lane.x, lane.y + i * (horizon - lane.y) / 12, lane.w, (horizon - lane.y) / 12 + 1)
-    end
-    for i = 1, STAR_COUNT do
-        Draw.set_color({ 1, 1, 1 }, 0.2 + 0.25 * math.sin(time * 2 + i))
-        LG.circle("fill", lane.x + (i * 97) % lane.w, lane.y + (i * 53) % (horizon - lane.y - 30), 1.3, 6)
-    end
-    local mx, my = lane.x + lane.w * 0.62, lane.y + 70
-    Draw.glow(mx, my, 90, { 0.95, 0.93, 0.8 }, 0.35)
-    Draw.set_color({ 0.95, 0.93, 0.8 })
-    LG.circle("fill", mx, my, 30, 32)
-    Draw.set_color({ 0.05, 0.04, 0.09 })                 -- 먼 산 실루엣
-    local points = {}
-    for i = 1, #HILLS, 2 do
-        points[#points + 1] = lane.x + HILLS[i] * lane.w
-        points[#points + 1] = horizon - HILLS[i + 1] * 120
-    end
-    for i = 1, #points - 2, 2 do
-        LG.polygon("fill", points[i], horizon, points[i], points[i + 1], points[i + 2], points[i + 3], points[i + 2], horizon)
-    end
-end
-
-local function draw_ground(lane)
-    local horizon, field = NIGHT.horizon_y, NIGHT.field
-    local bottom = lane.y + lane.h
-    for i = 0, 9 do
-        Draw.set_color(Draw.lerp_color({ 0.12, 0.1, 0.12 }, { 0.04, 0.03, 0.05 }, i / 9))
-        LG.rectangle("fill", lane.x, horizon + i * (bottom - horizon) / 10, lane.w, (bottom - horizon) / 10 + 1)
-    end
-    local top, base = field.y - 24, field.y + field.h + 34     -- 몬스터가 걷는 돌길
-    Draw.set_color({ 0.2, 0.17, 0.17 }, 0.9)
-    LG.rectangle("fill", lane.x, top, lane.w, base - top)
-    Draw.set_color({ 0, 0, 0 }, 0.35)
-    for x = lane.x, lane.x + lane.w, 46 do
-        LG.line(x, top, x - 18, base)
-    end
-    Draw.set_color({ 0.03, 0.02, 0.03 })
-    LG.setLineWidth(3)
-    LG.line(lane.x, top, lane.x + lane.w, top)
-    LG.line(lane.x, base, lane.x + lane.w, base)
-end
+local NO_GHOSTS = {}
 
 -- 오른쪽 던전 포탈 (몬스터가 여기서 쏟아져 나온다)
 local function draw_portal(time)
@@ -187,7 +145,8 @@ local function draw_body(monster, x, y, r, pose, time)
     end
     local image, art = SpriteCatalog.monster_image(monster)
     if image ~= nil then
-        local flash = pose and pose.flash or monster.flash > 0
+        local flash = pose and pose.flash or (not pose and monster.flash > 0)
+        if pose then pose.foot_offset = 1.2 / SPRITE_SCALE end
         SpriteBank.draw_monster(image, monster, x, y - r * 0.25, r * SPRITE_SCALE, sprite_tint(monster), flash, art, pose, outline)
         return
     end
@@ -202,16 +161,12 @@ local function draw_body(monster, x, y, r, pose, time)
     LG.pop()
 end
 
-local function draw_monster(monster, time, motion)
-    local r = monster.radius * NIGHT.sprite_scale * ThreatLook.scale(monster)
+local function draw_monster(monster, time, r, pose)
     local x, y = monster.x, monster.y
     local boss = monster:is_boss()
-    local pose = motion and motion:pose(monster, time)
     local px = x + (pose and pose.dx or 0)
-    ThreatLook.draw_glow(monster, px, y, r, time)    -- 날마다 강해지는 마물: 발밑 붉은 기운
-    Draw.set_color({ 0, 0, 0 }, 0.3)
-    LG.ellipse("fill", px, y + r * 0.95, r * (pose and pose.sx or 1), r * 0.3, 16)
-    BuffIcons.telegraph_ground(monster, px, y + r * 0.95, r, time)    -- 패치 F: 시전 예고 = 발밑 먹선 결계 문양 (몸보다 먼저)
+    LG.push()
+    LG.translate(0, LaneDepth.offset(monster))
     if boss then
         Draw.set_color(C.danger, 0.14 + 0.08 * math.sin(time * 4))
         LG.circle("fill", px, y, r * 1.6, 28)
@@ -223,8 +178,17 @@ local function draw_monster(monster, time, motion)
         Draw.glow(px, y, r * 1.8, pose.glow_color, 0.7 * pose.glow_alpha)
     end
     draw_body(monster, x, y, r, pose, time)
+    MonsterAttack.draw(monster, px, y, r, pose)
     BuffIcons.auras(monster, px, y, r, time)          -- 패치 E 버프: 보호막 · 붉은 기운 · 방패 테두리
     StatusVfx.draw(monster, time)
+    LG.pop()
+end
+
+local function draw_status(monster, time)
+    local r = monster.radius * NIGHT.sprite_scale * ThreatLook.scale(monster)
+    local x, y, boss = monster.x, monster.y, monster:is_boss()
+    LG.push()
+    LG.translate(0, LaneDepth.offset(monster))
     local bar_y = boss and y - r * 2.2 or y - r * 1.6
     if boss then
         draw_boss_status(monster, time)
@@ -232,16 +196,46 @@ local function draw_monster(monster, time, motion)
         Draw.bar(x - r, bar_y, r * 2, 4, monster.hp / monster.max_hp, C.danger)
     end
     BuffIcons.icons(monster, x, bar_y - 1, time)                       -- 체력 막대 위 버프 아이콘
-    BuffIcons.telegraph(monster, px, y, r, time)                       -- 시전 예고: 몸 둘레 파편이 안쪽으로 빨려 든다
+    BuffIcons.telegraph(monster, x, y, r, time)                       -- 시전 예고: 몸 둘레 파편이 안쪽으로 빨려 든다
+    LG.pop()
 end
 
--- 방벽에 부딪힌 몬스터의 잔상: 타격 스쿼시 → 물러나며 사라진다
-local function draw_ghosts(motion, time)
-    for _, ghost in ipairs(motion:ghosts()) do
-        local pose = motion:ghost_pose(ghost, time)
-        local r = ghost.monster.radius * NIGHT.sprite_scale
-        Draw.glow(ghost.x + pose.dx, ghost.y, r * 1.6, pose.glow_color, 0.6 * pose.glow_alpha)
-        draw_body(ghost.monster, ghost.x, ghost.y, r, pose, time)
+local function draw_actors(monsters, motion, time, arrival)
+    local hero = motion and motion.hero
+    local ghosts = motion and motion:ghosts() or NO_GHOSTS
+    local list = LaneDepth.order(monsters, ghosts, hero)
+    for _, actor in ipairs(list) do
+        local monster, r = monsters[actor.index], actor.radius
+        if monster then
+            actor.pose = motion and motion:pose(monster, time, actor.pose or {})
+            local x = monster.x + (actor.pose and actor.pose.dx or 0)
+            ThreatLook.draw_glow(monster, x, actor.feet - r * 0.95, r, time)
+            LaneScenery.contact_shadow(x, actor.feet, r, actor.pose and actor.pose.shadow_scale or 1)
+            BuffIcons.telegraph_ground(monster, x, actor.feet, r, time)
+        elseif actor.index > #monsters + #ghosts then
+            LaneScenery.contact_shadow(actor.x, actor.feet, actor.height * 0.33, 1)
+        end
+    end
+    for _, actor in ipairs(list) do
+        local monster, ghost = monsters[actor.index], ghosts[actor.index - #monsters]
+        if monster then
+            local reveal = arrival and arrival.boss == monster and arrival.push > 0
+            if reveal then
+                LG.push()
+                LaneArrival.zoom(monster.x, actor.feet, arrival.push)
+            end
+            draw_monster(monster, time, actor.radius, actor.pose)
+            if reveal then LG.pop() end
+        elseif ghost then
+            local pose = motion:ghost_pose(ghost, time)
+            local y = ghost.y + LaneDepth.offset(ghost.monster)
+            if pose.glow_alpha > 0 then
+                Draw.glow(ghost.x + pose.dx, y, actor.radius * 1.6, pose.glow_color, 0.6 * pose.glow_alpha)
+            end
+            draw_body(ghost.monster, ghost.x, y, actor.radius, pose, time)
+        else
+            hero:draw(time)
+        end
     end
 end
 
@@ -250,31 +244,36 @@ function LaneView.draw(workshop, time, motion, ambient)
     local lane = NIGHT.lane
     local combat = workshop.combat
     Viewport.set_scissor(lane.x, lane.y, lane.w, lane.h)
+    local arrival = LaneArrival.sample(combat, time)
+    LG.push()
+    if arrival then LaneArrival.zoom(arrival.x, arrival.y, arrival.push * 0.6) end
     if not LaneScenery.draw_background(lane) then      -- 원화 배경·건물(ui/LaneScenery), 없으면 코드 배경
-        draw_sky(workshop, lane, time)
-        draw_ground(lane)
+        LaneScenery.draw_fallback(lane, time)
     end
+    LG.pop()
+    local hit = motion and motion.wall_hit or 0
+    LaneScenery.draw_lights(combat, time, hit)
+    LG.push()
+    if arrival then LaneArrival.zoom(arrival.x, arrival.y, arrival.push * 1.45) end
     if not LaneScenery.draw_portal(time) then
         draw_portal(time)
     end
     if ambient ~= nil and ambient.draw_portal_embers ~= nil then
         ambient:draw_portal_embers()
     end
-    local hit = motion and motion.wall_hit or 0
+    LG.pop()
+    LaneWeather.draw(workshop, time)
+    if arrival then LaneArrival.focus(arrival) end
     local building = LaneScenery.draw_workshop(time, hit)
     LaneRangeMarker.draw(workshop, time)                -- 바닥의 사거리 한계선 (몬스터 발밑)
-    local hero = motion and motion.hero
-    for _, monster in ipairs(combat.monsters) do
-        draw_monster(monster, time, motion)
-    end
+    draw_actors(combat.monsters, motion, time, arrival)
     for _, monster in ipairs(combat.monsters) do        -- 버프 시전 먹선 리본 (시전자 → 대상)
+        draw_status(monster, time)
         BuffIcons.links(monster, time, monster.radius * NIGHT.sprite_scale * ThreatLook.scale(monster))
     end
     MidRoleView.draw(combat, time)                      -- 포격술사 보라 충전 예고 · 날아가는 균열탄
-    if hero then hero:draw(time) end                    -- 주인공은 돌길 맨 앞줄 — 몬스터 위에
     if motion ~= nil then
-        draw_ghosts(motion, time)
-        hero:draw_effects(time)
+        motion.hero:draw_effects(time)
     end
     MidBossView.draw_overlay(combat, lane, time)        -- 중간 보스 전용 이름·체력 바 + 출현 경고 배너
     if building then

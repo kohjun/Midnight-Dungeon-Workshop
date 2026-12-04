@@ -7,7 +7,6 @@
 
 local I18n = require("systems.I18n")
 local Draw = require("ui.Draw")
-local Lettering = require("ui.Lettering")
 local UI = require("data.ui")
 
 local MidBossView = {}
@@ -17,7 +16,7 @@ local LG = love.graphics
 local INK = { 0.04, 0.02, 0.04 }
 local AURA_COLORS = { red = { 0.86, 0.12, 0.16 }, purple = { 0.62, 0.20, 0.92 }, green = { 0.36, 0.78, 0.30 } }
 local BANNER_TIME = 2.2
-local BAR_W, BAR_H = 400, 12
+local BAR_W, BAR_H = 348, 12
 
 function MidBossView.aura_color(monster)
     return AURA_COLORS[monster.spec.aura] or AURA_COLORS.red
@@ -58,30 +57,7 @@ end
 
 -- 레인 위쪽 전용 바 좌표 (스모크 테스트용)
 function MidBossView.bar_rect(lane)
-    return { x = lane.x + (lane.w - BAR_W) / 2, y = lane.y + 44, w = BAR_W, h = BAR_H }
-end
-
-local function draw_banner(monster, lane, time)
-    local t = monster.age or BANNER_TIME
-    if t >= BANNER_TIME then
-        return
-    end
-    local alpha = math.min(1, t * 5) * math.min(1, (BANNER_TIME - t) * 2.5)
-    local scale = 1 + 0.3 * math.exp(-t * 7) * math.cos(t * 18)
-    local cx, cy = lane.x + lane.w / 2, lane.y + 118
-    local color = MidBossView.aura_color(monster)
-    Draw.set_color(INK, 0.78 * alpha)
-    LG.rectangle("fill", cx - 260, cy - 30, 520, 60, 10, 10)
-    Draw.set_color(color, alpha * (0.7 + 0.3 * math.sin(time * 12)))
-    LG.setLineWidth(3)
-    LG.rectangle("line", cx - 260, cy - 30, 520, 60, 10, 10)
-    LG.push()
-    LG.translate(cx, cy)
-    LG.scale(scale)
-    Lettering.draw(I18n.t(monster.spec.lord and "boss.lord_banner" or "boss.midboss_banner", { name = I18n.t("monsters." .. monster.type_id) }),
-        -260, -20, 520, "center",
-        "item_name", "blood", alpha)
-    LG.pop()
+    return { x = lane.x + (lane.w - BAR_W) / 2, y = lane.y + 71, w = BAR_W, h = BAR_H }
 end
 
 function MidBossView.draw_overlay(combat, lane, time)
@@ -96,8 +72,13 @@ function MidBossView.draw_overlay(combat, lane, time)
     Draw.set_color(color, 0.8)
     LG.setLineWidth(2)
     LG.rectangle("line", r.x - 10, r.y - 22, r.w + 20, r.h + 30, 8, 8)
-    local label = I18n.t(monster.spec.lord and "boss.lord_bar" or "boss.midboss_bar", { name = I18n.t("monsters." .. monster.type_id) })
-    Draw.label_text(label, r.x, r.y - 20, r.w, "left", Draw.fit_size(label, r.w - 90, { "label", { role = "ui", size = 12 } }), color)
+    -- 출현 경고를 체력 바 제목으로 표시해 바로 아래의 전술 안내 토스트와 겹치지 않게 한다.
+    local entering = (monster.age or BANNER_TIME) < BANNER_TIME
+    local key = entering and "boss.midboss_banner" or "boss.midboss_bar"
+    if monster.spec.lord then key = entering and "boss.lord_banner" or "boss.lord_bar" end
+    local label = I18n.t(key, { name = I18n.t("monsters." .. monster.type_id) })
+    local tint = Draw.lerp_color(color, C.text, entering and 0.64 + 0.16 * math.sin(time * 7) or 0.36)
+    Draw.label_text(label, r.x, r.y - 20, r.w - 90, "left", Draw.fit_size(label, r.w - 90, { "label", { role = "ui", size = 12 } }), tint)
     Draw.label_text(string.format("%d / %d", math.max(0, math.ceil(monster.hp)), math.ceil(monster.max_hp)), r.x, r.y - 20, r.w,
         "right", "label", C.text)
     Draw.bar(r.x, r.y, r.w, r.h, math.max(0, monster.hp) / monster.max_hp, color)
@@ -105,7 +86,6 @@ function MidBossView.draw_overlay(combat, lane, time)
         Draw.set_color({ 1, 1, 1 }, 0.5 + 0.5 * math.sin(time * 20))
         LG.rectangle("line", r.x - 1, r.y - 1, r.w + 2, r.h + 2, 3, 3)
     end
-    draw_banner(monster, lane, time)
 end
 
 return MidBossView

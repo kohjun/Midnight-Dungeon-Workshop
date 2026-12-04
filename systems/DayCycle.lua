@@ -65,7 +65,7 @@ function DayCycle.finish_night(workshop)
     workshop:claim_dawn_bonus()                -- 새벽 정산창에서 이미 받았으면 그대로
     workshop.combat:end_night()
     workshop.stats.days_survived = workshop.stats.days_survived + 1
-    EventBus.emit("phase:night_ended", { day = workshop.day })
+    EventBus.emit("phase:night_ended", { day = workshop.day, workshop = workshop })
     workshop._pending_income = collect_income(workshop)
     workshop.quests:settle_night()
     if workshop.result ~= nil then
